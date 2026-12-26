@@ -80,7 +80,7 @@ function refrain() {
   pose(null);
   const alone = singers.length === 1;
   caption(alone ? singers[0].name : 'Everyone', alone ? show.refrain_alone : show.refrain);
-  return sound.play(tracksNow(), alone ? 10 : 8);
+  return sound.play(tracksNow(), 10);
 }
 
 function rest() {

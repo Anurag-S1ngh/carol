@@ -14,9 +14,9 @@ from music import bend, melody
 from music.pitch import cents_off
 
 VOICES = [f"aura-2-{name}-en" for name in
-          "cora draco juno zeus pandora orpheus helena mars".split()]
+          "draco cora zeus juno orpheus pandora mars helena".split()]
 AUNT = "aura-2-athena-en"
-SOLO, REFRAIN, ALONE = 6, 8, 10  # seconds. The last lone voice is slower, to be understood
+SOLO, REFRAIN, ALONE = 6, 10, 10  # seconds. At 8, "answer us" was hard to make out
 WORKERS = 4
 
 
@@ -47,7 +47,7 @@ def parts_needed(seat, singers):
 def in_reach(notes, voice):
     """Keep a part where it was written, unless this voice can't get near it."""
     middle = 69 + 12 * np.log2(voice / 440)
-    if abs(np.mean(notes) - middle) <= 14:
+    if abs(np.mean(notes) - middle) <= 9:
         return notes
     return melody.fit_octave(notes, voice)
 
@@ -64,9 +64,11 @@ def compose(singers, data, speak, run):
     audio.mkdir(exist_ok=True)
     speech.mkdir(exist_ok=True)
 
+    label = getattr(speak, "label", "deepgram")  # a stand-in is never reused as the real voice
+
     def say(line):
         """Raw speech is saved, so singing it again costs nothing."""
-        file = speech / (hashlib.sha256("|".join(line).encode()).hexdigest() + ".npy")
+        file = speech / (hashlib.sha256("|".join((label, *line)).encode()).hexdigest() + ".npy")
         if not file.exists():
             np.save(file, np.asarray(speak(line[0], line[1]), dtype=np.float32))
         return np.load(file).astype(np.float64)
@@ -92,8 +94,8 @@ def compose(singers, data, speak, run):
                 return words * bend.LEVEL * 1.6 / bend.loudness(words)
             return {"caption": text, "audio": keep(name, make)}
 
-        def sung(line, notes, seconds, cents):
-            return lambda: bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents)
+        def sung(line, notes, seconds, cents, text):
+            return lambda: bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents, text)
 
         for seat, s in enumerate(singers):
             cents = cents_off(s["days"], seat)
@@ -103,11 +105,12 @@ def compose(singers, data, speak, run):
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
                 "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
-                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents)),
-                "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents)),
+                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents, s["verse"])),
+                "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents, melody.REFRAIN_ONE)),
                 "refrain_parts": {
                     part: keep(f"{key}-{part}", sung(
-                        together, in_reach(melody.PARTS[part], s["hz"]), REFRAIN, cents))
+                        together, in_reach(melody.PARTS[part], s["hz"]), REFRAIN, cents,
+                        melody.REFRAIN_ALL))
                     for part in sorted(parts_needed(seat, len(singers)))},
                 "intro": spoken(f"{key}-intro", verses.introduce(s["name"], s["days"], cents)),
                 "farewell": spoken(f"{key}-farewell", verses.farewell(s["days"])),

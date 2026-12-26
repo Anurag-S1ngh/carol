@@ -6,9 +6,9 @@ import soundfile
 
 from app.night import AUNT, VOICES
 
-MAC = dict(zip(VOICES, ["Moira", "Daniel", "Karen", "Fred", "Kathy", "Eddy (English (UK))",
-                        "Flo (English (UK))", "Grandpa (English (US))"]))
-MAC[AUNT] = "Grandma (English (UK))"
+MAC = dict(zip(VOICES, ["Daniel", "Samantha", "Rishi", "Karen", "Evan (Enhanced)", "Moira",
+                        "Aman (English (India))", "Tessa"]))
+MAC[AUNT] = "Ava (Premium)"
 
 
 def speak(text, voice):

@@ -19,6 +19,19 @@ Also tried: Chrome at eight window sizes from 320 x 568 to 1920 x 1080 (at 320 x
 
 A rehearsal for the four invented singers took 28 seconds with new speech and 9 to 17 seconds when some or all of it was saved.
 
+## Singing, reworked Dec 27
+
+The owner said the voices were very bad. Four changes: natural macOS voices in place of the 1980s robot ones, each syllable placed on its note, the choir moved down from G to D, and the refrain slowed from 8 to 10 seconds.
+
+A speech recogniser (Whisper `base.en`) counted wrong words. "I'm" for "I am" counts as wrong.
+
+| | Before | After |
+|---|---|---|
+| Eight solos, 73 words | 5 wrong | 3 wrong |
+| "Answer me" sung by each of eight voices, 72 words | 13 wrong | 10 wrong |
+
+In the finished show, four voices together were heard correctly. With two or three left, "answer us" was heard as "and to us". The rest of the line was right. The before and after voices differ, so this does not show which change helped most. No person has judged it yet.
+
 ## Not measured
 
 - Whether anyone laughs, understands the words or notices a voice leaving
@@ -31,4 +44,6 @@ A rehearsal for the four invented singers took 28 seconds with new speech and 9 
 - The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
 - Singers with similar voices may cross over each other in the harmony.
+- "Answer us" is hard to make out with two or three singers. The caption is always shown.
+- Syllables are counted from English spelling and found by loudness. An unusual word can put a line slightly off its notes.
 - Captions show a whole line at a time, not word by word.

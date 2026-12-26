@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 
+from music import syllables
 from music.bend import RATE, loudness, mix, sing
 from music.melody import PARTS, REFRAIN_BEATS, fit_octave, note_track, parts_for
 from music.pitch import cents_off
@@ -44,11 +45,80 @@ class Melody(unittest.TestCase):
 
     def test_octave_moves_whole_tune_near_the_voice(self):
         low = fit_octave(PARTS["soprano"], 110.0)
-        self.assertEqual({a - b for a, b in zip(PARTS["soprano"], low)}, {24})
+        self.assertEqual({a - b for a, b in zip(PARTS["soprano"], low)}, {12})
 
     def test_cents_shift_the_track(self):
         flat = note_track([69], [1], 100, -100)
         self.assertAlmostEqual(flat[50], 440 * 2 ** (-1 / 12), places=3)
+
+
+def hums(starts, seconds):
+    """Pitch and tone for an invented line: one loud hump per start, quiet between."""
+    frames = int(seconds / syllables.FRAME)
+    loud = np.full(frames, 1e-6)
+    for at in starts:
+        t = (np.arange(frames) * syllables.FRAME - at) / 0.05
+        loud += np.exp(-t ** 2)
+    return np.full(frames, 150.0), np.tile(loud[:, None], (1, 513))
+
+
+class Syllables(unittest.TestCase):
+    def test_count(self):
+        for text, number in [("Answer us, answer us, we are still waiting here.", 12),
+                             ("I only asked you for the wedding photos", 11),
+                             ("You said you'd call me back in September", 10),
+                             ("Could you send the recipe before my soup gets cold", 13),
+                             ("I wrote a little letter", 7), ("", 0)]:
+            self.assertEqual(syllables.count(text), number, text)
+
+    def test_every_syllable_gets_a_note(self):
+        for number in range(1, 20):
+            at = syllables.starts(PARTS["soprano"], REFRAIN_BEATS, number)
+            self.assertEqual(len(at), number)
+            self.assertEqual(at[0], 0)
+            self.assertTrue(all(a < b for a, b in zip(at, at[1:])))
+
+    def test_twelve_syllables_hold_the_last_word(self):
+        at = syllables.starts(PARTS["soprano"], REFRAIN_BEATS, 12)
+        self.assertEqual(at, [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12])
+
+    def test_all_parts_change_syllable_together(self):
+        """Or four singers would say the same word at different times."""
+        number = syllables.count("Answer us, answer us, we are still waiting here.")
+        self.assertEqual(len({tuple(syllables.starts(n, REFRAIN_BEATS, number))
+                              for n in PARTS.values()}), 1)
+
+    def test_finds_uneven_syllables(self):
+        spoken = [0.2, 0.45, 0.6, 1.1, 1.3]
+        found = syllables.find(*hums(spoken, 1.6), 5)
+        for (start, end), at in zip(found, spoken):
+            self.assertLess(start * syllables.FRAME, at)
+            self.assertLess(at - 0.12, start * syllables.FRAME)
+            self.assertGreater(end * syllables.FRAME, at)
+
+    def test_weak_half_of_a_word_comes_late(self):
+        self.assertEqual(syllables.swing("answer me", [0, 100, 200], 300), [0, 135, 200])
+        self.assertEqual(syllables.swing("until you", [0, 100, 200], 300), [0, 100, 200])
+
+    def test_commas(self):
+        self.assertEqual(syllables.pauses("Answer us, answer us, we are still waiting here."), {3, 6})
+        self.assertEqual(syllables.pauses("I only asked you"), set())
+
+    def test_a_comma_is_a_pause_not_a_missing_syllable(self):
+        spoken = [0.1, 0.3, 0.5, 1.0, 1.2, 1.4]
+        found = syllables.find(*hums(spoken, 1.7), 6, {3})
+        self.assertEqual([round((a + b) / 2 * syllables.FRAME, 1) for a, b in found], spoken)
+
+    def test_gives_up_on_a_drone(self):
+        self.assertIsNone(syllables.find(np.full(200, 150.0), np.ones((200, 513)), 9))
+
+    def test_vowels_land_on_the_beat(self):
+        found = syllables.find(*hums([0.2, 0.45, 0.6, 1.1], 1.4), 4)
+        onsets = [40, 140, 240, 340]
+        at = syllables.warp(found, onsets, 500, 550, 280)
+        self.assertTrue((np.diff(at) >= 0).all())
+        for onset, (start, _) in zip(onsets, found):
+            self.assertAlmostEqual(at[onset], start, delta=1)
 
 
 class Singing(unittest.TestCase):
@@ -73,6 +143,11 @@ class Singing(unittest.TestCase):
             heard = (np.argmax(spectrum[band]) + 150 * 8) / 8
             wanted = 220 * 2 ** (cents / 1200)
             self.assertLess(abs(1200 * np.log2(heard / wanted)), 15)
+
+    def test_a_line_with_unclear_syllables_is_still_sung(self):
+        audio = sing(buzz(), PARTS["alto"], REFRAIN_BEATS, 4.0, 0, "one two three four five")
+        self.assertEqual(len(audio), 4 * RATE)
+        self.assertTrue(np.isfinite(audio).all())
 
     def test_silence_is_an_error_not_a_noise(self):
         with self.assertRaises(ValueError):

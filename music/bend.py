@@ -3,6 +3,7 @@ import warnings
 
 import numpy as np
 
+from music import syllables
 from music.melody import note_track
 
 with warnings.catch_warnings():  # pyworld 0.3.5 still imports pkg_resources
@@ -12,7 +13,9 @@ with warnings.catch_warnings():  # pyworld 0.3.5 still imports pkg_resources
 RATE = 24000
 FRAME_MS = 5.0
 LEVEL = 0.05  # loudness of every voice. Leaves headroom for four at once
-GLIDE_FRAMES = 9  # about 45 ms between notes, so steps don't click
+GLIDE_FRAMES = 13  # about 65 ms between notes, so steps don't click
+LEAD, TAIL = 40, 50  # frames before the first beat and after the last, for consonants
+WOBBLE = 22  # cents of vibrato, on held notes only
 
 
 def loudness(audio):
@@ -48,20 +51,44 @@ def voice_hz(pitch):
     return float(np.median(voiced))
 
 
-def perform(analysis, notes, beats, seconds, cents=0):
-    """Sing an analysed line. The result is exactly `seconds` long."""
+def vibrato(track):
+    """A held note starts straight, then wavers. Quick notes stay plain."""
+    since = np.zeros(len(track))
+    for i in range(1, len(track)):
+        since[i] = since[i - 1] + 1 if track[i] == track[i - 1] else 0
+    seconds = since * FRAME_MS / 1000
+    return WOBBLE * np.clip((seconds - 0.3) / 0.4, 0, 1) * np.sin(2 * np.pi * 5.4 * seconds)
+
+
+def perform(analysis, notes, beats, seconds, cents=0, text=None):
+    """Sing an analysed line. The result is exactly `seconds` long.
+
+    With `text`, each syllable starts on its note. Without it, or if the syllables
+    can't be found, the line is stretched evenly.
+    """
     pitch, tone, breath = analysis
     frames = int(round(seconds * 1000 / FRAME_MS)) + 1
-    at = np.linspace(0, len(pitch) - 1, frames)
+    wanted = syllables.count(text) if text else 0
+    found = syllables.find(pitch, tone, wanted, syllables.pauses(text)) if wanted else None
+    first, last = (LEAD, frames - TAIL) if text else (0, frames)
+    if found:
+        beat = (last - first) / sum(beats)
+        onsets = [first + at * beat for at in syllables.starts(notes, beats, wanted)]
+        onsets = syllables.swing(text, onsets, last)
+        at = syllables.warp(found, onsets, last, frames, len(pitch))
+    else:
+        at = np.interp(np.arange(frames), [first, last - 1], [0, len(pitch) - 1])
     low = at.astype(int)
     high = np.minimum(low + 1, len(pitch) - 1)
     part = (at - low)[:, None]
     tone = np.exp(np.log(tone[low]) * (1 - part) + np.log(tone[high]) * part)
     breath = breath[low] * (1 - part) + breath[high] * part
 
+    plain = note_track(notes, beats, frames, cents, first, last)
     edge = GLIDE_FRAMES // 2
-    log_track = np.pad(np.log(note_track(notes, beats, frames, cents)), edge, mode="edge")
-    track = np.exp(np.convolve(log_track, np.ones(GLIDE_FRAMES) / GLIDE_FRAMES, "valid"))
+    log_track = np.pad(np.log(plain), edge, mode="edge")
+    track = np.exp(np.convolve(log_track, np.ones(GLIDE_FRAMES) / GLIDE_FRAMES, "valid")
+                   + vibrato(plain) * np.log(2) / 1200)
     track[pitch[np.round(at).astype(int)] == 0] = 0  # keep s, t and k as breath
 
     sung = pyworld.synthesize(np.ascontiguousarray(track), np.ascontiguousarray(tone),
@@ -74,8 +101,8 @@ def perform(analysis, notes, beats, seconds, cents=0):
     return sung * LEVEL / loudness(sung)
 
 
-def sing(audio, notes, beats, seconds, cents=0):
-    return perform(analyse(audio), notes, beats, seconds, cents)
+def sing(audio, notes, beats, seconds, cents=0, text=None):
+    return perform(analyse(audio), notes, beats, seconds, cents, text)
 
 
 def mix(voices):

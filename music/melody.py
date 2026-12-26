@@ -4,11 +4,11 @@ import numpy as np
 REFRAIN_ALL = "Answer us, answer us, we are still waiting here."
 REFRAIN_ONE = "Answer me, answer me, I am still waiting here."
 REFRAIN_BEATS = [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2]
-PARTS = {
-    "soprano": [67, 67, 67, 69, 67, 67, 62, 64, 62, 64, 66, 67, 67],
-    "alto": [62, 62, 62, 62, 62, 62, 62, 60, 59, 60, 62, 62, 62],
-    "tenor": [55, 55, 55, 54, 55, 55, 55, 55, 55, 55, 54, 55, 55],
-    "bass": [43, 43, 43, 50, 43, 43, 43, 48, 43, 48, 50, 43, 43],
+PARTS = {  # in D, so nobody is pushed far from where they speak
+    "soprano": [62, 62, 62, 64, 62, 62, 57, 59, 57, 59, 61, 62, 62],
+    "alto": [57, 57, 57, 57, 57, 57, 57, 55, 54, 55, 57, 57, 57],
+    "tenor": [50, 50, 50, 49, 50, 50, 50, 50, 50, 50, 49, 50, 50],
+    "bass": [38, 38, 38, 45, 38, 38, 38, 43, 38, 43, 45, 38, 38],
 }
 
 
@@ -25,9 +25,10 @@ def fit_octave(notes, voice_hz):
     return [n + shift for n in notes]
 
 
-def note_track(notes, beats, frames, cents=0):
-    """Target pitch in Hz for every frame, with notes spread by beat."""
-    edges = np.cumsum(beats) / sum(beats) * frames
+def note_track(notes, beats, frames, cents=0, first=0, last=None):
+    """Target pitch in Hz for every frame, with notes spread by beat between two frames."""
+    last = frames if last is None else last
+    edges = first + np.cumsum(beats) / sum(beats) * (last - first)
     which = np.searchsorted(edges, np.arange(frames), side="right")
     midi = np.asarray(notes, float)[np.minimum(which, len(notes) - 1)]
     return 440 * 2 ** ((midi - 69 + cents / 100) / 12)

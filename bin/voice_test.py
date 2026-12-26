@@ -27,7 +27,8 @@ CAST = [  # Deepgram voice, invented line, cents off
 def pitch_error(audio, notes, seconds, cents):
     """Median distance in cents between what was asked for and what came out."""
     heard = bend.pyworld.harvest(audio, bend.RATE, frame_period=bend.FRAME_MS)[0]
-    wanted = melody.note_track(notes, melody.REFRAIN_BEATS, len(heard), cents)
+    wanted = melody.note_track(notes, melody.REFRAIN_BEATS, len(heard), cents,
+                               bend.LEAD, len(heard) - bend.TAIL)
     voiced = heard > 0
     return float(np.median(np.abs(1200 * np.log2(heard[voiced] / wanted[voiced]))))
 
@@ -53,9 +54,9 @@ def main():
         voiced = list(pool.map(bend.analyse, speech))
 
     errors = []
-    for (_, _, cents), voice, line in zip(CAST, voices, voiced):
+    for (_, text, cents), voice, line in zip(CAST, voices, voiced):
         notes = melody.fit_octave(melody.PARTS["soprano"], bend.voice_hz(line[0]))
-        solo = bend.perform(line, notes, melody.REFRAIN_BEATS, 6, cents)
+        solo = bend.perform(line, notes, melody.REFRAIN_BEATS, 6, cents, text)
         errors.append((f"solo {voice} {cents} cents", pitch_error(solo, notes, 6, cents)))
         save(f"solo-{cents:02d}-cents-{voice}", solo)
 
@@ -64,7 +65,8 @@ def main():
         seats = [0, 3] if count == 2 else [0, 1, 3] if count == 3 else [0, 1, 2, 3]
         choir = []
         for part, seat in zip(parts, seats):
-            sung = bend.perform(voiced[4 + seat], melody.PARTS[part], melody.REFRAIN_BEATS, 8)
+            sung = bend.perform(voiced[4 + seat], melody.PARTS[part], melody.REFRAIN_BEATS, 8,
+                                text=melody.REFRAIN_ALL)
             if count == 4:
                 errors.append((f"refrain {part} {voices[seat]}",
                                pitch_error(sung, melody.PARTS[part], 8, 0)))
@@ -75,7 +77,8 @@ def main():
 
     # The last voice is the weak spot, so it gets a slower line.
     notes = melody.fit_octave(melody.PARTS["soprano"], bend.voice_hz(voiced[8][0]))
-    save("refrain-1-voice", bend.perform(voiced[8], notes, melody.REFRAIN_BEATS, 10))
+    save("refrain-1-voice", bend.perform(voiced[8], notes, melody.REFRAIN_BEATS, 10,
+                                             text=melody.REFRAIN_ONE))
     for name, cents in errors:
         print(f"{name}: {cents:.1f} cents from target")
     print(f"speech {spoken - began:.1f}s, singing and measuring {time.time() - spoken:.1f}s")
