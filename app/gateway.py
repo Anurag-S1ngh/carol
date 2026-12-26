@@ -69,3 +69,31 @@ def mail(tool, **arguments):
     if "structuredContent" in result:
         return result["structuredContent"]
     return json.loads(result["content"][0]["text"])
+
+
+MODEL = "anthropic/claude-sonnet-5.6"
+
+
+def ask(prompt):
+    """One question to the model. It gets text and no tools, ever."""
+    # [CHECK] on a Sprite: the path after the connector address, against its usage_snippet.
+    request = urllib.request.Request(
+        connector_url("openrouter") + "/api/v1/chat/completions",
+        data=json.dumps({"model": MODEL, "max_tokens": 600,
+                         "messages": [{"role": "user", "content": prompt}]}).encode(),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=60) as reply:
+        text = json.load(reply)["choices"][0]["message"]["content"].strip()
+    if text.startswith("```"):  # JSON often arrives in a code fence
+        text = text.strip("`").removeprefix("json").strip()
+    return text
+
+
+def listen(wav):
+    """Deepgram speech to text, for one short recording."""
+    request = urllib.request.Request(
+        f"{connector_url('deepgram')}/v1/listen?model=nova-3&smart_format=true",
+        data=wav, headers={"Content-Type": "audio/wav"})
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        channels = json.load(reply)["results"]["channels"]
+    return channels[0]["alternatives"][0]["transcript"].strip()

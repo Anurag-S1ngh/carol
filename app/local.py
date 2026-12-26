@@ -17,3 +17,6 @@ def speak(text, voice):
         subprocess.run(["say", "-v", MAC[voice], "-o", path, "--data-format=LEI16@24000", text],
                        check=True, timeout=30)
         return soundfile.read(path)[0]
+
+
+speak.label = "stand-in voice"

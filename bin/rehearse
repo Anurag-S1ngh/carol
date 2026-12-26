@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Run one night. Reads CAROL_MODE, CAROL_LOCAL and CAROL_DATA, like the server."""
+import datetime
+import os
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from app import gateway, night, stage, store  # noqa: E402
+
+mode = os.environ.get("CAROL_MODE", "stage")
+data = pathlib.Path(os.environ.get("CAROL_DATA", f"data/{mode}"))
+data.mkdir(parents=True, exist_ok=True)
+db, now = store.connect(data / "carol.db"), datetime.datetime.now(datetime.timezone.utc)
+if os.environ.get("CAROL_LOCAL") == "1":
+    from app.local import speak
+    ask = None
+else:
+    speak, ask = gateway.speak, gateway.ask
+if mode == "stage":
+    ok = night.rehearse(db, data, speak, None, None, now, stage.seed(db, now))
+else:
+    ok = night.rehearse(db, data, speak, ask, gateway.mail, now)
+last = db.execute("select * from programme order by id desc").fetchone()
+print(f"night {last['night']}: {'ok' if ok else 'FAILED ' + last['error']},"
+      f" {last['seconds']:.0f} s, calls {last['calls']}")
+sys.exit(not ok)

@@ -1,0 +1,223 @@
+import contextlib
+import datetime
+import json
+import pathlib
+import re
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+
+import uvicorn
+
+from app import night, server, stage, store, waiting
+from tests.test_night import voice
+from tests.test_waiting import world
+from tests.threads import ALL, ME, friend, msg
+
+NOW = datetime.datetime.now(datetime.timezone.utc)
+EVIL = '<img src=x onerror="alert(1)">'
+
+
+@contextlib.contextmanager
+def running(app):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    web = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
+    thread = threading.Thread(target=web.run)
+    thread.start()
+    while not web.started:
+        time.sleep(0.01)
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        web.should_exit = True
+        thread.join()
+
+
+def call(url, data=None, kind="application/json", **headers):
+    if data is not None and not isinstance(data, bytes):
+        data = json.dumps(data).encode()
+    request = urllib.request.Request(url, data=data, headers={
+        "Content-Type": kind, "X-Carol": "1", **headers})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as reply:
+            body, code, heads = reply.read(), reply.status, reply.headers
+    except urllib.error.HTTPError as error:
+        body, code, heads = error.read(), error.code, error.headers
+    return code, (json.loads(body) if "json" in heads.get("Content-Type", "") else body), heads
+
+
+def clip(seconds):
+    return subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=d={seconds}",
+                           "-c:a", "libopus", "-f", "webm", "-"], capture_output=True, check=True).stdout
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def serve(cls, **more):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.data = pathlib.Path(folder.name)
+        cls.heard = []
+
+        def listen(wav):
+            cls.heard.append(len(wav))
+            return "tell her i found them"
+        cls.app = server.create_app(data=cls.data, listen=listen, **more)
+        cls.base = cls.enterClassContext(running(cls.app)) if hasattr(cls, "enterClassContext") \
+            else cls._enter(running(cls.app))
+        cls.db = store.connect(cls.data / "carol.db")
+
+    @classmethod
+    def _enter(cls, manager):
+        value = manager.__enter__()
+        cls.addClassCleanup(manager.__exit__, None, None, None)
+        return value
+
+
+class Home(Base):
+    @classmethod
+    def setUpClass(cls):
+        first = msg(friend("meera"), 40, ALL[0]["messages"][0]["plaintextBody"],
+                    name=f"{EVIL} Kapoor", subject="Photos")
+        first["date"] = waiting.text_time(NOW - datetime.timedelta(days=40))
+        cls.case = {**ALL[0], "messages": [first]}
+        cls.gmail, _, _ = world([cls.case])
+        cls.drafts, cls.dead = [], False
+
+        def gmail(tool, **ask):
+            if cls.dead:
+                raise RuntimeError("Gmail refused")
+            if tool == "create_draft":
+                cls.drafts.append(ask)
+                return {"id": f"d{len(cls.drafts)}", "viewUrl": "https://mail.google.com/mail/#drafts/1"}
+            if tool == "get_message":
+                return {"subject": "Photos"}
+            return cls.gmail(tool, **ask)
+        cls.serve(mode="home", gmail=gmail, ask=lambda prompt: "Meera, I found them. Sorry it took so long.")
+        waiting.find(cls.db, cls.gmail, lambda p, t: json.dumps(cls.case["answers"][0]), NOW)
+
+    def test_whole_loop(self):
+        """A1, A4 and A5, with an invented Gmail."""
+        code, door, _ = call(self.base + "/api/stage-door")
+        person = door["people"][0]
+        self.assertEqual((person["status"], person["days"]), ("audition", 40))
+        self.assertEqual(call(f"{self.base}/api/audition/{person['id']}", {"yes": True})[0], 200)
+        self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))
+        show = call(self.base + "/api/programme")[1]
+        singer = show["singers"][0]
+        self.assertEqual(singer["name"], "<img")  # as data; the page may only set it as text
+        self.assertEqual(call(self.base + singer["solo"])[2]["Content-Type"], "audio/mpeg")
+        at = f"{self.base}/api/waiting/{singer['id'][1:]}"
+
+        code, said, _ = call(at + "/say", clip(1), "audio/webm;codecs=opus")
+        self.assertEqual((code, said["transcript"]), (200, "tell her i found them"))
+        self.assertIn("I found them", said["draft"])
+        self.assertEqual(call(at + "/say", {"text": "typed words"})[1]["transcript"], "typed words")
+
+        code, saved, _ = call(at + "/draft", {"body": "I found them!"})
+        self.assertTrue(saved["url"].startswith("https://mail.google.com/"))
+        self.assertEqual(self.drafts[-1]["to"], [friend("meera")])
+        self.assertEqual(self.drafts[-1]["replyToMessageId"], "t0-0")
+        call(at + "/draft", {"body": "I found them!"})
+        self.assertEqual(len(self.drafts), 1)  # same words, same draft
+
+        self.assertEqual(call(at + "/check", {})[1], {"left": False})  # A4: only a draft exists
+        type(self).dead = True
+        self.assertEqual(call(at + "/check", {})[0], 502)
+        type(self).dead = False
+        self.assertEqual(len(call(self.base + "/api/programme")[1]["singers"]), 1)
+        self.gmail.put("t0", [{**msg(ME, 0, "Found!", [friend("meera")]),
+                               "date": waiting.text_time(NOW)}])
+        self.assertEqual(call(at + "/check", {})[1], {"left": True})  # A5
+        self.assertEqual(call(self.base + "/api/programme")[1]["singers"], [])
+        door = call(self.base + "/api/stage-door")[1]
+        self.assertEqual(door["people"][0]["status"], "answered")
+
+    def test_other_sites_cannot_press_buttons(self):
+        code, _, _ = call(self.base + "/api/audition/1", {"yes": True}, **{"X-Carol": ""})
+        self.assertEqual(code, 403)
+
+    def test_home_has_no_mock_send(self):
+        self.assertIn(call(self.base + "/api/stage/abcdefgh/send", {"id": 1, "body": "x"})[0], (404, 405))
+
+
+class Stage(Base):
+    @classmethod
+    def setUpClass(cls):
+        cls.modelled = []
+        cls.serve(mode="stage", ask=lambda prompt: cls.modelled.append(1) or "A tidy reply.",
+                  daily_voice=8)
+        ids = stage.seed(cls.db, NOW)
+        assert night.rehearse(cls.db, cls.data, voice, None, None, NOW, ids)
+
+    def say(self, session, body, kind="application/json"):
+        return call(self.base + "/api/waiting/1/say", body, kind, **{"X-Session": session})
+
+    def test_a6_two_in_the_wings(self):
+        show = call(self.base + "/api/programme")[1]
+        self.assertEqual((len(show["singers"]), show["wings"], show["invented"]), (4, 2, True))
+
+    def test_limits(self):
+        self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
+        self.assertEqual(self.say("session-huge", b"x" * 3_000_000, "audio/webm")[0], 413)
+        self.assertEqual(self.say("session-junk", b"not audio", "audio/webm")[0], 400)
+        self.assertEqual(self.say("bad session!", {"text": "hi"})[0], 400)
+        self.heard.clear()
+        short = clip(1)
+        codes = [self.say("session-five", short, "audio/webm")[0] for _ in range(6)]
+        self.assertEqual(codes, [200] * 5 + [429])
+        codes = [self.say(f"session-day{n}", short, "audio/webm")[0] for n in range(6)]
+        self.assertIn(429, codes)  # the daily cap
+        self.assertLessEqual(len(self.heard), 8)
+        before = len(self.modelled)
+        code, said, _ = self.say("session-typed", {"text": "I am sorry, Meera"})
+        self.assertEqual((code, said["draft"]), (200, "I am sorry, Meera"))  # typing still works, unpaid
+        self.assertEqual(len(self.modelled), before)
+
+    def test_mock_send_belongs_to_one_visitor(self):
+        code, sent, _ = call(self.base + "/api/stage/session-aaaa/send", {"id": 1, "body": EVIL})
+        self.assertEqual((code, sent["left"], sent["sent"][0]["body"]), (200, True, EVIL))
+        self.assertEqual(len(call(self.base + "/api/programme")[1]["singers"]), 4)
+        self.assertNotIn(EVIL, json.dumps(call(self.base + "/api/stage-door")[1]))
+        self.assertEqual(call(self.base + "/api/stage/session-aaaa/send", {"id": 99, "body": "x"})[0], 404)
+        self.assertEqual(call(self.base + "/api/stage/session-aaaa/send", {"id": 1, "body": "x" * 5000})[0], 413)
+
+    def test_a8_no_mail_can_be_reached(self):
+        for path in ("waiting/1/draft", "waiting/1/check", "waiting/1/let-go", "audition/1"):
+            self.assertIn(call(f"{self.base}/api/{path}", {"yes": False, "body": "x"})[0], (404, 405), path)
+        with self.assertRaises(ValueError):
+            server.create_app(mode="stage", data=self.data, gmail=lambda *a: None)
+
+    def test_audio_path_cannot_wander(self):
+        for path in ("/audio/..%2fcarol.db", "/audio/carol.db", "/audio/%2e%2e/carol.db"):
+            self.assertEqual(call(self.base + path)[0], 404)
+
+    def test_page_headers(self):
+        code, page, headers = call(self.base + "/")
+        self.assertEqual(code, 200)
+        policy = headers["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", policy)
+        self.assertNotIn("unsafe", policy)
+
+
+class Page(unittest.TestCase):
+    def test_scripts_only_ever_set_text(self):
+        web = pathlib.Path(server.__file__).parent.parent / "web"
+        files = list(web.glob("*.js")) + list(web.glob("*.html"))
+        self.assertTrue(files)
+        for file in files:
+            text = file.read_text()
+            for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+                self.assertNotIn(risky, text, file.name)
+            self.assertIsNone(re.search(r"\son\w+=", text) if file.suffix == ".html" else None)
+
+
+if __name__ == "__main__":
+    unittest.main()

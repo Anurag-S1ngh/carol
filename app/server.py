@@ -1,0 +1,243 @@
+"""The web server. The stage gets no mail routes at all, not just blocked ones."""
+import datetime
+import json
+import pathlib
+import re
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app import night, reply, stage, store, waiting
+from music.pitch import cents_off
+
+WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
+MOST_BYTES = 2_000_000
+MOST_WORDS = 3000
+HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none';"
+                               " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+
+
+def utc():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+async def body_of(request, most):
+    data = b""
+    async for piece in request.stream():
+        data += piece
+        if len(data) > most:
+            raise HTTPException(413, "That is too long.")
+    return data
+
+
+async def words_of(request, field):
+    try:
+        text = json.loads(await body_of(request, 20_000))[field]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(400, "That didn't make sense.") from None
+    if not isinstance(text, str) or not text.strip():
+        raise HTTPException(400, "Say something first.")
+    if len(text) > MOST_WORDS:
+        raise HTTPException(413, "That is too long.")
+    return text.strip()
+
+
+def create_app(mode, data, gmail=None, ask=None, listen=None, daily_voice=200):
+    if mode not in ("home", "stage"):
+        raise ValueError(f"unknown mode {mode!r}")
+    if mode == "stage" and gmail:
+        raise ValueError("the stage must never be given mail")
+    if mode == "home" and not gmail:
+        raise ValueError("home needs mail")
+    data = pathlib.Path(data)
+    data.mkdir(parents=True, exist_ok=True)
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    longest = 60 if mode == "home" else 20
+
+    def db():
+        return store.connect(data / "carol.db")
+
+    def person(base, waiting_id):
+        for row in waiting.open_rows(base):
+            if row["id"] == waiting_id:
+                return row
+        raise HTTPException(404, "Nobody by that name is waiting.")
+
+    def session_of(request):
+        session = request.headers.get("x-session", "")
+        if not re.fullmatch(r"[\w-]{8,64}", session):
+            raise HTTPException(400, "Reload the page and try again.")
+        return session
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        # Another site can't add this header, so it can't press your buttons.
+        if request.method not in ("GET", "HEAD") and request.headers.get("x-carol") != "1":
+            answer = JSONResponse({"detail": "Not from this page."}, 403)
+        else:
+            answer = await call_next(request)
+        answer.headers.update(HEADERS)
+        if request.url.path.startswith("/api/"):
+            answer.headers["Cache-Control"] = "no-store"
+        return answer
+
+    @app.get("/api/programme")
+    def programme():
+        base = db()
+        show = night.current(base) or {"night": None, "wings": 0, "singers": []}
+        auditions = base.execute("select count(*) from waiting where status = 'audition'").fetchone()[0]
+        return {**show, "invented": mode == "stage", "longest": longest, "auditions": auditions}
+
+    @app.get("/audio/{name}")
+    def audio(name: str):
+        file = data / "audio" / name
+        if not re.fullmatch(r"r\d+-[\w-]+\.mp3", name) or not file.is_file():
+            raise HTTPException(404)
+        return FileResponse(file, media_type="audio/mpeg",
+                            headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.post("/api/waiting/{waiting_id}/say")
+    async def say(waiting_id: int, request: Request):
+        base = db()
+        who = person(base, waiting_id)
+        session = session_of(request) if mode == "stage" else None
+        model = ask
+        if request.headers.get("content-type", "").startswith("audio/"):
+            recording = await body_of(request, MOST_BYTES)
+            try:
+                wav = await run_in_threadpool(reply.decode, recording, longest)
+            except reply.BadClip as bad:
+                raise HTTPException(bad.status, bad.message) from None
+            if not listen:
+                raise HTTPException(503, "Nobody here can listen yet. Type it instead.")
+            if session and not stage.may_record(base, session, utc().date().isoformat(), daily_voice):
+                raise HTTPException(429, "The choir's ears are tired. Type it instead.")
+            try:
+                words = await run_in_threadpool(listen, wav)
+            except Exception:
+                raise HTTPException(503, "Couldn't hear that. Type it instead.") from None
+            if not words:
+                raise HTTPException(400, "That was silence. We get enough of that from you.")
+        else:
+            words = await words_of(request, "text")
+            if mode == "stage":
+                model = None  # typing is unlimited for visitors, so it must be free
+        name = night.first_name(who["display_name"])
+        return {"transcript": words, "draft": await run_in_threadpool(reply.draft, model, name, words)}
+
+    @app.get("/api/stage-door")
+    def stage_door():
+        base, now = db(), utc()
+        people = [{
+            "id": r["id"], "name": night.first_name(r["display_name"]), "status": r["status"],
+            "status_reason": r["status_reason"], "since": r["waiting_since"],
+            "days": waiting.days(r, waiting.when({"date": r["closed_at"]}) if r["closed_at"] else now),
+            "quote": r["quote"], "topic": r["topic"], "signals": r["signals"], "closed_at": r["closed_at"],
+        } for r in base.execute("select w.*, p.display_name from waiting w join person p"
+                                " on p.id = w.person_id order by w.closed_at is not null, w.waiting_since")]
+        for entry in people:
+            entry["cents"] = abs(cents_off(max(0, entry["days"])))
+        nights = [{**dict(r), "calls": json.loads(r["calls"])} for r in base.execute(
+            "select id, night, started_at, seconds, ok, error, calls from programme"
+            " order by id desc limit 14")]
+        counts = dict(base.execute("select status, count(*) from waiting group by status").fetchall())
+        return {"mode": mode, "people": people, "nights": nights, "counts": counts}
+
+    if mode == "stage":
+        @app.post("/api/stage/{session}/send")
+        async def mock_send(session: str, request: Request):
+            if not re.fullmatch(r"[\w-]{8,64}", session):
+                raise HTTPException(400, "Reload the page and try again.")
+            try:
+                asked = json.loads(await body_of(request, 20_000))
+                waiting_id, text = int(asked["id"]), str(asked["body"]).strip()
+            except (ValueError, KeyError, TypeError):
+                raise HTTPException(400, "That didn't make sense.") from None
+            if not 0 < len(text) <= MOST_WORDS:
+                raise HTTPException(413 if text else 400, "Write something shorter than a novel.")
+            base = db()
+            person(base, waiting_id)
+            found = stage.send(base, session, utc().date().isoformat(), waiting_id, text)
+            if not found:
+                raise HTTPException(429, "That's plenty of replies for one day.")
+            return found
+
+    if mode == "home":
+        @app.post("/api/waiting/{waiting_id}/draft")
+        async def draft(waiting_id: int, request: Request):
+            text = await words_of(request, "body")
+            return await run_in_threadpool(save_draft, waiting_id, text)
+
+        def save_draft(waiting_id, text):
+            base = db()
+            who = person(base, waiting_id)
+            old = base.execute("select * from draft where waiting_id = ? order by id desc",
+                               (waiting_id,)).fetchone()
+            if old and old["body"] == text:
+                return {"url": old["view_url"]}
+            try:
+                subject = gmail("get_message", messageId=who["message_id"]).get("subject", "")
+                if not subject.lower().startswith("re:"):
+                    subject = f"Re: {subject}".strip()
+                made = gmail("create_draft", to=[who["email"]], subject=subject, body=text,
+                             replyToMessageId=who["message_id"])
+            except Exception:
+                raise HTTPException(502, "Gmail didn't take the draft. Your words are still here.") from None
+            url = made.get("viewUrl", "")
+            if not url.startswith("https://mail.google.com/"):
+                url = "https://mail.google.com/mail/#drafts"
+            with base:
+                base.execute("insert into draft (waiting_id, body, gmail_draft_id, view_url, created_at)"
+                             " values (?, ?, ?, ?, ?)", (waiting_id, text, made["id"], url,
+                                                         waiting.text_time(utc())))
+                store.log(base, waiting.text_time(utc()), "draft saved", waiting_id)
+            return {"url": url}
+
+        @app.post("/api/waiting/{waiting_id}/check")
+        def check(waiting_id: int):
+            base = db()
+            who = person(base, waiting_id)
+            try:
+                return {"left": waiting.check(base, gmail, who, utc())}
+            except Exception:
+                raise HTTPException(502, "Couldn't reach Gmail, so nobody moves.") from None
+
+        def choose(waiting_id, status):
+            base = db()
+            person(base, waiting_id)
+            return {"left": waiting.close(base, waiting_id, status, utc())}
+
+        @app.post("/api/waiting/{waiting_id}/let-go")
+        def let_go(waiting_id: int):
+            return choose(waiting_id, "let_go")
+
+        @app.post("/api/waiting/{waiting_id}/elsewhere")
+        def elsewhere(waiting_id: int):
+            return choose(waiting_id, "elsewhere")
+
+        @app.post("/api/waiting/{waiting_id}/not-a-person")
+        def not_a_person(waiting_id: int):
+            return choose(waiting_id, "not_a_person")
+
+        @app.post("/api/audition/{waiting_id}")
+        async def audition(waiting_id: int, request: Request):
+            try:
+                yes = json.loads(await body_of(request, 1000))["yes"]
+            except (ValueError, KeyError, TypeError):
+                raise HTTPException(400, "Yes or no?") from None
+            if yes is True:
+                return {"ok": waiting.confirm(db(), waiting_id, utc())}
+            return {"ok": choose(waiting_id, "not_a_person")["left"]}
+
+    @app.get("/stage-door")
+    def door_page():
+        return FileResponse(WEB / "stage-door.html")
+
+    app.mount("/", StaticFiles(directory=WEB, html=True))
+    return app

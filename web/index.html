@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carol: everyone you haven't answered</title>
+<meta name="description" content="Every voice in this choir is someone you haven't answered.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="show.js"></script>
+</head>
+<body data-scene="door">
+<div id="snow" aria-hidden="true"></div>
+<div id="lights" aria-hidden="true"></div>
+<p id="invented" class="panel" hidden>This choir is invented. No real mail is anywhere near it.</p>
+<main>
+  <header>
+    <h1>Carol</h1>
+    <p id="tagline" class="panel">Every voice in this choir is someone you haven't answered.</p>
+  </header>
+
+  <section id="porch" aria-label="Front door">
+    <div id="doorway">
+      <div id="door" aria-hidden="true"></div>
+      <div id="bauble" aria-hidden="true"></div>
+      <div id="footprints" aria-hidden="true"></div>
+    </div>
+    <div class="panel" id="doorstep">
+      <p id="count" tabindex="-1">Listening at the door…</p>
+      <button id="bell" class="big" disabled>Ring the bell</button>
+      <button id="again" hidden>Bring them back</button>
+    </div>
+  </section>
+
+  <section id="show" aria-label="The choir" hidden>
+    <div id="talk">
+      <div id="aunt" aria-hidden="true"></div>
+      <div class="panel" id="words">
+        <p id="who"></p>
+        <p id="caption" aria-live="polite"></p>
+      </div>
+    </div>
+    <ul id="choir"></ul>
+    <p id="wings" class="panel" hidden></p>
+  </section>
+
+  <section id="sent" class="panel" hidden aria-label="Pretend Sent folder">
+    <h2>Sent <small>(pretend)</small></h2>
+    <ul></ul>
+  </section>
+</main>
+
+<nav class="panel" aria-label="Sound and pages">
+  <button id="mute" aria-pressed="false">Mute</button>
+  <button id="skip" disabled>Skip</button>
+  <button id="encore" disabled>Sing again</button>
+  <a href="/stage-door">Stage door<span id="auditions"></span></a>
+</nav>
+
+<dialog id="reply" aria-labelledby="reply-title">
+  <h2 id="reply-title"></h2>
+  <blockquote id="reply-quote"></blockquote>
+  <div id="step-say">
+    <button id="hold" class="big">Hold to talk</button>
+    <p id="hold-help">Say what you want to tell them. Hold the button, or tap it once to start and once to stop.</p>
+    <label for="typed">Or type it</label>
+    <textarea id="typed" rows="3" maxlength="3000"></textarea>
+    <button id="use-typed">Use these words</button>
+  </div>
+  <div id="step-draft" hidden>
+    <p id="heard"></p>
+    <label for="draft">Your reply. Change anything.</label>
+    <textarea id="draft" rows="6" maxlength="3000"></textarea>
+    <div class="row">
+      <button id="save" class="big"></button>
+      <button id="redo">Say it again</button>
+    </div>
+    <div id="after" hidden>
+      <p>Carol can't send mail. Open the draft, read it, and press Send yourself.</p>
+      <div class="row">
+        <a id="open" class="button big" target="_blank" rel="noopener noreferrer">Open draft in Gmail</a>
+        <button id="i-sent-it">I sent it</button>
+      </div>
+    </div>
+  </div>
+  <p id="reply-status" role="status"></p>
+  <details id="other-ways" hidden>
+    <summary>Other ways this ends</summary>
+    <div class="row">
+      <button data-end="elsewhere">Answered elsewhere</button>
+      <button data-end="let-go">Let them go</button>
+      <button data-end="not-a-person">Not a person</button>
+    </div>
+  </details>
+  <button id="close-reply">Close</button>
+</dialog>
+<noscript><p class="panel">The choir needs JavaScript to sing.</p></noscript>
+</body>
+</html>

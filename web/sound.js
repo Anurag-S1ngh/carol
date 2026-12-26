@@ -1,0 +1,73 @@
+// Each voice is its own track, so one can leave while the rest carry on.
+let context, master, muted = false;
+const saved = new Map(), playing = new Set();
+
+export function unlock() {
+  if (!context && window.AudioContext) {
+    context = new AudioContext();
+    master = context.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(context.destination);
+  }
+  context?.resume().catch(() => {});
+}
+
+export function setMuted(value) {
+  muted = value;
+  if (master) master.gain.value = muted ? 0 : 1;
+}
+
+export function load(url) {
+  if (!context) return Promise.resolve(null);
+  if (!saved.has(url)) saved.set(url, fetch(url)
+    .then(reply => { if (!reply.ok) throw new Error(reply.status); return reply.arrayBuffer(); })
+    .then(bytes => context.decodeAudioData(bytes))
+    .catch(() => { saved.delete(url); return null; }));  // captions carry on without it
+  return saved.get(url);
+}
+
+export function doorbell() {
+  if (!context) return;
+  [[659, 0], [523, .55]].forEach(([pitch, wait]) => {
+    const bell = context.createOscillator(), gain = context.createGain(), at = context.currentTime + wait;
+    bell.type = 'triangle';
+    bell.frequency.value = pitch;
+    gain.gain.setValueAtTime(.0001, at);
+    gain.gain.exponentialRampToValueAtTime(.32, at + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, at + 1.3);
+    bell.connect(gain).connect(master);
+    bell.start(at);
+    bell.stop(at + 1.4);
+  });
+}
+
+// Start tracks together. `ended` settles when they finish, or when stop() is called.
+export async function play(tracks, silentSeconds) {
+  const buffers = await Promise.all(Object.values(tracks).map(load));
+  const gains = {}, sources = [], at = (context?.currentTime || 0) + .06;
+  let length = 0;
+  Object.keys(tracks).forEach((key, i) => {
+    if (!buffers[i]) return;
+    const source = context.createBufferSource(), gain = context.createGain();
+    source.buffer = buffers[i];
+    source.connect(gain).connect(master);
+    source.start(at);
+    gains[key] = gain;
+    sources.push(source);
+    length = Math.max(length, buffers[i].duration);
+  });
+  const show = {fade(key, seconds) {
+    const gain = gains[key]?.gain;
+    if (!gain) return;
+    gain.setValueAtTime(gain.value, context.currentTime);
+    gain.linearRampToValueAtTime(0, context.currentTime + seconds);
+  }};
+  show.ended = new Promise(done => {
+    const finish = () => { clearTimeout(timer); playing.delete(finish); sources.forEach(s => { try { s.stop(); } catch { /* already over */ } }); done(); };
+    const timer = setTimeout(finish, (length || silentSeconds) * 1000 + 120);
+    playing.add(finish);
+  });
+  return show;
+}
+
+export function stop() { [...playing].forEach(finish => finish()); }

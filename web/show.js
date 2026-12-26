@@ -1,0 +1,341 @@
+import {decorate, drawAunt, drawDoor, drawFootprints, drawSinger} from './draw.js';
+import * as sound from './sound.js';
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(done => setTimeout(done, ms));
+const session = sessionStorage.carol ||= crypto.randomUUID();
+let show, singers = [], turn = 0;  // `turn` changes whenever a new act takes over
+
+async function api(path, body) {
+  const audio = body instanceof Blob;
+  const reply = await fetch(path, body === undefined ? {} : {
+    method: 'POST', body: audio ? body : JSON.stringify(body),
+    headers: {'X-Carol': '1', 'X-Session': session, 'Content-Type': audio ? body.type : 'application/json'}});
+  const answer = await reply.json().catch(() => ({}));
+  if (!reply.ok) throw new Error(typeof answer.detail === 'string' ? answer.detail : 'That went wrong. Try again.');
+  return answer;
+}
+
+const voices = n => `${n} ${n === 1 ? 'voice' : 'voices'}`;
+const node = singer => $(singer.id);
+
+function caption(who, words) {
+  $('who').textContent = who;
+  $('caption').textContent = words;
+}
+
+function pose(active) {  // null: everyone together. A singer: they step forward
+  singers.forEach(s => {
+    const item = node(s);
+    item.classList.toggle('singing', s === active);
+    item.classList.toggle('hushed', !!active && active !== 'nobody' && s !== active);
+    item.classList.toggle('together', active === null);
+  });
+}
+
+// The show
+
+function setScene(scene) {
+  document.body.dataset.scene = scene;
+  $('porch').hidden = scene === 'show';
+  $('show').hidden = scene !== 'show';
+  $('doorway').classList.remove('open');
+}
+
+function drawChoir() {
+  $('choir').replaceChildren(...singers.map(s => {
+    const item = document.createElement('li'), card = document.createElement('div');
+    const name = document.createElement('h2'), days = document.createElement('p'), answer = document.createElement('button');
+    item.id = s.id;
+    item.className = 'singer';
+    card.className = 'panel';
+    name.textContent = s.name;
+    days.textContent = `${s.days} days`;
+    answer.textContent = 'Answer them';
+    answer.setAttribute('aria-label', `Answer ${s.name}, waiting ${s.days} days`);
+    answer.addEventListener('click', () => openReply(s));
+    card.append(name, days, answer);
+    item.append(drawSinger(s), card);
+    return item;
+  }));
+  $('wings').hidden = !show.wings;
+  $('wings').textContent = `${show.wings} in the wings`;
+}
+
+function tracksNow() {
+  if (singers.length === 1) return {[singers[0].id]: singers[0].alone};
+  const parts = show.parts[singers.length];
+  return Object.fromEntries(singers.map((s, i) => [s.id, s.refrain_parts[parts[i]]]));
+}
+
+async function speak(line) {
+  caption('Aunt Marzipan', line.caption);
+  $('aunt').classList.add('speaking');
+  await (await sound.play({aunt: line.audio}, 3.5)).ended;
+  $('aunt').classList.remove('speaking');
+}
+
+function refrain() {
+  pose(null);
+  const alone = singers.length === 1;
+  caption(alone ? singers[0].name : 'Everyone', alone ? show.refrain_alone : show.refrain);
+  return sound.play(tracksNow(), alone ? 10 : 8);
+}
+
+function rest() {
+  pose('nobody');
+  $('skip').disabled = true;
+  $('encore').disabled = !singers.length;
+  caption('Aunt Marzipan', singers.length ? 'Well? Pick one. Answer them.' : '');
+}
+
+async function perform() {
+  const mine = ++turn;
+  sound.stop();
+  $('skip').disabled = false;
+  $('encore').disabled = true;
+  for (const s of singers) {
+    pose('nobody');
+    await speak(s.intro);
+    if (mine !== turn) return;
+    pose(s);
+    caption(s.name, s.verse);
+    await (await sound.play({solo: s.solo}, 6)).ended;
+    if (mine !== turn) return;
+  }
+  await (await refrain()).ended;
+  if (mine === turn) rest();
+}
+
+async function bow(leaver) {
+  const mine = ++turn;
+  sound.stop();
+  $('skip').disabled = $('encore').disabled = true;
+  document.querySelectorAll('.singer button').forEach(b => { b.disabled = true; });
+  const item = node(leaver), song = await refrain();
+  item.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  await wait(1800);
+  item.classList.add('bowing');
+  await wait(1700);
+  item.classList.remove('bowing');
+  item.classList.add('leaving');
+  song.fade(leaver.id, 3.6);  // the music goes on without them
+  await song.ended;
+  singers = singers.filter(s => s !== leaver);
+  item.remove();
+  pose('nobody');
+  await speak(leaver.farewell);
+  if (mine !== turn) return;
+  if (!singers.length && !show.wings) return silence(true);
+  document.querySelectorAll('.singer button').forEach(b => { b.disabled = false; });
+  if (singers.length) {
+    (document.activeElement === document.body) && document.querySelector('.singer button').focus({preventScroll: true});
+    $('skip').disabled = false;
+    await (await refrain()).ended;
+  }
+  if (mine === turn) {
+    rest();
+    if (!singers.length) caption('Aunt Marzipan', 'The rest come out tomorrow. They are still warming up.');
+  }
+}
+
+async function silence(justNow) {
+  if (justNow) await speak(show.finale);
+  sound.stop();
+  setScene('silence');
+  $('count').textContent = 'Nobody is waiting for you.';
+  $('bell').hidden = true;
+  $('again').hidden = !show.invented;
+  $('encore').disabled = $('skip').disabled = true;
+  if (justNow) $('count').focus();
+}
+
+async function openDoor() {
+  sound.unlock();
+  sound.doorbell();
+  $('bell').disabled = true;
+  const files = singers.flatMap(s => [s.intro.audio, s.solo]).concat(Object.values(tracksNow()));
+  files.forEach(sound.load);
+  await wait(900);
+  $('doorway').classList.add('open');
+  await wait(1300);
+  setScene('show');
+  drawChoir();
+  $('choir').querySelector('button').focus({preventScroll: true});
+  perform();
+}
+
+// Answering
+
+let answering, recorder, stream, startedAt = 0, latched = false, limit, watching;
+const status = words => { $('reply-status').textContent = words; };
+
+function step(name) {
+  $('step-say').hidden = name !== 'say';
+  $('step-draft').hidden = name !== 'draft';
+}
+
+function openReply(singer) {
+  answering = singer;
+  turn++;
+  sound.stop();
+  rest();
+  clearInterval(watching);
+  $('reply-title').textContent = `Answer ${singer.name}`;
+  $('reply-quote').textContent = singer.quote;
+  $('typed').value = $('draft').value = '';
+  $('save').textContent = show.invented ? 'Send it (pretend)' : 'Put this draft in Gmail';
+  $('after').hidden = true;
+  $('other-ways').hidden = show.invented;
+  $('other-ways').open = false;
+  $('hold').disabled = !(navigator.mediaDevices && window.MediaRecorder);
+  if ($('hold').disabled) $('hold-help').textContent = "This browser can't record. Type it instead.";
+  step('say');
+  status('');
+  $('reply').showModal();
+}
+
+async function submitWords(body) {
+  const asked = answering;
+  status(body instanceof Blob ? 'Listening…' : 'Writing it down…');
+  $('use-typed').disabled = true;
+  try {
+    const said = await api(`/api/waiting/${asked.id.slice(1)}/say`, body);
+    if (asked !== answering) return;
+    $('heard').textContent = `You said: “${said.transcript}”`;
+    $('draft').value = said.draft;
+    $('after').hidden = true;
+    step('draft');
+    status('');
+    $('draft').focus();
+  } catch (error) { status(error.message); } finally { $('use-typed').disabled = false; }
+}
+
+async function startRecording() {
+  if (recorder) return;
+  startedAt = Date.now();
+  latched = false;
+  const button = $('hold');
+  try {
+    recorder = 'asking';
+    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  } catch {
+    recorder = null;
+    return status('No microphone. Type it instead.');
+  }
+  const pieces = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = event => pieces.push(event.data);
+  recorder.onstop = () => {
+    const kind = recorder.mimeType || 'audio/webm';
+    recorder = null;
+    clearTimeout(limit);
+    stream.getTracks().forEach(track => track.stop());
+    button.classList.remove('on');
+    button.textContent = 'Hold to talk';
+    if ($('reply').open) submitWords(new Blob(pieces, {type: kind.replace('video/', 'audio/')}));
+  };
+  recorder.start();
+  button.classList.add('on');
+  button.textContent = 'Listening. Go on.';
+  status('');
+  limit = setTimeout(stopRecording, show.longest * 1000 - 300);
+}
+function stopRecording() { if (recorder?.state === 'recording') recorder.stop(); }
+function press() { if (recorder?.state === 'recording') { stopRecording(); latched = true; } else startRecording(); }
+function release() {  // a quick tap keeps listening until the next tap
+  if (latched || !recorder) return;
+  if (Date.now() - startedAt > 500) stopRecording();
+}
+
+async function save() {
+  const words = $('draft').value, asked = answering;
+  $('save').disabled = true;
+  try {
+    if (show.invented) {
+      status('Checking your sent mail.');
+      const found = await api(`/api/stage/${session}/send`, {id: Number(asked.id.slice(1)), body: words});
+      $('sent').hidden = false;
+      $('sent').querySelector('ul').replaceChildren(...found.sent.map(mail => {
+        const line = document.createElement('li');
+        const to = show.singers.find(s => s.id === `w${mail.waiting_id}`)?.name || 'someone';
+        line.textContent = `To ${to}: ${mail.body}`;
+        return line;
+      }));
+      if (found.left) leave(asked);
+    } else {
+      status('Saving…');
+      const {url} = await api(`/api/waiting/${asked.id.slice(1)}/draft`, {body: words});
+      $('open').href = url;
+      $('after').hidden = false;
+      status('Saved as a draft. Nothing has been sent.');
+      $('open').focus();
+    }
+  } catch (error) { status(error.message); } finally { $('save').disabled = false; }
+}
+
+async function check(asked, loud) {
+  if (!singers.includes(asked)) return clearInterval(watching);
+  if (loud) status('Checking your sent mail.');
+  try {
+    if ((await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) leave(asked);
+    else if (loud) status(`Not in your sent mail yet. ${asked.name} stays.`);
+  } catch (error) { if (loud) status(error.message); }
+}
+
+function watch() {  // every 15 seconds for five minutes after you open the draft
+  const asked = answering, until = Date.now() + 300000;
+  clearInterval(watching);
+  watching = setInterval(() => { if (Date.now() > until) clearInterval(watching); else check(asked, false); }, 15000);
+}
+
+function leave(singer) {
+  if (!singers.includes(singer)) return;
+  clearInterval(watching);
+  $('reply').close();
+  bow(singer);
+}
+
+async function start() {
+  decorate($('snow'), $('lights'));
+  $('aunt').append(drawAunt());
+  $('door').append(drawDoor());
+  $('footprints').append(drawFootprints());
+  try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
+  singers = [...show.singers];
+  $('invented').hidden = !show.invented;
+  $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
+  if (!singers.length) {
+    if (show.wings || show.auditions) $('count').textContent = 'They are still rehearsing. Come back in the morning.';
+    else silence(false);
+    return;
+  }
+  const all = singers.length + show.wings;
+  $('count').textContent = `${voices(all)} behind this door.`;
+  $('bell').disabled = false;
+}
+
+$('bell').addEventListener('click', openDoor);
+$('again').addEventListener('click', () => location.reload());
+$('encore').addEventListener('click', () => { sound.unlock(); perform(); });
+$('skip').addEventListener('click', () => { turn++; sound.stop(); $('aunt').classList.remove('speaking'); rest(); });
+$('mute').addEventListener('click', () => {
+  const on = $('mute').getAttribute('aria-pressed') !== 'true';
+  $('mute').setAttribute('aria-pressed', on);
+  sound.setMuted(on);
+});
+$('hold').addEventListener('pointerdown', press);
+for (const kind of ['pointerup', 'pointercancel', 'pointerleave']) $('hold').addEventListener(kind, release);
+$('hold').addEventListener('keydown', event => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) press(); } });
+$('hold').addEventListener('keyup', event => { if ([' ', 'Enter'].includes(event.key)) release(); });
+$('use-typed').addEventListener('click', () => submitWords({text: $('typed').value}));
+$('save').addEventListener('click', save);
+$('redo').addEventListener('click', () => { step('say'); status(''); $('hold').focus(); });
+$('open').addEventListener('click', watch);
+$('i-sent-it').addEventListener('click', () => check(answering, true));
+$('close-reply').addEventListener('click', () => $('reply').close());
+$('reply').addEventListener('close', stopRecording);
+document.querySelectorAll('[data-end]').forEach(button => button.addEventListener('click', async () => {
+  try { if ((await api(`/api/waiting/${answering.id.slice(1)}/${button.dataset.end}`, {})).left) leave(answering); } catch (error) { status(error.message); }
+}));
+start();

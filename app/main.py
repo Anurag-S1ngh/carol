@@ -1,0 +1,14 @@
+"""Start with CAROL_MODE=home or stage. CAROL_LOCAL=1 means no outside calls at all."""
+import os
+import pathlib
+
+from app import gateway
+from app.server import create_app
+
+mode = os.environ.get("CAROL_MODE", "stage")  # the one without mail is the safe default
+local = os.environ.get("CAROL_LOCAL") == "1"
+data = pathlib.Path(os.environ.get("CAROL_DATA", f"data/{mode}"))
+app = create_app(mode, data,
+                 gmail=gateway.mail if mode == "home" else None,
+                 ask=None if local else gateway.ask,
+                 listen=None if local else gateway.listen)

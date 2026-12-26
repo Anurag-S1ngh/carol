@@ -102,7 +102,7 @@ def compose(singers, data, speak, run):
             key = f"w{s['id']}"
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
-                "verse": s["verse"], "sweater": s["sweater"],
+                "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
                 "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents)),
                 "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents)),
                 "refrain_parts": {
@@ -126,14 +126,15 @@ def first_name(full):
 def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
     """One night. Returns False, and keeps the last programme, if anything fails."""
     data.mkdir(parents=True, exist_ok=True)
-    calls = {"gmail": 0, "model": 0, "deepgram": 0}
+    voice = getattr(speak, "label", "deepgram")  # never credit Deepgram for a stand-in
+    calls = {"gmail": 0, "model": 0, voice: 0}
 
     def counted(name, call):
         def wrapped(*args, **more):
             calls[name] += 1
             return call(*args, **more)
         return call and wrapped
-    speak, ask, gmail = counted("deepgram", speak), counted("model", ask), counted("gmail", gmail)
+    speak, ask, gmail = counted(voice, speak), counted("model", ask), counted("gmail", gmail)
 
     with lock(data):
         began, at = time.monotonic(), waiting.text_time(now)
@@ -157,6 +158,7 @@ def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
                     "voice": VOICES[row["person_id"] % len(VOICES)],
                     "verse": (verse_for or {}).get(row["id"]) or verses.write(
                         ask, row["display_name"], row["topic"], row["quote"], row["id"]),
+                    "quote": row["quote"],
                     "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
             show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
             with db:  # last of all: the page only reads finished programmes

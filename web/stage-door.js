@@ -1,0 +1,48 @@
+const $ = id => document.getElementById(id);
+const NAMES = {audition: 'Audition', singing: 'On stage', wings: 'In the wings', quiet: 'Never sung', answered: 'Answered',
+  elsewhere: 'Answered elsewhere', let_go: 'Let go', not_a_person: 'Not a person'};
+const clock = text => text ? text.replace('T', ' ').replace(/:\d\dZ$/, '') : '';
+
+function row(...cells) {
+  const line = document.createElement('tr');
+  cells.forEach(text => { const cell = document.createElement('td'); cell.textContent = text; line.append(cell); });
+  return line;
+}
+
+async function decide(id, yes) {
+  const reply = await fetch(`/api/audition/${id}`, {method: 'POST', body: JSON.stringify({yes}),
+    headers: {'X-Carol': '1', 'Content-Type': 'application/json'}});
+  await load();
+  $('status').textContent = reply.ok ? (yes ? 'They join the choir at the next rehearsal.' : 'Removed. They won\'t come back.') : 'That went wrong. Try again.';
+}
+
+function audition(person) {
+  const card = document.createElement('article'), who = document.createElement('strong'), words = document.createElement('p');
+  who.textContent = `${person.name}, ${person.days} days`;
+  words.textContent = `“${person.quote}”${person.status_reason ? ` (${person.status_reason})` : ''}`;
+  card.append(who, words, ...[['Yes, they are waiting', true], ['No', false]].map(([text, yes]) => {
+    const button = document.createElement('button');
+    button.textContent = text;
+    button.setAttribute('aria-label', `${text}: ${person.name}`);
+    button.addEventListener('click', () => decide(person.id, yes));
+    return button;
+  }));
+  return card;
+}
+
+async function load() {
+  let door;
+  try { const reply = await fetch('/api/stage-door'); if (!reply.ok) throw 0; door = await reply.json(); } catch { $('status').textContent = 'The log could not be read.'; return; }
+  if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
+  const waiting = door.people.filter(p => p.status === 'audition');
+  $('auditions').hidden = !waiting.length;
+  $('auditions').querySelector('div').replaceChildren(...waiting.map(audition));
+  $('people').tBodies[0].replaceChildren(...door.people.filter(p => p.status !== 'audition').map(p => row(
+    p.name, NAMES[p.status], p.days, p.status === 'quiet' ? 'Not sung' : `${p.cents} cents`, p.quote,
+    `Waiting since ${p.since.slice(0, 10)}. ${p.signals}`,
+    p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting')));
+  $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row(
+    clock(n.started_at), n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
+    Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));
+}
+load();
