@@ -43,6 +43,8 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 
 Use the invented cast, or get permission from anyone shown. Add captions. Don't fake the send or the bow.
 
+A rough 53-second screen recording is in `out/demo-draft.mp4` on the laptop that made it, not in the repo. It has stand-in voices, the invented cast and a pretend send. Use it to plan the real one. Don't submit it as proof of Sprites, Gmail or Deepgram.
+
 ## Before you make the code public
 
 - [ ] Choose a licence. MIT is the usual choice, in the submitter's name

@@ -5,7 +5,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-padding-bottom: 110px; }
+html { scroll-padding: 200px 0 110px; }
 body {
   margin: 0; min-height: 100vh; color: var(--coal); overflow-x: hidden;
   background: var(--cranberry) url(knit.svg); font: 17px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
@@ -71,7 +71,7 @@ body[data-scene=silence] { background-color: #16233f; background-blend-mode: lum
 body[data-scene=silence] #lights { display: none; }
 
 /* The choir */
-#talk { display: flex; align-items: flex-end; gap: 14px; max-width: 760px; margin: 18px auto 0; }
+#talk { position: sticky; top: 28px; z-index: 4; display: flex; align-items: flex-end; gap: 14px; max-width: 760px; margin: 18px auto 0; }
 #aunt { flex: 0 0 clamp(104px, 18vw, 158px); }
 #aunt.speaking svg { animation: wobble .5s infinite alternate; }
 #words { flex: 1; min-height: 98px; }
@@ -132,7 +132,6 @@ label { font-weight: 700; }
 #other-ways { margin: 8px 0 14px; } summary { cursor: pointer; padding: 8px 0; }
 
 @media (max-width: 700px) {
-  html { scroll-padding: 200px 0 100px; }
   body { padding-top: 32px; }
   #invented { font-size: 13px; padding: 2px 8px; margin-bottom: 8px; }
   h1 { font-size: 58px; } body[data-scene=show] h1 { font-size: 30px; }
@@ -144,13 +143,21 @@ label { font-weight: 700; }
   .singer h2, .singer p { display: inline; font-size: 16px; } .singer p { margin-left: 6px; }
   .singer button { display: block; margin: 4px auto 0; font-size: 15px; }
   .singer .panel { padding: 3px 4px 9px; }
-  #talk { position: sticky; top: 28px; z-index: 4; gap: 6px; margin-top: 10px; }
+  #talk { gap: 6px; margin-top: 10px; }
   #aunt { flex-basis: 84px; } #words { min-height: 88px; padding: 6px 12px; }
 }
 @media (max-height: 800px) and (min-width: 701px) {  /* short laptop windows */
   h1 { font-size: 72px; }
   #invented { margin-bottom: 8px; } #tagline { margin: 20px 8px 10px; padding: 5px 14px; }
   #porch { gap: 0; } #doorstep { margin-top: -30px; position: relative; z-index: 2; }
+}
+@media (max-height: 960px) and (min-width: 701px) {  /* the words, the choir and the buttons all fit */
+  body[data-scene=show] { padding-top: 28px; }
+  body[data-scene=show] header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body[data-scene=show] #invented { font-size: 14px; padding: 2px 10px; margin-bottom: 0; }
+  #talk { margin-top: 14px; } #words { min-height: 84px; } #caption { font-size: 22px; }
+  #aunt { flex-basis: 96px; } #choir { margin-top: 8px; }
+  .singer > svg { height: max(170px, calc(100vh - 445px)); }
 }
 @media (max-width: 420px) { nav { gap: 5px; padding: 6px; } nav button { padding: 6px 8px; font-size: 14px; } nav a { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) {

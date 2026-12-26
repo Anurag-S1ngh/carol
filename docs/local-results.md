@@ -30,7 +30,13 @@ A speech recogniser (Whisper `base.en`) counted wrong words. "I'm" for "I am" co
 | Eight solos, 73 words | 5 wrong | 3 wrong |
 | "Answer me" sung by each of eight voices, 72 words | 13 wrong | 10 wrong |
 
-In the finished show, four voices together were heard correctly. With two or three left, "answer us" was heard as "and to us". The rest of the line was right. The before and after voices differ, so this does not show which change helped most. No person has judged it yet.
+The group line was then tried with four different groups of singers, at two, three and four voices: 7 of 108 words wrong, and 9 of 12 recordings fully right. In the show's own MP3 files, "answer us" was misheard with two or three singers left. The before and after voices differ, so this does not show which change helped most. No person has judged it yet.
+
+## Page checks, Dec 27
+
+- Keyboard only, reduced motion, headless Chrome at 390 x 844 and 1280 x 720: door to silence, no page errors. This ran before the layout fix below.
+- A demo recording showed the caption scrolling out of view on laptops while people sang. Fixed. The caption is now in view during every solo at eight window sizes.
+- On very short windows (390 x 640 and a phone on its side, 844 x 390) the button bar covers part of a singer's card, so you must scroll to answer.
 
 ## Not measured
 
