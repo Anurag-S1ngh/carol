@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from music import syllables
+from music import band, syllables
 from music.bend import RATE, loudness, mix, sing
 from music.melody import PARTS, REFRAIN_BEATS, fit_octave, note_track, parts_for
 from music.pitch import cents_off
@@ -109,6 +109,12 @@ class Syllables(unittest.TestCase):
         found = syllables.find(*hums(spoken, 1.7), 6, {3})
         self.assertEqual([round((a + b) / 2 * syllables.FRAME, 1) for a, b in found], spoken)
 
+    def test_a_real_silence_keeps_syllables_in_their_own_phrase(self):
+        pitch, tone = hums([0.1, 0.35, 0.9, 1.15], 1.4)  # "answer us, answer us" with "-swer us" run together
+        pitch[90:160] = 0
+        found = syllables.find(pitch, tone, 6, {3})
+        self.assertEqual([a * syllables.FRAME < 0.6 for a, _ in found], [True] * 3 + [False] * 3)
+
     def test_gives_up_on_a_drone(self):
         self.assertIsNone(syllables.find(np.full(200, 150.0), np.ones((200, 513)), 9))
 
@@ -152,6 +158,21 @@ class Singing(unittest.TestCase):
     def test_silence_is_an_error_not_a_noise(self):
         with self.assertRaises(ValueError):
             sing(np.zeros(RATE), [60], [1], 1.0)
+
+
+class Band(unittest.TestCase):
+    def test_band_is_exact_in_length_and_sits_under_the_voices(self):
+        music = band.play(6)
+        self.assertEqual(len(music), 6 * RATE)
+        self.assertLess(loudness(music), 0.6 * loudness(sing(buzz(), PARTS["alto"], REFRAIN_BEATS, 6.0)))
+
+    def test_four_voices_and_the_band_do_not_distort(self):
+        voices = [band.hall(sing(buzz(), notes, REFRAIN_BEATS, 4.0)) for notes in PARTS.values()]
+        self.assertLess(np.abs(mix(voices + [band.play(4)])).max(), 0.95)
+
+    def test_the_hall_keeps_the_length(self):
+        dry = sing(buzz(), [57], [1], 2.0)
+        self.assertEqual(len(band.hall(dry)), len(dry))
 
 
 if __name__ == "__main__":

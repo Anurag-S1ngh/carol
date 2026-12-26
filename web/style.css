@@ -46,18 +46,21 @@ a.button { color: var(--coal); }
 #porch { display: grid; justify-items: center; gap: 16px; }
 #doorway {
   width: min(270px, 70vw, 24vh); aspect-ratio: 27 / 38; position: relative; perspective: 900px;
-  background: radial-gradient(circle at 50% 60%, #fff6b8, var(--mustard) 55%, #a95d05);
-  border: 14px solid var(--mustard); border-bottom-width: 6px; border-radius: 26px 26px 0 0; outline: 6px dotted var(--bubblegum);
+  background: radial-gradient(circle at 50% 60%, #fff6b8, var(--mustard) 55%, #a95d05) padding-box,
+    repeating-linear-gradient(135deg, #fffaf0 0 9px, #d5152f 9px 18px) border-box;  /* candy cane */
+  border: 12px solid transparent; border-bottom-width: 5px; border-radius: 26px 26px 0 0; box-shadow: 0 0 0 3px var(--coal), 0 0 60px #ffc84a80;
 }
+#frame { position: absolute; left: 50%; bottom: -9.5%; width: 142%; transform: translateX(-50%); pointer-events: none; }
+#frame svg { width: 100%; display: block; overflow: visible; }
 #door {
   position: absolute; inset: 0; background: url(knit-door.svg); border: 3px solid var(--coal); border-radius: 12px 12px 0 0;
   transform-origin: left; transition: transform 1.1s cubic-bezier(.3, 1.4, .5, 1);
 }
 #door svg { width: 100%; height: 100%; }
 .open #door { transform: rotateY(-78deg); }
-#bauble { position: absolute; left: 68%; top: 36%; width: 26px; height: 26px; border-radius: 50%; background: var(--bubblegum); border: 3px solid var(--coal); }
+#bauble { position: absolute; left: 62%; top: 38%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 8%, #ff9cc7 12%, var(--bubblegum) 50%, #a81e5b); border: 2px solid var(--coal); }
 .open #bauble { animation: drop 1.2s cubic-bezier(.5, 0, .9, .6) .3s forwards; }
-@keyframes drop { 70% { transform: translate(16px, 235px); } 82% { transform: translate(30px, 200px); } 100% { transform: translate(48px, 238px); opacity: 0; } }
+@keyframes drop { 70% { transform: translate(16px, var(--drop, 130px)); } 82% { transform: translate(30px, calc(var(--drop, 130px) - 30px)); } 100% { transform: translate(48px, calc(var(--drop, 130px) + 3px)); opacity: 0; } }
 #doorstep { text-align: center; }
 #count { font-weight: 700; font-size: 20px; margin: 4px 0 10px; outline: none; }
 #footprints { display: none; position: absolute; left: 50%; top: 104%; width: 60px; height: 90px; }
@@ -150,6 +153,14 @@ label { font-weight: 700; }
   h1 { font-size: 72px; }
   #invented { margin-bottom: 8px; } #tagline { margin: 20px 8px 10px; padding: 5px 14px; }
   #porch { gap: 0; } #doorstep { margin-top: -30px; position: relative; z-index: 2; }
+}
+@media (min-width: 900px) and (min-height: 480px) {  /* the title on the left, a big front door on the right */
+  body:not([data-scene=show]) main { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; column-gap: 40px; min-height: calc(100vh - 210px); }
+  body:not([data-scene=show]) header { align-self: end; }
+  body:not([data-scene=show]) h1 { font-size: clamp(90px, 13vw, 170px); }
+  #porch:not([hidden]) { display: contents; }
+  body #porch #doorstep { align-self: start; justify-self: center; margin: 0; }
+  body #porch #doorway { grid-column: 2; grid-row: 1 / 3; place-self: center; width: min(30vw, 42vh); --drop: 33vh; margin-top: 3vh; }
 }
 @media (max-height: 960px) and (min-width: 701px) {  /* the words, the choir and the buttons all fit */
   body[data-scene=show] { padding-top: 28px; }

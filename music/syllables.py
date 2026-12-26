@@ -1,4 +1,5 @@
 """Find the syllables in a spoken line, and give each one a note."""
+import itertools
 import re
 
 import numpy as np
@@ -56,9 +57,56 @@ def find(pitch, tone, wanted, after_pause=()):
     level = 10 * np.log10(power / max(power.max(), 1e-12) + 1e-5)
     window = np.hanning(11)
     level = np.convolve(np.pad(level, 5, mode="edge"), window / window.sum(), "valid")
+    counts = np.diff([0, *sorted(after_pause), wanted])
+    cuts = silences(level, counts)
+    if cuts:  # we can hear the commas, so each phrase keeps its own syllables
+        edges, found = [0, *cuts, len(level)], []
+        for start, end, size in zip(edges, edges[1:], counts):
+            phrase = phrase_in(level[start:end], int(size))
+            if not phrase:
+                break
+            found += [(a + start, b + start) for a, b in phrase]
+        else:
+            return found
+    return humps_in(level, wanted, after_pause)
+
+
+def silences(level, counts):
+    """The middle of the quiet gap at each comma: the long gaps that leave every phrase at one pace."""
+    loud = np.flatnonzero(level > -30)
+    gaps = [(int(a), int(b)) for a, b in zip(loud, loud[1:]) if b - a > 14]  # 70 ms
+    best = None
+    for chosen in itertools.combinations(gaps, len(counts) - 1):
+        starts, ends = [int(loud[0])] + [b for _, b in chosen], [a for a, _ in chosen] + [int(loud[-1])]
+        pace = np.log([(end - start + 1) / size for start, end, size in zip(starts, ends, counts)])
+        cost = np.ptp(pace) - 0.5 * sum(np.log(b - a) for a, b in chosen)
+        if best is None or cost < best[0]:
+            best = cost, [(a + b) // 2 for a, b in chosen], np.ptp(pace)
+    return best[1] if best and best[1] and best[2] < 0.9 else None
+
+
+def phrase_in(level, wanted):
+    """One phrase. If two syllables share a hump ("-swer us"), cut one in half."""
+    found = humps_in(level, wanted)
+    if not found and wanted > 2:
+        found = humps_in(level, wanted - 1)
+        if found:
+            n = len(found) - 1  # words run together most at the end of a phrase
+            if found[n][1] - found[n][0] < 10:  # 50 ms
+                n = max(range(len(found)), key=lambda i: found[i][1] - found[i][0])
+            start, end = found[n]
+            middle = (start + end) // 2
+            if end - start < 8:
+                return None
+            found[n: n + 1] = [(start, middle - 1), (middle + 1, end)]
+    return found
+
+
+def humps_in(level, wanted, after_pause=()):
+    """The best `wanted` humps in one stretch of loudness."""
     peaks = [i for i in range(1, len(level) - 1)
              if level[i] >= level[i - 1] and level[i] > level[i + 1] and level[i] > -20]
-    if len(peaks) < max(2, wanted // 2):
+    if len(peaks) < min(wanted, max(2, wanted // 2)):
         return None
     # A vowel running into another ("we are") has no dip, so offer places inside long humps too.
     places = sorted(set(peaks) | {i for i in range(0, len(level), 8) if level[i] > -15 and i <= peaks[-1]})

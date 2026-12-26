@@ -1,4 +1,4 @@
-import {decorate, drawAunt, drawDoor, drawFootprints, drawSinger} from './draw.js';
+import {decorate, drawAunt, drawDoor, drawFootprints, drawFrame, drawSinger} from './draw.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -64,9 +64,9 @@ function drawChoir() {
 }
 
 function tracksNow() {
-  if (singers.length === 1) return {[singers[0].id]: singers[0].alone};
+  if (singers.length === 1) return {[singers[0].id]: singers[0].alone, band: show.band};
   const parts = show.parts[singers.length];
-  return Object.fromEntries(singers.map((s, i) => [s.id, s.refrain_parts[parts[i]]]));
+  return {...Object.fromEntries(singers.map((s, i) => [s.id, s.refrain_parts[parts[i]]])), band: show.band};
 }
 
 async function speak(line) {
@@ -302,6 +302,7 @@ async function start() {
   decorate($('snow'), $('lights'));
   $('aunt').append(drawAunt());
   $('door').append(drawDoor());
+  $('frame').append(drawFrame());
   $('footprints').append(drawFootprints());
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
   singers = [...show.singers];

@@ -43,7 +43,7 @@ More in [docs/waiting-list.md](docs/waiting-list.md).
 
 ## How speech becomes singing
 
-Carol speaks each line, then the WORLD vocoder splits it into pitch, tone and breath. Code finds the syllables, places each on a note of the carol and stretches the vowels. Four recordings play as separate tracks, so one voice can leave while the rest carry on.
+Carol speaks each line, then the WORLD vocoder splits it into pitch, tone and breath. Code finds the syllables, places each on a note of the carol and stretches the vowels. A small band made in code plays underneath. Four recordings play as separate tracks, so one voice can leave while the rest carry on.
 
 ## Things I only learned by building it
 

@@ -10,7 +10,7 @@ import time
 import numpy as np
 
 from app import store, sweater, verses, waiting
-from music import bend, melody
+from music import band, bend, melody
 from music.pitch import cents_off
 
 VOICES = [f"aura-2-{name}-en" for name in
@@ -94,8 +94,11 @@ def compose(singers, data, speak, run):
                 return words * bend.LEVEL * 1.6 / bend.loudness(words)
             return {"caption": text, "audio": keep(name, make)}
 
-        def sung(line, notes, seconds, cents, text):
-            return lambda: bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents, text)
+        def sung(line, notes, seconds, cents, text, backed=False):
+            def make():
+                voice = band.hall(bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents, text))
+                return voice + band.play(seconds) if backed else voice
+            return make
 
         for seat, s in enumerate(singers):
             cents = cents_off(s["days"], seat)
@@ -105,7 +108,7 @@ def compose(singers, data, speak, run):
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
                 "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
-                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents, s["verse"])),
+                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents, s["verse"], True)),
                 "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents, melody.REFRAIN_ONE)),
                 "refrain_parts": {
                     part: keep(f"{key}-{part}", sung(
@@ -116,10 +119,11 @@ def compose(singers, data, speak, run):
                 "farewell": spoken(f"{key}-farewell", verses.farewell(s["days"])),
             })
         finale = spoken("finale", verses.FINALE)
+        music = keep("band", lambda: band.play(REFRAIN))  # its own track: it plays on when a singer leaves
         list(pool.map(lambda job: save(job[1](), job[0]), jobs))
     return {"refrain": melody.REFRAIN_ALL, "refrain_alone": melody.REFRAIN_ONE,
             "parts": {n: melody.parts_for(n) for n in (2, 3, 4)},
-            "finale": finale, "singers": shown}
+            "finale": finale, "band": music, "singers": shown}
 
 
 def first_name(full):
@@ -136,6 +140,7 @@ def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
         def wrapped(*args, **more):
             calls[name] += 1
             return call(*args, **more)
+        wrapped.label = name  # saved speech is filed under this
         return call and wrapped
     speak, ask, gmail = counted(voice, speak), counted("model", ask), counted("gmail", gmail)
 

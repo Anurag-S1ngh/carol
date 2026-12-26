@@ -16,6 +16,7 @@ LEVEL = 0.05  # loudness of every voice. Leaves headroom for four at once
 GLIDE_FRAMES = 13  # about 65 ms between notes, so steps don't click
 LEAD, TAIL = 40, 50  # frames before the first beat and after the last, for consonants
 WOBBLE = 22  # cents of vibrato, on held notes only
+OWN = 30  # most cents of the speaker's own wavering to keep
 
 
 def loudness(audio):
@@ -60,6 +61,17 @@ def vibrato(track):
     return WOBBLE * np.clip((seconds - 0.3) / 0.4, 0, 1) * np.sin(2 * np.pi * 5.4 * seconds)
 
 
+def own_wobble(pitch):
+    """The small wavering in a speaker's real voice, in octaves. Without it a held note buzzes."""
+    voiced = np.flatnonzero(pitch > 0)
+    if len(voiced) < 2:
+        return np.zeros(len(pitch))
+    log = np.interp(np.arange(len(pitch)), voiced, np.log2(pitch[voiced]))
+    wide = 31
+    slow = np.convolve(np.pad(log, wide // 2, mode="edge"), np.ones(wide) / wide, "valid")
+    return np.clip(log - slow, -OWN / 1200, OWN / 1200)
+
+
 def perform(analysis, notes, beats, seconds, cents=0, text=None):
     """Sing an analysed line. The result is exactly `seconds` long.
 
@@ -88,7 +100,8 @@ def perform(analysis, notes, beats, seconds, cents=0, text=None):
     edge = GLIDE_FRAMES // 2
     log_track = np.pad(np.log(plain), edge, mode="edge")
     track = np.exp(np.convolve(log_track, np.ones(GLIDE_FRAMES) / GLIDE_FRAMES, "valid")
-                   + vibrato(plain) * np.log(2) / 1200)
+                   + vibrato(plain) * np.log(2) / 1200
+                   + np.interp(at, np.arange(len(pitch)), own_wobble(pitch)) * np.log(2))
     track[pitch[np.round(at).astype(int)] == 0] = 0  # keep s, t and k as breath
 
     sung = pyworld.synthesize(np.ascontiguousarray(track), np.ascontiguousarray(tone),

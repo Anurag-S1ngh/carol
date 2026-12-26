@@ -1,9 +1,8 @@
-// Everything here is drawn stitch by stitch in SVG. No images, no markup strings.
+// Everything here is drawn in SVG. No images, no markup strings.
 const YARN = [  // body, pattern, motif
   ['#0F5132', '#B3122B', '#FFF1CF'], ['#FF5FA2', '#E9A820', '#0F5132'],
   ['#E9A820', '#FF5FA2', '#8E0E22'], ['#FFF1CF', '#0F5132', '#D81E5B'],
   ['#6B2D8C', '#E9A820', '#FF9CC7'], ['#137C8B', '#FF5FA2', '#FFE08A']];
-const WOOL = ['#C98D5E', '#F0C9A0', '#8A5636', '#E3AE82', '#A9714A', '#F6DCC0'];
 const BULBS = ['#FF5FA2', '#E9A820', '#7CE0FF', '#FFF1CF', '#FF4336', '#7DDB5B'];
 const COAL = '#1B1410';
 const MOTIFS = {
@@ -47,50 +46,144 @@ function knitted(columns, rows, colourAt, dark) {
   return group;
 }
 
+// A small repeatable shuffle, so a drawing is the same every time
+function shuffler(seed) {
+  let n = seed * 9301 + 49297;
+  return (low = 0, high = 1) => { n = (n * 16807 + 11) % 2147483647; return low + (n % 10000) / 10000 * (high - low); };
+}
+
+function gradient(id, stops, attributes = {cx: '38%', cy: '30%', r: '78%'}, kind = 'radialGradient') {
+  return el(kind, {id, ...attributes}, ...stops.map(([offset, colour]) => el('stop', {offset, 'stop-color': colour})));
+}
+
+const line = (d, stroke, width, more = {}) => el('path', {d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...more});
+const shape = (d, fill, width = 2.6, more = {}) => el('path', {d, fill, stroke: COAL, 'stroke-width': width, 'stroke-linejoin': 'round', ...more});
+const dot = (cx, cy, r, fill, width = 0) => el('circle', {cx, cy, r, fill, ...(width && {stroke: COAL, 'stroke-width': width})});
+
+// Eight felt puppets. The first four are the invented cast
+const LOOKS = [
+  {skin: ['#F2B98A', '#D98E5B'], hair: 'waves', colour: '#3A1F16', hat: 'bobble', wide: 42, tall: 45, nose: 'button', extra: 'earrings'},
+  {skin: ['#E9A877', '#C67C4C'], hair: 'beard', colour: '#7A4A25', hat: 'sock', wide: 44, tall: 43, nose: 'potato', extra: ''},
+  {skin: ['#B97748', '#8F5430'], hair: 'curls', colour: '#241512', hat: 'flaps', wide: 46, tall: 42, nose: 'button', extra: 'freckles'},
+  {skin: ['#F8D2B0', '#E3A57C'], hair: 'moustache', colour: '#E9E2D4', hat: 'antlers', wide: 39, tall: 47, nose: 'long', extra: 'glasses'},
+  {skin: ['#8E5533', '#673A20'], hair: 'plaits', colour: '#1E1311', hat: 'flaps', wide: 43, tall: 44, nose: 'button', extra: 'glasses'},
+  {skin: ['#FAD9BC', '#EBB08C'], hair: 'bob', colour: '#C4502A', hat: 'sock', wide: 41, tall: 45, nose: 'long', extra: 'freckles'},
+  {skin: ['#D79A67', '#B37443'], hair: 'curls', colour: '#8C8790', hat: 'bobble', wide: 45, tall: 43, nose: 'potato', extra: 'glasses'},
+  {skin: ['#704024', '#4F2B18'], hair: 'beard', colour: '#17100F', hat: 'antlers', wide: 43, tall: 45, nose: 'potato', extra: 'earrings'}];
+
+function hairBehind(style, colour, wide) {
+  const left = 100 - wide, right = 100 + wide, g = el('g');
+  if (style === 'waves') g.append(shape(`M${left + 4} 44q-22 22-10 44-10 16 2 32 12 10 26 2H${right - 12}q14 8 26-2 12-16 2-32 12-22-10-44z`, colour));
+  if (style === 'bob') g.append(shape(`M${left} 46q-16 30-6 60 20 10 34-2h${wide * 2 - 56}q14 12 34 2 10-30-6-60z`, colour));
+  if (style === 'curls') for (const [x, y, r] of [[left, 56, 15], [left - 5, 76, 15], [left + 2, 95, 13], [right, 56, 15], [right + 5, 76, 15], [right - 2, 95, 13]]) g.append(dot(x, y, r, colour, 2.6));
+  if (style === 'plaits') for (const x of [left - 3, right + 3]) {
+    for (let y = 74; y < 142; y += 13) g.append(el('ellipse', {cx: x, cy: y, rx: 10, ry: 9, fill: colour, stroke: COAL, 'stroke-width': 2.4}));
+    g.append(shape(`M${x - 9} 146h18l3 16h-24z`, colour), line(`M${x - 8} 145h16`, '#FF5FA2', 6));
+  }
+  return g;
+}
+
+function hatFor(kind, [body, trim, picture], pattern, next) {
+  const g = el('g');
+  const dome = (columns, rows) => knitted(columns, rows, (x, y) => {
+    const across = (x + .5) / columns * 2 - 1, up = 1 - y / rows;
+    return across * across + up * up * .93 > 1 ? null : PATTERNS[(pattern + 1) % 4](x, y + 2) ? trim : body;
+  }, COAL);
+  const place = (node, x, y) => { node.setAttribute('transform', `translate(${x} ${y})`); return node; };
+  const brim = () => {
+    const band = el('g', {}, el('rect', {x: 52, y: 35, width: 96, height: 17, rx: 8.5, fill: picture, stroke: COAL, 'stroke-width': 2.6}));
+    for (let x = 60; x < 144; x += 7) band.append(line(`M${x} 39v9`, COAL, 1.6, {opacity: .35}));
+    return band;
+  };
+  if (kind === 'antlers') {
+    for (const side of [-1, 1]) g.append(el('g', {transform: `translate(100 0) scale(${side} 1)`},
+      line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', COAL, 15), line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', '#B9793F', 10)));
+  }
+  if (kind === 'flaps') for (const side of [-1, 1]) {
+    const x = 100 + side * 47;
+    g.append(shape(`M${x - 11} 42h22l-2 36q-9 12-18 0z`, body), line(`M${x} 84q${side * 5} 14 0 30`, trim, 4.5), dot(x, 118, 6, picture, 2));
+  }
+  if (kind === 'sock') {
+    g.append(shape('M56 40Q62-2 112-2q44 2 52 48-14-20-32-16 14 6 12 12z', body), line('M72 18q30-14 62 0M64 30q34-10 74 2', trim, 6), line('M146 14q8 10 12 22', trim, 6));
+    pompom(g, 165, 53, 12, picture, next);
+  } else {
+    g.append(place(dome(15, 8), 55, 2));
+    pompom(g, 100, 1, 14, picture, next);
+  }
+  g.append(brim());
+  return g;
+}
+
+function pompom(into, x, y, r, colour, next) {
+  into.append(dot(x, y, r, colour, 2.6));
+  let light = '', dark = '';
+  for (let i = 0; i < 26; i++) {
+    const turn = i / 26 * Math.PI * 2, from = next(1, r * .5), to = r * next(.8, 1.16);
+    const d = `M${x + Math.cos(turn) * from} ${y + Math.sin(turn) * from}L${x + Math.cos(turn) * to} ${y + Math.sin(turn) * to}`;
+    if (i % 2) light += d; else dark += d;
+  }
+  into.append(line(dark, COAL, 1.3, {opacity: .5}), line(light, '#fff', 1.8, {opacity: .55}));
+}
+
 export function drawSinger(singer) {
   const {motif, bulbs, threads, pattern, colours, fit} = singer.sweater;
-  const [body, trim, picture] = YARN[colours];
-  const id = Number(singer.id.slice(1));
-  const skin = WOOL[id % WOOL.length];
-  const columns = fit === 'too big' ? 23 : 19, rows = fit === 'too big' ? 25 : 21;
-  const art = MOTIFS[motif].split('|'), artX = (columns - 11) / 2 | 0, artY = 5;
+  const wool = YARN[colours], [body, trim, picture] = wool;
+  const id = Number(singer.id.slice(1)), next = shuffler(id + 3);
+  const look = LOOKS[(id - 1 + LOOKS.length) % LOOKS.length], {wide, tall} = look;
+  const big = fit === 'too big';
+  const columns = big ? 25 : 21, rows = big ? 25 : 21;
+  const art = MOTIFS[motif].split('|'), artX = (columns - 11) / 2 | 0, artY = 6;
   const left = 100 - columns * 3, top = 108;
   const colourAt = (x, y) => {
+    const edge = Math.min(x, columns - 1 - x);
+    if (edge < 3 - y) return null;  // round shoulders
     if (fit === 'unravelling' && y > rows - 5 && (x * 7 + y * 3 + id) % 5 < y - rows + 5) return null;
-    if (y < 1 || y >= rows - 2) return x % 2 ? trim : body;
+    if (y >= rows - 3) return x % 2 ? trim : body;
     if (art[y - artY]?.[x - artX] === '#') return picture;
     if (y >= artY - 1 && y <= artY + 9 && x >= artX - 1 && x <= artX + 11) return body;
     return PATTERNS[pattern](x, y) ? trim : body;
   };
-  const figure = el('g', {class: 'figure'});
-  const svg = el('svg', {viewBox: '0 0 200 300', 'aria-hidden': 'true'}, figure);
+  const figure = el('g', {class: 'figure'}), felt = `felt-${singer.id}`, shade = `shade-${singer.id}`;
+  const svg = el('svg', {viewBox: '0 -14 200 314', 'aria-hidden': 'true'},
+    el('defs', {}, gradient(felt, [['0', look.skin[0]], ['.62', look.skin[0]], ['1', look.skin[1]]]),
+      gradient(shade, [['0', '#000', 0], ['.3', '#000'], ['.7', '#000'], ['1', '#000']], {x1: 0, x2: 1}, 'linearGradient')), figure);
+  svg.querySelectorAll(`#${shade} stop`).forEach((stop, i) => stop.setAttribute('stop-opacity', [.34, 0, 0, .34][i]));
   const put = (...nodes) => figure.append(...nodes);
 
-  for (const x of [80, 120]) put(
-    el('path', {d: `M${x} 220v56`, stroke: '#33415c', 'stroke-width': 17, 'stroke-linecap': 'round'}),
-    el('ellipse', {cx: x + (x < 100 ? -5 : 5), cy: 285, rx: 17, ry: 9, fill: COAL}));
-
-  const long = fit === 'too big' ? 19 : 14;
-  for (const side of [-1, 1]) {
-    const sleeve = knitted(6, long, (x, y) => y >= long - 2 ? trim : PATTERNS[pattern](x, y) ? trim : body, COAL);
-    const arm = el('g', {class: side > 0 ? 'arm-wave' : ''},
-      el('circle', {cx: 18, cy: long * 5 + 6, r: fit === 'too big' ? 6 : 10, fill: skin}), sleeve);
-    const x = side < 0 ? left - 14 : left + columns * 6 - 22;
-    put(el('g', {transform: `translate(${x} ${top + 6}) rotate(${side * -13} 18 0)`}, arm));
+  // Striped stockings and boots with fluffy tops
+  for (const x of [79, 121]) {
+    const out = x < 100 ? -1 : 1;
+    put(line(`M${x} 214v50`, COAL, 23), line(`M${x} 214v50`, trim, 18));
+    for (let y = 224; y < 262; y += 11) put(line(`M${x - 7} ${y}h14`, picture, 5, {'stroke-linecap': 'butt'}));
+    put(shape(`M${x - 11} 262h22v14q${out > 0 ? 17 : 0} 1 ${out > 0 ? 17 : 0} 15H${x - 11 - (out < 0 ? 17 : 0)}q0-14 ${out < 0 ? 17 : 0}-15z`, '#5A2E1B'),
+      el('rect', {x: x - 14, y: 256, width: 28, height: 10, rx: 5, fill: '#FFF1CF', stroke: COAL, 'stroke-width': 2.4}));
   }
-  const sweater = el('g', {transform: `translate(${left} ${top})`}, knitted(columns, rows, colourAt, COAL));
+  put(hairBehind(look.hair, look.colour, wide));
+
+  const long = big ? 19 : 15;
+  for (const side of [-1, 1]) {
+    const sleeve = knitted(6, long, (x, y) => Math.min(x, 5 - x) < 2 - y ? null : y >= long - 3 ? (x % 2 ? picture : trim) : PATTERNS[pattern](x, y) ? trim : body, COAL);
+    const end = long * 5, mitten = el('g', {transform: `translate(18 ${end}) scale(${side * (big ? .72 : 1)} ${big ? .72 : 1})`},
+      shape('M-11 -4h22v14q0 14-11 14t-11-14z', picture), shape('M-9 3q-12-3-12 6 1 7 12 5z', picture), line('M-5 6h10M-5 12h10', COAL, 1.5, {opacity: .35}));
+    const arm = el('g', {class: side > 0 ? 'arm-wave' : ''}, mitten, sleeve);
+    const x = side < 0 ? left - 10 : left + columns * 6 - 26;
+    put(el('g', {transform: `translate(${x} ${top + 13}) rotate(${side * -14} 18 0)`}, arm));
+  }
+  const sweater = el('g', {transform: `translate(${left} ${top})`}, knitted(columns, rows, colourAt, COAL),
+    el('path', {d: `M18 0H${columns * 6 - 18}L${columns * 6} 15V${rows * 5 - (fit === 'unravelling' ? 22 : 0)}H0V15z`, fill: `url(#${shade})`}));
   put(sweater);
 
   // One bulb for each week waiting. Hung from the hem upwards
-  const shown = Math.min(bulbs, 40), each = 8, wide = columns * 6 - 16;
+  const shown = Math.min(bulbs, 40), each = 8, span = columns * 6 - 16;
   for (let row = 0; row * each < shown; row++) {
-    const inRow = Math.min(each, shown - row * each), y = rows * 5 - 16 - row * 19;
-    const spots = Array.from({length: inRow}, (_, i) => [8 + wide * (i + .5) / inRow, y + (i % 2 ? 5 : 0)]);
-    sweater.append(el('path', {d: `M2 ${y - 5}` + spots.map(([x, at]) => `L${x} ${at - 3}`).join('') + `L${columns * 6 - 2} ${y - 5}`,
-      fill: 'none', stroke: COAL, 'stroke-width': 2}));
+    const inRow = Math.min(each, shown - row * each), y = rows * 5 - 17 - row * 19;
+    const spots = Array.from({length: inRow}, (_, i) => [8 + span * (i + .5) / inRow, y + (i % 2 ? 5 : 0)]);
+    sweater.append(line(`M2 ${y - 5}` + spots.map(([x, at]) => `L${x} ${at - 3}`).join('') + `L${columns * 6 - 2} ${y - 5}`, '#173a25', 2.4));
     spots.forEach(([x, at], i) => {
-      const bulb = el('ellipse', {cx: x, cy: at + 3, rx: 4.6, ry: 6.4, class: 'bulb',
-        fill: BULBS[(i + row) % BULBS.length], stroke: COAL, 'stroke-width': 1.3});
+      const colour = BULBS[(i + row) % BULBS.length];
+      const bulb = el('g', {class: 'bulb'}, el('circle', {cx: x, cy: at + 4, r: 9, fill: colour, opacity: .3}),
+        el('path', {d: `M${x} ${at + 12}q-6-6-4-12h8q2 6-4 12z`, fill: colour, stroke: COAL, 'stroke-width': 1.3}),
+        el('rect', {x: x - 3, y: at - 4, width: 6, height: 4, fill: '#E9A820', stroke: COAL, 'stroke-width': 1}), dot(x - 1.4, at + 3, 1.2, '#fff'));
       bulb.style.animationDelay = `${-((i * 7 + row * 3 + id) % 13) / 5}s`;
       sweater.append(bulb);
     });
@@ -98,61 +191,186 @@ export function drawSinger(singer) {
   // A loose thread for every time they wrote again
   const loose = Math.min(threads + (fit === 'unravelling' ? 1 : 0), 6);
   for (let i = 0; i < loose; i++) {
-    const x = 14 + (i * 31 + id * 11) % (columns * 6 - 24);
-    sweater.append(el('path', {d: `M${x} ${rows * 5 - 3}q-9 11 1 17t-3 19q-7 6 3 11`, fill: 'none', stroke: i % 2 ? trim : body, 'stroke-width': 3.4, 'stroke-linecap': 'round'}));
+    const x = 14 + (i * 31 + id * 11) % (columns * 6 - 24), d = `M${x} ${rows * 5 - 6}q-9 11 1 17t-3 19q-7 6 3 11`;
+    sweater.append(line(d, COAL, 5.4), line(d, i % 2 ? trim : body, 3.2));
   }
+  put(el('rect', {x: 73, y: 102, width: 54, height: 17, rx: 8.5, fill: trim, stroke: COAL, 'stroke-width': 2.6}));  // a rolled collar
+  for (let x = 80; x < 124; x += 7) put(line(`M${x} 106v9`, COAL, 1.6, {opacity: .35}));
 
-  // Head, hat and an expression
-  const worry = Math.min(9, singer.days / 14);
-  put(el('ellipse', {cx: 58, cy: 72, rx: 7, ry: 10, fill: skin}), el('ellipse', {cx: 142, cy: 72, rx: 7, ry: 10, fill: skin}),
-    el('ellipse', {cx: 100, cy: 70, rx: 43, ry: 44, fill: skin, stroke: COAL, 'stroke-width': 2.5}));
-  for (const x of [83, 117]) put(
-    el('circle', {cx: x, cy: 66, r: 9, fill: '#fff', stroke: COAL, 'stroke-width': 2}),
-    el('circle', {cx: x, cy: 67, r: 4, fill: COAL, class: 'pupil'}),
-    el('path', {d: x < 100 ? `M71 ${52 + worry}L92 ${54 - worry}` : `M129 ${52 + worry}L108 ${54 - worry}`, stroke: COAL, 'stroke-width': 4, 'stroke-linecap': 'round'}));
-  put(el('circle', {cx: 70, cy: 83, r: 7, fill: '#FF5FA2', opacity: .75}), el('circle', {cx: 130, cy: 83, r: 7, fill: '#FF5FA2', opacity: .75}),
-    el('circle', {cx: 100, cy: 78, r: 6, fill: id % 2 ? '#E23B4E' : '#D9803F'}),
-    el('ellipse', {cx: 100, cy: 97, rx: 12, ry: 9, fill: '#5b0c18', stroke: COAL, 'stroke-width': 2, class: 'mouth'}));
-  const hat = knitted(15, 7, (x, y) => x < (6 - y) || x > 8 + y ? null : y > 4 ? (x % 2 ? trim : picture) : PATTERNS[(pattern + 1) % 4](x, y) ? trim : body, COAL);
-  hat.setAttribute('transform', 'translate(55 12)');
-  put(hat, el('circle', {cx: 100, cy: 11, r: 12, fill: picture, stroke: COAL, 'stroke-width': 2, 'stroke-dasharray': '3 2'}));
+  // The face. Eyelids and eyebrows sink with the wait
+  const worry = Math.min(9, singer.days / 13), lid = Math.min(-5, singer.days / 7 - 23);
+  for (const side of [-1, 1]) put(el('ellipse', {cx: 100 + side * (wide + 1), cy: 76, rx: 8, ry: 11, fill: look.skin[1], stroke: COAL, 'stroke-width': 2.6}));
+  put(el('ellipse', {cx: 100, cy: 72, rx: wide, ry: tall, fill: `url(#${felt})`, stroke: COAL, 'stroke-width': 3}));
+  put(line(`M${100 - wide + 5} 72a${wide - 5} ${tall - 5} 0 0 0 ${2 * wide - 10} 0`, '#fff', 1.4, {opacity: .4, 'stroke-dasharray': '4 4'}));  // felt is stitched
+  for (const side of [-1, 1]) put(el('ellipse', {cx: 100 + side * (wide - 12), cy: 91, rx: 8.5, ry: 6.5, fill: '#FF4F7B', opacity: .5}));
+  if (look.extra === 'freckles') for (const [x, y] of [[-25, 86], [-20, 90], [-29, 91], [25, 86], [20, 90], [29, 91]]) put(dot(100 + x, y, 1.5, '#7b3f1f'));
+
+  const mouth = el('g', {class: 'mouth'}, shape('M82 96q18-7 36 0 1 20-18 21-19-1-18-21z', '#4b0812'),
+    el('path', {d: 'M89 111q11-9 22 0-4 5-11 5.200t-11-5.200z', fill: '#F0567A'}), el('path', {d: 'M93 94.800h14v5.500H93z', fill: '#fff', stroke: COAL, 'stroke-width': 1}));
+  if (look.hair === 'beard') {
+    const y = 72 + tall;
+    put(shape(`M${100 - wide + 1} 78q3 12 14 12 10-4 21-1h8q11-3 21 1 11 0 14-12 4 28-10 41-13 11-29 12-16-1-29-12-14-13-10-41z`, look.colour),
+      line(`M72 104l3 9M84 ${y - 2}l2 9M100 ${y + 1}v8M116 ${y - 2}l-2 9M128 104l-3 9`, '#fff', 1.8, {opacity: .3}));
+  }
+  put(mouth);
+  if (look.hair === 'moustache') put(shape('M100 92q-9-8-20-2-8 5-15 1 4 13 19 11 11-1 16-7 5 6 16 7 15 2 19-11-7 4-15-1-11-6-20 2z', look.colour));
+
+  for (const side of [-1, 1]) {
+    const x = 100 + side * 15.5;
+    put(el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: '#fff', stroke: COAL, 'stroke-width': 2.6}),
+      el('g', {class: 'pupil'}, dot(x - side * 2.5, 72, 6.6, COAL), dot(x - side * 2.5 - 2, 69.5, 2.2, '#fff')));
+    put(shape(`M${x - 14} 70a14 15 0 0 1 28 0q-14 ${lid} -28 0z`, look.skin[1], 2.2));
+    if (look.hair === 'waves' || look.hair === 'plaits' || look.hair === 'bob') put(line(`M${x + side * 11} 62l${side * 6}-5M${x + side * 13} 67l${side * 7}-2`, COAL, 2.6));
+    put(line(`M${x + side * 13} ${53 + worry}q${side * -10}-${6 - worry / 3} ${side * -23} ${-worry * .9}`, look.colour === '#E9E2D4' ? '#CFC6B4' : look.colour, 5.5));
+  }
+  if (look.extra === 'glasses') put(...[-1, 1].map(side => el('circle', {cx: 100 + side * 17, cy: 71, r: 18, fill: '#9BE3FF', 'fill-opacity': .16, stroke: '#D81E5B', 'stroke-width': 4})),
+    ...[-1, 1].map(side => line(`M${100 + side * 25} 58l${side * 4} 6`, '#fff', 2.4)));
+  const red = id % 2 ? '#E23B4E' : '#F07A3C';
+  if (look.nose === 'potato') put(el('ellipse', {cx: 100, cy: 85, rx: 12, ry: 9, fill: red, stroke: COAL, 'stroke-width': 2.4}));
+  else if (look.nose === 'long') put(shape('M95 74q-8 16-1 19 8 4 14-1 3-6-4-18z', red, 2.4));
+  else put(dot(100, 84, 8, red, 2.4));
+  put(dot(97, 81.5, 2.4, '#fff'));
+  if (look.extra === 'earrings') for (const side of [-1, 1]) put(el('g', {class: 'bulb'}, dot(100 + side * (wide + 3), 95, 6.5, '#E9A820', 2.2), dot(100 + side * (wide + 3) - 2, 93, 1.7, '#fff')));
+  if (look.hair === 'curls') for (const x of [70, 84, 100, 116, 130]) put(dot(x, 47 + (x % 4 ? 2 : 0), 8.5, look.colour, 2.4));
+  if (look.hair === 'waves') put(shape('M60 56q4-16 22-15 20-1 36-1 18 0 22 16-14-8-25-7-10 10-28 6-14-3-27 1z', look.colour, 2.4));
+  if (look.hair === 'bob') put(shape('M59 58V42h82v16q-6 3-10-2-8 5-14 0-9 5-17 0-9 5-17 0-7 5-14 0-4 4-10 2z', look.colour, 2.4));
+  if (look.hair === 'plaits') put(shape('M59 58q2-18 41-19 39 1 41 19-22-14-41-13-19-1-41 13z', look.colour, 2.4));
+  put(hatFor(look.hat, wool, pattern, next));
   return svg;
 }
 
 export function drawAunt() {
-  const svg = el('svg', {viewBox: '0 0 200 190'});
+  const next = shuffler(11);
+  const svg = el('svg', {viewBox: '0 -8 200 200'}, el('defs', {}, gradient('cake', [['0', '#9A5528'], ['.6', '#7B3F1B'], ['1', '#4F2610']]),
+    gradient('icing', [['0', '#fff'], ['.7', '#FFF1CF'], ['1', '#E8CFA0']]), gradient('cherry', [['0', '#FF6B76'], ['.4', '#C8102E'], ['1', '#7d0719']])));
   const put = (...nodes) => svg.append(...nodes);
-  put(el('path', {d: 'M24 112Q2 126 12 146M176 104Q196 88 184 62', fill: 'none', stroke: '#6b3517', 'stroke-width': 9, 'stroke-linecap': 'round'}),
-    el('path', {d: 'M184 64L166 14', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round'}), el('circle', {cx: 166, cy: 13, r: 5, fill: '#E9A820'}),
-    el('path', {d: 'M22 62h156l-10 104q-2 12-14 12H46q-12 0-14-12z', fill: '#7B431D', stroke: COAL, 'stroke-width': 3}));
-  for (let i = 0; i < 24; i++) put(el('rect', {x: 38 + (i * 47) % 122, y: 126 + (i * 29) % 44, width: 9, height: 7, rx: 2,
-    fill: ['#C8102E', '#2E9E4F', '#E9A820', '#3a1c0a'][i % 4], transform: `rotate(${i * 37 % 90} ${42 + (i * 47) % 122} ${130 + (i * 29) % 44})`}));
-  put(el('path', {d: 'M14 58q0-26 30-26h112q30 0 30 26v10q-6 20-16 6-8-12-16 8-9 18-18-2-7-14-16 0-9 20-19 0-8-12-16 2-9 16-18-2-8-12-15 0-10 16-22-4-9 8-16-8z', fill: '#FFF1CF', stroke: COAL, 'stroke-width': 3}));
-  for (const x of [76, 124]) put(el('circle', {cx: x, cy: 92, r: 14, fill: '#C8102E', stroke: COAL, 'stroke-width': 3}),
-    el('circle', {cx: x - 4, cy: 87, r: 4, fill: '#fff'}), el('path', {d: `M${x - 17} 82q17-16 34 0`, fill: 'none', stroke: '#137C8B', 'stroke-width': 7}),
-    el('path', {d: `M${x - 13} 74l-5-9M${x} 70v-10M${x + 13} 74l5-9`, stroke: COAL, 'stroke-width': 3}));
-  put(el('path', {d: 'M80 120q10-9 20-2 10-7 20 2-20 22-40 0z', fill: '#FF5FA2', stroke: COAL, 'stroke-width': 3}));
-  [['#FF5FA2', 34, 46], ['#7CE0FF', 62, 42], ['#7DDB5B', 100, 40], ['#FF4336', 138, 42], ['#E9A820', 166, 46]].forEach(([fill, x, y]) =>
-    put(el('path', {d: `M${x - 9} ${y}l5-8h8l5 8-9 11z`, fill, stroke: COAL, 'stroke-width': 2})));
-  put(el('circle', {cx: 100, cy: 20, r: 13, fill: '#C8102E', stroke: COAL, 'stroke-width': 3}), el('path', {d: 'M100 8q4-9 14-7', fill: 'none', stroke: '#2E9E4F', 'stroke-width': 4}));
+  put(line('M24 116Q0 126 10 148M176 108Q198 92 186 62', COAL, 13), line('M24 116Q0 126 10 148M176 108Q198 92 186 62', '#7B3F1B', 8),
+    line('M188 64L166 12', COAL, 8), line('M188 64L166 12', '#fff', 4.5), dot(165, 10, 6, '#E9A820', 2.4), dot(10, 150, 8, '#FFF1CF', 2.6), dot(187, 62, 8, '#FFF1CF', 2.6));
+  // A pleated paper case
+  put(shape('M22 62h156l-7 82H29z', 'url(#cake)', 3));
+  for (let i = 0; i < 22; i++) {  // fruit
+    const x = 34 + next(0, 126), y = 104 + next(0, 32), colour = ['#C8102E', '#2E9E4F', '#E9A820', '#3a1c0a'][i % 4];
+    put(el('rect', {x, y, width: 9, height: 7, rx: 2.5, fill: colour, stroke: COAL, 'stroke-width': 1, transform: `rotate(${next(0, 90)} ${x + 4} ${y + 3})`}));
+  }
+  let folds = 'M24 138';
+  for (let i = 0; i < 16; i++) folds += `l4.750-7 4.750 7`;
+  put(shape(`${folds}L160 184H40z`, '#FF5FA2', 3));
+  for (let i = 1; i < 16; i++) put(line(`M${24 + i * 9.5} 139L${40 + i * 7.5} 182`, i % 2 ? '#fff' : '#B3122B', 2.4, {opacity: .75}));
+  put(shape('M14 58q0-28 30-28h112q30 0 30 28v10q-6 20-16 6-8-12-16 8-9 18-18-2-7-14-16 0-9 20-19 0-8-12-16 2-9 16-18-2-8-12-15 0-10 16-22-4-9 8-16-8z', 'url(#icing)', 3), line('M26 50q3-11 18-12h40', '#fff', 5));
+  for (let i = 0; i < 26; i++) {  // sprinkles
+    const x = 28 + next(0, 144), y = 40 + next(0, 20), turn = next(0, 6);
+    put(line(`M${x} ${y}l${Math.cos(turn) * 5} ${Math.sin(turn) * 5}`, BULBS[i % 6], 2.8));
+  }
+  for (const [side, x] of [[-1, 74], [1, 126]]) {
+    put(dot(x, 92, 17, '#fff', 3), dot(x, 93, 12, 'url(#cherry)', 2.4), dot(x, 95, 4.5, COAL), dot(x - 4, 88, 3.4, '#fff'),
+      shape(`M${x - 18} 92a18 18 0 0 1 36 0q-18-11-36 0z`, '#137C8B', 2.6),
+      line(`M${x - 15} 79l-6-9M${x - 5} 74l-2-10M${x + 6} 74l3-10M${x + 15} 79l7-9`, COAL, 3.2), line(`M${x + side * 17} ${60}q${side * -16}-9 ${side * -31} 5`, '#4F2610', 5.5));
+    put(el('ellipse', {cx: x + side * 14, cy: 113, rx: 9, ry: 5.5, fill: '#FF5FA2', opacity: .75}));
+  }
+  put(line('M57 92a17 17 0 1 0 34 0a17 17 0 1 0-34 0M109 92a17 17 0 1 0 34 0a17 17 0 1 0-34 0M91 90q9-6 18 0', '#E9A820', 3.4), dot(134, 109, 2, '#3a1c0a'));
+  put(shape('M78 119q11-10 22-3 11-7 22 3-8 17-22 17t-22-17z', '#D81E5B', 3), line('M82 120q18 6 36 0', COAL, 2.4), line('M88 116q5-3 8-1', '#fff', 2));
+  [['#FF5FA2', 34, 44], ['#7CE0FF', 60, 37], ['#7DDB5B', 140, 37], ['#FF4336', 166, 44]].forEach(([fill, x, y]) =>
+    put(shape(`M${x - 9} ${y}l5-8h8l5 8-9 11z`, fill, 2), line(`M${x - 9} ${y}h18M${x - 3} ${y}l3 10 3-10`, '#fff', 1, {opacity: .7})));
+  // Holly and a cherry, worn like a hat
+  for (const side of [-1, 1]) put(el('g', {transform: `translate(100 0) scale(${side} 1)`},
+    shape('M2 28q6-16 18-12 4-8 14-6 5 4 16 4-3 8-7 11-7 2-9 8-8 0-12 4-10-1-20-9z', '#1F8A43', 2.4), line('M6 25l30-9', '#0d4a22', 1.8)));
+  put(dot(100, 16, 14, 'url(#cherry)', 3), dot(95, 11, 3.6, '#fff'), line('M100 3q3-10 14-8', '#0d4a22', 4));
   return svg;
 }
 
+// Pine needles round a line, in three greens
+function pine(along, count, size, next) {
+  const greens = ['#0B3D22', '#1C7A40', '#46B562'].map(() => '');
+  for (let layer = 0; layer < 3; layer++) for (let i = 0; i < count; i++) {
+    const [x, y, turn] = along((i + next()) / count), swing = turn + next(-1.1, 1.1) + (i % 2 ? Math.PI : 0), far = size * next(.6, 1.1) * (1 - layer * .13);
+    greens[layer] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(swing) * far).toFixed(1)} ${(Math.sin(swing) * far).toFixed(1)}`;
+  }
+  return el('g', {}, line(greens[0], '#06220F', 5.5), line(greens[0], '#0B3D22', 3.4), line(greens[1], '#1C7A40', 2.7), line(greens[2], '#46B562', 1.7));
+}
+
+const SHINE = [['#FF9CC7', '#FF5FA2', '#A81E5B'], ['#FFE08A', '#E9A820', '#955f04'], ['#D8F6FF', '#4FC3E8', '#176a8a'], ['#FF8E80', '#E0263C', '#7d0719'], ['#D9B8FF', '#8B3FC0', '#46186b'], ['#fff', '#FFF1CF', '#CDAE76']];
+const shine = name => SHINE.map((colours, i) => gradient(`${name}${i}`, colours.map((c, at) => [[0, .45, 1][at], c]), {cx: '35%', cy: '30%', r: '75%'}));
+
+function bauble(name, i, x, y, r) {
+  return el('g', {}, el('rect', {x: x - r * .28, y: y - r * 1.22, width: r * .56, height: r * .34, rx: 1, fill: '#E9A820', stroke: COAL, 'stroke-width': 1.4}),
+    dot(x, y, r, `url(#${name}${i % 6})`, 2), i % 3 ? '' : line(`M${x - r * .85} ${y + r * .1}q${r * .85} ${r * .5} ${r * 1.7} 0`, '#fff', 1.8, {opacity: .8}),
+    el('ellipse', {cx: x - r * .36, cy: y - r * .4, rx: r * .24, ry: r * .15, fill: '#fff', transform: `rotate(-38 ${x - r * .36} ${y - r * .4})`}));
+}
+
+function bow(x, y, size) {
+  const g = el('g', {transform: `translate(${x} ${y}) scale(${size})`});
+  for (const side of [-1, 1]) g.append(el('g', {transform: `scale(${side} 1)`},
+    shape('M2 4Q18 22 20 58L30 48 41 55Q36 20 8 0z', 'url(#satin)', 2.6), line('M10 12Q26 28 30 47', '#fff', 1.6, {opacity: .5}),
+    shape('M0 0C14-26 48-32 54-14 59 4 40 22 0 5z', 'url(#satin)', 2.6), shape('M8 1C22-12 40-17 44-8 46 2 32 10 8 3z', '#8E1650', 1.8), line('M14-13Q30-25 44-20', '#fff', 2.6, {opacity: .75})));
+  g.append(el('rect', {x: -9, y: -9, width: 18, height: 20, rx: 6, fill: 'url(#satin)', stroke: COAL, 'stroke-width': 2.6}), line('M-3-5v11M3-5v11', '#8E1650', 1.6));
+  return g;
+}
+
 export function drawDoor() {
-  const svg = el('svg', {viewBox: '0 0 240 340'});
-  for (let i = 0; i < 26; i++) {  // a wreath with too many baubles
-    const turn = i / 26 * Math.PI * 2;
-    svg.append(el('ellipse', {cx: 120 + Math.cos(turn) * 62, cy: 118 + Math.sin(turn) * 62, rx: 21, ry: 12, fill: i % 2 ? '#2E9E4F' : '#1d7a3a', stroke: COAL, transform: `rotate(${i * 47} ${120 + Math.cos(turn) * 62} ${118 + Math.sin(turn) * 62})`}));
+  const next = shuffler(5);
+  const svg = el('svg', {viewBox: '0 0 240 340'}, el('defs', {}, ...shine('ball'),
+    gradient('glow', [['0', '#FFFBE0'], ['.55', '#FFD35C'], ['1', '#E58A12']], {cx: '50%', cy: '85%', r: '95%'}),
+    gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient'),
+    gradient('brass', [['0', '#FFF0B0'], ['.45', '#E9A820'], ['1', '#8B5905']])));
+  const put = (...nodes) => svg.append(...nodes);
+  for (const x of [23, 217]) {  // cable stitch down both sides
+    put(el('rect', {x: x - 12, y: 0, width: 24, height: 340, fill: '#06301b', opacity: .55}));
+    for (let y = -12; y < 340; y += 26) put(line(`M${x - 6} ${y}C${x - 6} ${y + 14} ${x + 6} ${y + 12} ${x + 6} ${y + 26}`, '#0a3d22', 11), line(`M${x - 6} ${y}C${x - 6} ${y + 14} ${x + 6} ${y + 12} ${x + 6} ${y + 26}`, '#2E9E4F', 7),
+      line(`M${x + 6} ${y}C${x + 6} ${y + 6} ${x + 3} ${y + 9} ${x + 1} ${y + 11}M${x - 1} ${y + 16}C${x - 5} ${y + 19} ${x - 6} ${y + 22} ${x - 6} ${y + 26}`, '#1C7A40', 7));
   }
-  for (let i = 0; i < 22; i++) {
-    const turn = i / 22 * Math.PI * 2, far = 54 + (i % 3) * 9;
-    const bauble = el('circle', {cx: 120 + Math.cos(turn) * far, cy: 118 + Math.sin(turn) * far, r: 8 + i % 3 * 3, fill: BULBS[i % 6], stroke: COAL, 'stroke-width': 2.5, class: 'bulb'});
-    bauble.style.animationDelay = `${-i * .37}s`;
-    svg.append(bauble);
+  // The window. Somebody is in there
+  put(shape('M50 92V66a70 50 0 0 1 140 0v26z', 'url(#brass)', 3), shape('M58 85V67a62 43 0 0 1 124 0v18z', 'url(#glow)', 2.4));
+  const crowd = el('g', {fill: '#5b2608', opacity: .82});
+  for (const [x, y, r] of [[80, 74, 10], [106, 68, 12], [135, 70, 11], [161, 75, 9]]) crowd.append(el('circle', {cx: x, cy: y, r}), el('path', {d: `M${x - r - 5} 85q2-9 ${r + 5}-9t${r + 5} 9zM${x - r} ${y - 3}q${r}-${r * 2.2} ${r * 2} 0z`}), el('circle', {cx: x, cy: y - r * 1.25, r: 3.6}));
+  put(crowd, line('M120 25v60M61 62h118', '#E9A820', 4.5), line('M70 50q10-15 28-18', '#fff', 3.5, {opacity: .8}));
+
+  const cx = 120, cy = 172, ring = 47;
+  put(el('circle', {cx, cy: cy + 5, r: ring, fill: 'none', stroke: '#000', 'stroke-width': 30, opacity: .28}),
+    pine(at => [cx + Math.cos(at * 6.283) * ring, cy + Math.sin(at * 6.283) * ring, at * 6.283 + .5], 150, 21, next));
+  for (let i = 0; i < 9; i++) {  // red berries in threes
+    const turn = i / 9 * 6.283 + .3, x = cx + Math.cos(turn) * (ring + 9), y = cy + Math.sin(turn) * (ring + 9);
+    for (const [dx, dy] of [[0, 0], [6, 3], [1, 6.5]]) put(dot(x + dx, y + dy, 3.6, '#E0263C', 1.3), dot(x + dx - 1, y + dy - 1, 1, '#fff'));
   }
-  svg.append(el('path', {d: 'M120 182q-42-26-44 6 2 28 44 0 42 28 44 0-2-32-44-6zM112 188l-20 46 16-6 8 14 6-50zM128 188l20 46-16-6-8 14-6-50z', fill: '#FF5FA2', stroke: COAL, 'stroke-width': 3}),
-    el('circle', {cx: 212, cy: 212, r: 12, fill: '#E9A820', stroke: COAL, 'stroke-width': 3}),
-    el('rect', {x: 70, y: 262, width: 100, height: 22, rx: 5, fill: '#E9A820', stroke: COAL, 'stroke-width': 3}), el('path', {d: 'M82 273h76', stroke: COAL, 'stroke-width': 5}));
+  for (let i = 0; i < 13; i++) {  // too many baubles
+    const turn = i / 13 * 6.283 - 1.2;
+    if (Math.sin(turn) > .86) continue;
+    const far = ring + [-5, 6, 0][i % 3], ball = bauble('ball', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far, [9.5, 7, 11.5][i % 3]);
+    ball.setAttribute('class', 'bulb');
+    ball.style.animationDelay = `${-i * .37}s`;
+    put(ball);
+  }
+  put(bow(cx, cy + ring + 2, .92));
+
+  // Everything you haven't opened, jammed in the letterbox
+  for (const [x, y, turn, colour] of [[78, 268, -17, '#FFF1CF'], [104, 262, 6, '#FFD9E8'], [128, 266, -5, '#fff'], [152, 269, 15, '#CFEFFF']]) put(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`},
+    shape('M-17 0h34v32h-34z', colour, 2), line('M-17 0L0 13 17 0', COAL, 1.7), dot(0, 13, 4.2, '#C8102E', 1.3)));
+  put(el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 3}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
+    line('M80 306h80', '#8B5905', 2.4), dot(64, 306, 2, COAL), dot(176, 306, 2, COAL));
+  for (const [x, y, turn, colour] of [[92, 291, -9, '#FFF1CF'], [146, 291, 8, '#FFD9E8']]) put(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`}, shape('M-15-22h30v23h-30z', colour, 2), line('M-15-22L0-10 15-22', COAL, 1.7)));
+  put(el('ellipse', {cx: 217, cy: 204, rx: 10, ry: 20, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2.6}), dot(217, 198, 9, 'url(#brass)', 2.6), dot(214, 195, 2.4, '#fff'), el('path', {d: 'M217 211l3 8h-6z', fill: COAL}));
+  return svg;
+}
+
+// Round the doorway: a garland, more baubles, a step and a mat
+export function drawFrame() {
+  const next = shuffler(8);
+  const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
+  const put = (...nodes) => svg.append(...nodes);
+  put(shape('M22 432h316l14 30H8z', '#F7F3EA', 3), line('M30 438h300', '#fff', 5), shape('M84 436h192l12 19H72z', '#8A5636', 2.6));
+  const along = at => {  // up the left side, over the top, down the right
+    const d = at * 1080;
+    if (d < 370) return [34 + Math.sin(d / 28) * 4, 420 - d, -1.57];
+    if (d < 710) { const t = (d - 370) / 340; return [34 + t * 292, 50 - Math.sin(t * Math.PI) * 24, Math.cos(t * Math.PI) * -.3]; }
+    return [326 + Math.sin(d / 28) * 4, 50 + d - 710, 1.57];
+  };
+  put(pine(along, 420, 25, next));
+  for (let i = 0; i < 25; i++) {
+    const [x, y] = along((i + .5) / 25), ball = bauble('hung', i * 5 + (i > 12), x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
+    ball.setAttribute('class', 'bulb');
+    ball.style.animationDelay = `${-i * .41}s`;
+    put(ball);
+  }
+  put(bow(180, 30, 1.05));
   return svg;
 }
 

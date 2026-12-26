@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from app import night, store, sweater, verses, waiting
+from app import local, night, store, sweater, verses, waiting
 from music import melody
 from tests.test_music import buzz
 from tests.test_waiting import world
@@ -16,6 +16,14 @@ from tests.threads import ALL, ME, NOW, friend, msg
 def voice(text, name):
     """A different invented voice for each name."""
     return buzz(110 + 23 * (sum(name.encode()) % 7), 1.0)
+
+
+class Recordings(unittest.TestCase):
+    def test_a_line_is_found_by_its_words(self):
+        voice = "aura-2-juno-en"
+        self.assertEqual(local.recording("There. Was that so hard? Don't answer that.", voice),
+                         local.recording("there was that so hard Don’t answer that", voice))
+        self.assertNotEqual(local.recording("Answer us", voice), local.recording("Answer us", night.AUNT))
 
 
 class Parts(unittest.TestCase):
@@ -103,7 +111,7 @@ class Night(unittest.TestCase):
                                      capture_output=True, check=True).stdout
                 lengths.add(len(raw))
         self.assertEqual(len(lengths), 1)
-        for path in files + [self.show["finale"]["audio"]]:
+        for path in files + [self.show["finale"]["audio"], self.show["band"]]:
             self.assertGreater((self.data / path.lstrip("/")).stat().st_size, 1000)
 
     def test_failed_night_keeps_last_programme(self):
@@ -123,6 +131,15 @@ class Night(unittest.TestCase):
         before = len(self.spoken)
         self.assertTrue(night.rehearse(self.db, self.data, self.speak, None, self.gmail, NOW))
         self.assertEqual(len(self.spoken), before)
+        type(self).show = night.current(self.db)
+
+    def test_a_stand_in_is_never_saved_as_the_real_voice(self):
+        def stand_in(text, name):
+            asked.append(text)
+            return voice(text, name)
+        asked, stand_in.label = [], "stand-in"
+        self.assertTrue(night.rehearse(self.db, self.data, stand_in, None, self.gmail, NOW))
+        self.assertGreater(len(asked), 10)  # nothing saved from the real voice was used
         type(self).show = night.current(self.db)
 
     def test_answered_singer_is_off_the_programme_at_once(self):
