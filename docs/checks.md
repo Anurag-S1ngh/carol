@@ -4,7 +4,7 @@ Gate 0 is **not passed**. It needs all three checks below.
 
 | Check | Status on Dec 26 |
 |---|---|
-| Gmail self mode through the connector | Not run. Needs a Sprite and the Google connector |
+| Gmail self mode through the connector | Not run. `bin/step0 mail` is ready. Needs a Sprite and the Google connector |
 | Voice test on a Sprite with Deepgram voices | Not run. Code is ready and works on a laptop with stand-in voices |
 | Scheduled command wakes a sleeping Sprite | Not run. Needs a Sprite |
 
@@ -13,11 +13,13 @@ Gate 0 is **not passed**. It needs all three checks below.
 ## Read in the documentation on Dec 26, not yet run
 
 - Google lists two Gmail MCP addresses. `/mcp/v1self` has no `send_message`, `reply` or `forward`.
-- `/mcp/v1self` **does** list trash, label, spam and `create_filter` tools. Path rules can't block single tools, so our code must allow only `search_threads`, `get_thread`, `get_message` and `create_draft`.
+- `/mcp/v1self` **does** list trash, label, spam and `create_filter` tools. Path rules can't block single tools, so `app/gateway.py` allows only `search_threads`, `get_thread`, `get_message` and `create_draft`.
 - The gateway forwards whatever path follows the connection ID. Whether the Google connector leads to `gmailmcp.googleapis.com` is still unknown.
 - Allowed paths are exact, or a prefix ending in `*`. They are set through the API only.
 - A fork copies the automations in its checkpoint, and the source's labels and settings at the time of the fork. So don't use labels to grant mail access.
 - Deepgram `/v1/speak` takes at most 2,000 characters and can return 24 kHz `linear16`.
+
+- A draft needs no recipient, so the mail check never handles an address.
 
 ## Voice test on a laptop
 

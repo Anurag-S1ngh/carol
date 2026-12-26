@@ -29,3 +29,43 @@ def speak(text, voice):
         headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=30) as reply:
         return np.frombuffer(reply.read(), dtype="<i2") / 32768
+
+
+# Self mode has no send tool, but it can also trash mail and make filters.
+# These four are all Carol needs, so these four are all it can call.
+MAIL_PATH = "/mcp/v1self"
+MAIL_TOOLS = frozenset({"search_threads", "get_thread", "get_message", "create_draft"})
+
+
+def _mail_request(method, params):
+    request = urllib.request.Request(
+        connector_url("google_workspace") + MAIL_PATH,
+        data=json.dumps({"jsonrpc": "2.0", "id": 1,
+                         "method": method, "params": params}).encode(),
+        headers={"Content-Type": "application/json",
+                 "Accept": "application/json, text/event-stream"})
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        text = reply.read().decode()
+    if not text.lstrip().startswith("{"):  # sent as an event stream
+        data = [line[5:] for line in text.splitlines() if line.startswith("data:")]
+        text = data[-1] if data else "{}"
+    answer = json.loads(text)
+    result = answer.get("result")
+    # Error text can quote mail, so it never goes into the message.
+    if result is None or result.get("isError"):
+        raise RuntimeError(f"Gmail refused {params.get('name', method)}")
+    return result
+
+
+def mail_tools():
+    """Names of every tool the self-mode address offers."""
+    return sorted(tool["name"] for tool in _mail_request("tools/list", {})["tools"])
+
+
+def mail(tool, **arguments):
+    if tool not in MAIL_TOOLS:
+        raise PermissionError(f"Carol never calls {tool!r}")
+    result = _mail_request("tools/call", {"name": tool, "arguments": arguments})
+    if "structuredContent" in result:
+        return result["structuredContent"]
+    return json.loads(result["content"][0]["text"])

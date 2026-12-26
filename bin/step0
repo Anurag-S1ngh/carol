@@ -1,0 +1,49 @@
+#!/bin/sh
+# Step 0, run from a laptop. The order matters: the stage is forked before
+# mail is connected, so the public machine never held any.
+#   bin/step0 home    create carol-home, install the tools, run the tests
+#   (connect Deepgram in the Fly.io dashboard, name prefix "carol-")
+#   bin/step0 voice   voice test with real Deepgram voices, files copied back
+#   bin/step0 stage   checkpoint carol-home and fork it as carol-stage
+#   (connect Google in the dashboard, name prefix "carol-home")
+#   bin/step0 mail    check that Gmail can draft and can't send
+set -eu
+cd "$(dirname "$0")/.."
+run() { fly sprites exec -s carol-home --no-stdin --timeout 10m -- sh -c "$1"; }
+upload() {
+  bundle=$(mktemp -d)
+  git archive -o "$bundle/carol.tar" HEAD
+  fly sprites file push -s carol-home "$bundle/carol.tar" /home/sprite/carol.tar
+  rm "$bundle/carol.tar" && rmdir "$bundle"
+  run 'mkdir -p ~/carol && tar -xf ~/carol.tar -C ~/carol'
+}
+case "${1:-}" in
+  home)
+    fly sprites create carol-home --skip-console
+    upload
+    run 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-venv \
+         build-essential python3-dev && python3 -m venv ~/venv && \
+         ~/venv/bin/pip install -q -r ~/carol/requirements.txt && \
+         cd ~/carol && ~/venv/bin/python -m unittest'
+    ;;
+  voice)
+    upload
+    run 'cd ~/carol && ~/venv/bin/python bin/voice_test.py'
+    mkdir -p out && fly sprites file pull -s carol-home -r /home/sprite/carol/out/voice-test out/deepgram
+    ;;
+  stage)
+    # Fork only on a clear answer that mail is not connected.
+    match=$(fly sprites connectors find google_workspace -s carol-home --json |
+      python3 -c 'import json, sys; print(json.load(sys.stdin)["match"])')
+    case "$match" in
+      available|restricted|none) ;;
+      *) echo "Mail connector is '$match'. Not forking."; exit 1 ;;
+    esac
+    fly sprites fork carol-home --name carol-stage
+    ;;
+  mail)
+    upload
+    run 'cd ~/carol && ~/venv/bin/python bin/check_mail.py'
+    ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac

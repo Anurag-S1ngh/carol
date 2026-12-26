@@ -1,0 +1,68 @@
+import io
+import json
+import pathlib
+import unittest
+from unittest import mock
+
+from app import gateway
+
+
+class Mail(unittest.TestCase):
+    def setUp(self):
+        self.sent = []
+        self.reply = {"result": {"structuredContent": {}}}
+        self.stream = False
+
+        def urlopen(request, timeout):
+            self.sent.append((request.full_url, json.loads(request.data)))
+            text = json.dumps({"jsonrpc": "2.0", "id": 1, **self.reply})
+            if self.stream:
+                text = f"event: message\ndata: {text}\n\n"
+            return io.BytesIO(text.encode())
+
+        for target, fake in [("urllib.request.urlopen", urlopen),
+                             ("app.gateway.connector_url", lambda _: "http://gate/g/c1")]:
+            patch = mock.patch(target, fake)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_only_four_tools_can_be_called(self):
+        self.assertEqual(gateway.MAIL_TOOLS, {"search_threads", "get_thread",
+                                              "get_message", "create_draft"})
+        for tool in ("send_message", "reply", "forward", "create_filter", "trash_thread", ""):
+            with self.assertRaises(PermissionError):
+                gateway.mail(tool)
+        self.assertEqual(self.sent, [])  # refused before anything left the machine
+
+    def test_calls_go_to_self_mode_only(self):
+        gateway.mail("search_threads", query="in:inbox")
+        url, body = self.sent[0]
+        self.assertEqual(url, "http://gate/g/c1/mcp/v1self")
+        self.assertEqual(body["params"], {"name": "search_threads",
+                                          "arguments": {"query": "in:inbox"}})
+
+    def test_reads_every_reply_shape(self):
+        self.reply = {"result": {"structuredContent": {"id": "d1"}}}
+        self.assertEqual(gateway.mail("create_draft"), {"id": "d1"})
+        self.reply = {"result": {"content": [{"type": "text", "text": '{"id": "d2"}'}]}}
+        self.stream = True
+        self.assertEqual(gateway.mail("create_draft"), {"id": "d2"})
+
+    def test_errors_do_not_repeat_mail_text(self):
+        for reply in ({"error": {"code": -1, "message": "secret words"}},
+                      {"result": {"isError": True, "content": [{"text": "secret words"}]}}):
+            self.reply = reply
+            with self.assertRaises(RuntimeError) as caught:
+                gateway.mail("get_thread", threadId="t1")
+            self.assertNotIn("secret", str(caught.exception))
+
+    def test_the_standard_address_is_nowhere_in_the_code(self):
+        root = pathlib.Path(gateway.__file__).parent.parent
+        for folder in ("app", "bin", "music"):
+            for path in (root / folder).glob("*.py"):
+                rest = path.read_text().replace("/mcp/v1self", "")
+                self.assertNotIn("/mcp/v1", rest, path)
+
+
+if __name__ == "__main__":
+    unittest.main()

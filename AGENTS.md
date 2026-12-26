@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Copy this into the root of the project repo. It is the brief for any coding agent that works on Unsung.
+Copy this into the root of the project repo. It is the brief for any coding agent that works on Carol.
 
 ## What we are building
 
-Unsung is a personal agent on a Fly.io Sprite. Each voice in a tacky choir is a person the owner has not answered. A singer leaves only when code finds the owner's sent reply. Read the plan files before changing behaviour.
+Carol is a personal agent on a Fly.io Sprite. Each voice in a tacky choir is a person the owner has not answered. A singer leaves only when code finds the owner's sent reply. Read the plan files before changing behaviour.
 
 ## Rules you must not break
 
