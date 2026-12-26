@@ -2,10 +2,41 @@
 
 **Every voice in this choir is someone you haven't answered. The longer you leave them, the worse they sing.**
 
-Being built for Fly.io Hack-mas. So far there is the singing and the [waiting list](docs/waiting-list.md), tested only with invented mail. See [docs/checks.md](docs/checks.md) for what has and hasn't been tested.
+Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply, gives each a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and you press Send. When code finds the sent reply, that singer goes home.
+
+**Status: built and tested on a laptop only.** It has not yet run on a Sprite, with real mail or with real voices. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+
+## Try it on a Mac, with no account
+
+You need Python 3.10 or later and `ffmpeg`.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m unittest              # all tests, no account needed
-.venv/bin/python bin/voice_test.py --mac  # hear it on a Mac
+export CAROL_LOCAL=1
+.venv/bin/python bin/rehearse                              # the invented choir learns its parts
+.venv/bin/python -m uvicorn app.main:app --port 8080       # http://localhost:8080
+.venv/bin/python -m tests.local_home                       # the private side, pretend inbox, port 8081
+.venv/bin/python -m unittest                               # every test
 ```
+
+## What it can't do: send mail
+
+`app/gateway.py` can call four Gmail tools: search, read a thread, read a message, create a draft. It uses only Gmail's self-mode address, which offers no send, reply or forward tool.
+
+## How it decides
+
+| Question | Who decides | Where |
+|---|---|---|
+| Who is waiting | Code. The model fills in five fields and code checks its quote | [app/waiting.py](app/waiting.py) |
+| How badly they sing | Days waited, nothing else | [music/pitch.py](music/pitch.py) |
+| When they leave | Code, from your sent mail | [app/waiting.py](app/waiting.py) |
+
+More in [docs/waiting-list.md](docs/waiting-list.md).
+
+## Where your words go
+
+Text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol.
+
+## Credits
+
+Tune: "Good King Wenceslas", from 1582, public domain. Title font: Chango, SIL Open Font License.

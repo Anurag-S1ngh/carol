@@ -19,11 +19,10 @@ MOTIFS = {  # words in the topic, and the picture they put on the sweater
 
 
 def motif(topic):
-    words = re.findall(r"\w+", topic.lower())
-    for word in words:
-        for name, known in MOTIFS.items():
-            if word in known.split() or word.rstrip("s") in known.split():
-                return name
+    words = {form for word in re.findall(r"\w+", topic.lower()) for form in (word, word.rstrip("s"))}
+    for name, known in MOTIFS.items():  # the thing they asked for comes before the occasion
+        if words & set(known.split()):
+            return name
     return "envelope"
 
 

@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from app import night, store, verses, waiting
+from app import night, store, sweater, verses, waiting
 from music import melody
 from tests.test_music import buzz
 from tests.test_waiting import world
@@ -27,6 +27,13 @@ class Parts(unittest.TestCase):
             if len(still) > 1:
                 for part, seat in zip(melody.parts_for(len(still)), still):
                     self.assertIn(part, needed[seat])
+
+
+class Sweaters(unittest.TestCase):
+    def test_motif_shows_what_they_asked_for(self):
+        for topic, motif in [("wedding photos", "camera"), ("a phone call", "telephone"),
+                             ("Soup recipe", "bowl"), ("いつ", "envelope"), ("", "envelope")]:
+            self.assertEqual(sweater.motif(topic), motif)
 
 
 class Verses(unittest.TestCase):

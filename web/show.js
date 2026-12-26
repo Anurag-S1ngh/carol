@@ -3,6 +3,7 @@ import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(done => setTimeout(done, ms));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const session = sessionStorage.carol ||= crypto.randomUUID();
 let show, singers = [], turn = 0;  // `turn` changes whenever a new act takes over
 
@@ -99,6 +100,7 @@ async function perform() {
     await speak(s.intro);
     if (mine !== turn) return;
     pose(s);
+    node(s).scrollIntoView({block: 'nearest', behavior: calm ? 'auto' : 'smooth'});
     caption(s.name, s.verse);
     await (await sound.play({solo: s.solo}, 6)).ended;
     if (mine !== turn) return;
@@ -113,7 +115,7 @@ async function bow(leaver) {
   $('skip').disabled = $('encore').disabled = true;
   document.querySelectorAll('.singer button').forEach(b => { b.disabled = true; });
   const item = node(leaver), song = await refrain();
-  item.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  item.scrollIntoView({block: 'center', behavior: calm ? 'auto' : 'smooth'});
   await wait(1800);
   item.classList.add('bowing');
   await wait(1700);

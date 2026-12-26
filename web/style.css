@@ -5,12 +5,13 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { scroll-padding-bottom: 110px; }
 body {
   margin: 0; min-height: 100vh; color: var(--coal); overflow-x: hidden;
   background: var(--cranberry) url(knit.svg); font: 17px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
   padding: 44px 12px 96px;
 }
-main { max-width: 1060px; margin: 0 auto; position: relative; }
+main { max-width: 1060px; margin: 0 auto; position: relative; z-index: 2; }  /* above the snow */
 .panel, dialog {
   background: var(--marzipan); color: var(--coal); border-radius: 14px; padding: 10px 16px;
   border: 4px dashed var(--bubblegum); box-shadow: 0 0 0 5px var(--pine), 0 8px 0 5px #0006;
@@ -28,22 +29,23 @@ body[data-scene=show] h1 { font-size: 46px; text-shadow: 0 3px 0 var(--bubblegum
 body[data-scene=show] #tagline { display: none; }
 
 button, .button {
-  font: 700 16px/1.2 inherit; font-family: inherit; min-height: 44px; padding: 9px 16px; cursor: pointer;
+  font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; min-height: 44px; padding: 9px 16px; cursor: pointer;
   color: var(--coal); background: var(--mustard); border: 3px solid var(--coal); border-radius: 12px;
   box-shadow: 0 4px 0 var(--coal); display: inline-block; text-decoration: none;
 }
 button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--coal); }
+button[aria-pressed=true] { background: var(--coal); color: var(--marzipan); }
 button:disabled { background: #d9ccaa; color: #4b4033; cursor: default; box-shadow: none; }
 .big { font-size: 20px; background: var(--bubblegum); padding: 13px 24px; }
-:focus-visible { outline: 5px solid var(--coal); outline-offset: 3px; box-shadow: 0 0 0 3px #fff, 0 0 0 12px var(--mustard); }
+:focus-visible { outline: 4px solid var(--coal); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 a { color: #7a0a1c; font-weight: 700; }
 a.button { color: var(--coal); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; align-items: center; }
 
 /* The door */
-#porch { display: grid; justify-items: center; gap: 22px; }
+#porch { display: grid; justify-items: center; gap: 16px; }
 #doorway {
-  width: min(270px, 70vw); aspect-ratio: 27 / 38; position: relative; perspective: 900px;
+  width: min(270px, 70vw, 24vh); aspect-ratio: 27 / 38; position: relative; perspective: 900px;
   background: radial-gradient(circle at 50% 60%, #fff6b8, var(--mustard) 55%, #a95d05);
   border: 14px solid var(--mustard); border-bottom-width: 6px; border-radius: 26px 26px 0 0; outline: 6px dotted var(--bubblegum);
 }
@@ -60,7 +62,11 @@ a.button { color: var(--coal); }
 #count { font-weight: 700; font-size: 20px; margin: 4px 0 10px; outline: none; }
 #footprints { display: none; position: absolute; left: 50%; top: 104%; width: 60px; height: 90px; }
 body[data-scene=silence] #footprints { display: block; z-index: 1; }
-body[data-scene=silence] #porch { gap: 100px; }
+body[data-scene=silence] #porch { gap: 84px; }
+body[data-scene=silence] #tagline { display: none; }
+body[data-scene=silence] h1 { font-size: 64px; margin-bottom: 26px; }
+body[data-scene=silence] #doorway { width: min(270px, 70vw, 24vh); }
+body[data-scene=silence] #porch #doorstep { margin-top: 0; }
 body[data-scene=silence] { background-color: #16233f; background-blend-mode: luminosity; }
 body[data-scene=silence] #lights { display: none; }
 
@@ -78,7 +84,8 @@ body[data-scene=silence] #lights { display: none; }
 .singer h2 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
 .singer p { margin: 0 0 7px; }
 .singing { transform: translateY(14px) scale(1.09); z-index: 2; }
-.hushed { filter: brightness(.72); }
+.hushed > svg { filter: brightness(.72) drop-shadow(0 6px 0 #0007); }
+.mouth { transform: scaleY(.25); transform-box: fill-box; transform-origin: center; }
 .singing .mouth, .together .mouth { animation: sing .34s infinite alternate; transform-box: fill-box; transform-origin: center; }
 .hushed .pupil { transform: translateY(3px); }
 .together .figure { animation: sway 1.3s infinite alternate ease-in-out; transform-origin: 50% 100%; }
@@ -92,6 +99,7 @@ body[data-scene=silence] #lights { display: none; }
 .bowing .panel, .leaving .panel { visibility: hidden; }
 .together.leaving .figure { animation: walk .42s infinite alternate ease-in-out; }
 @keyframes walk { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-9px); } }
+.bowing, .leaving { position: relative; z-index: 3; }
 .leaving { transform: translate(var(--away, 60vw), -30px) scale(.42); opacity: 0; transition: transform 4.2s ease-in, opacity 1.6s ease-in 2.6s; }
 .leaving .arm-wave { animation: wave .3s infinite alternate; transform-box: fill-box; transform-origin: 10% 0; }
 @keyframes wave { from { transform: rotate(-95deg); } to { transform: rotate(-135deg); } }
@@ -124,14 +132,30 @@ label { font-weight: 700; }
 #other-ways { margin: 8px 0 14px; } summary { cursor: pointer; padding: 8px 0; }
 
 @media (max-width: 700px) {
-  #choir { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
-  .singer { max-width: none; } .singer > svg { max-height: 235px; }
-  #talk { position: sticky; top: 30px; z-index: 4; gap: 6px; }
-  body { padding-top: 34px; }
+  html { scroll-padding: 200px 0 100px; }
+  body { padding-top: 32px; }
+  #invented { font-size: 13px; padding: 2px 8px; margin-bottom: 8px; }
+  h1 { font-size: 58px; } body[data-scene=show] h1 { font-size: 30px; }
+  #tagline { margin: 18px 8px 12px; font-size: 16px; padding: 5px 12px; }
+  #doorway { width: min(270px, 70vw, 25vh); }
+  #porch { gap: 0; } #doorstep { margin-top: -34px; position: relative; z-index: 2; }
+  #choir { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .singer { max-width: none; } .singer > svg { height: clamp(112px, 17vh, 200px); }
+  .singer h2, .singer p { display: inline; font-size: 16px; } .singer p { margin-left: 6px; }
+  .singer button { display: block; margin: 4px auto 0; font-size: 15px; }
+  .singer .panel { padding: 3px 4px 9px; }
+  #talk { position: sticky; top: 28px; z-index: 4; gap: 6px; margin-top: 10px; }
+  #aunt { flex-basis: 84px; } #words { min-height: 88px; padding: 6px 12px; }
+}
+@media (max-height: 800px) and (min-width: 701px) {  /* short laptop windows */
+  h1 { font-size: 72px; }
+  #invented { margin-bottom: 8px; } #tagline { margin: 20px 8px 10px; padding: 5px 14px; }
+  #porch { gap: 0; } #doorstep { margin-top: -30px; position: relative; z-index: 2; }
 }
 @media (max-width: 420px) { nav { gap: 5px; padding: 6px; } nav button { padding: 6px 8px; font-size: 14px; } nav a { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   #snow { display: none; }
   .leaving { opacity: 0; transform: none; }
+  .singing .mouth, .together .mouth { transform: none; }
 }

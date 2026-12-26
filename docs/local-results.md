@@ -1,0 +1,34 @@
+# What was tried on a laptop, Dec 26
+
+Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No gate has passed.** Nothing here ran on a Sprite, with real Gmail, with Deepgram or with a model. Voices were macOS stand-ins.
+
+| Acceptance test | On a laptop | Still needed |
+|---|---|---|
+| A1 waiting friend appears | Yes, invented mail | Real Gmail |
+| A2 newsletter stays out | Yes, invented mail | Real Gmail |
+| A3 answered person is gone | Yes, invented mail | Real Gmail |
+| A4 unsent draft keeps them | Yes, invented mail | Real Gmail |
+| A5 leaves after you press Send | Yes, with a pretend Gmail. The page checks when you press "I sent it", and every 15 seconds for five minutes after you open the draft | Time it with real Gmail |
+| A6 four sing, two in the wings | Yes | |
+| A7 nobody waiting | Yes | |
+| A8 stage can't reach mail | The stage has no mail routes, and refuses to start if given mail | The connector's refusal, saved from the real stage |
+| A9 speech service down | The last programme stays up in tests | A real outage or a blocked connector |
+| A10 keyboard only, sound off | Yes, one full run in headless Chrome at 390 x 844 with reduced motion | A person using a screen reader |
+
+Also tried: Chrome at eight window sizes from 320 x 568 to 1920 x 1080 (at 320 x 568 you must scroll to reach the bell), and a fake microphone as far as the point where Deepgram would be called.
+
+A rehearsal for the four invented singers took 28 seconds with new speech and 9 to 17 seconds when some or all of it was saved.
+
+## Not measured
+
+- Whether anyone laughs, understands the words or notices a voice leaving
+- Safari, Firefox and real phones, including how they record sound
+- Cost of a night
+- An unattended night
+
+## Known limits, worst first
+
+- The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
+- The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
+- Singers with similar voices may cross over each other in the harmony.
+- Captions show a whole line at a time, not word by word.

@@ -160,9 +160,9 @@ class Stage(Base):
     def say(self, session, body, kind="application/json"):
         return call(self.base + "/api/waiting/1/say", body, kind, **{"X-Session": session})
 
-    def test_a6_two_in_the_wings(self):
+    def test_four_sing_so_a_visitor_can_reach_the_silence(self):
         show = call(self.base + "/api/programme")[1]
-        self.assertEqual((len(show["singers"]), show["wings"], show["invented"]), (4, 2, True))
+        self.assertEqual((len(show["singers"]), show["wings"], show["invented"]), (4, 0, True))
 
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
