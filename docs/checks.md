@@ -1,5 +1,7 @@
 # Step 0 checks
 
+Checked again Dec 27: still 402. `bin/deploy` now holds the service, nightly schedule and public link steps, tested only against a pretend `fly`.
+
 Gate 0 is **not passed**. It needs all three checks below.
 
 | Check | Status on Dec 26 |

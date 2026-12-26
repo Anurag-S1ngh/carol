@@ -18,5 +18,5 @@ Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate
 
 - If your last message in a thread was a forward to someone else, the original sender is missed.
 - Someone who writes from one address and is answered at another stays until you choose "Answered elsewhere".
-- The model call itself isn't written. The provider hasn't been chosen.
+- The model call goes through OpenRouter and has never been run for real.
 - Precision and recall on real mail: not measured.

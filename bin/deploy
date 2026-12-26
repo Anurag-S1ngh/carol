@@ -1,0 +1,80 @@
+#!/bin/sh
+# After bin/step0. Puts the committed code on a Sprite, serves it and rehearses nightly.
+#   bin/deploy stage     the public stage, URL still private
+#   bin/deploy home      your own choir. Connect Google first
+#   bin/deploy night stage|home    run tonight's rehearsal now, by the real schedule entry
+#   bin/deploy log stage|home      what the last scheduled run did
+#   bin/deploy refusal   save proof that the stage has no mail, in docs/stage-refusal.txt
+#   bin/deploy open      make the stage public. Asks first
+# CAROL_TZ sets the time zone for the 04:30 rehearsal.
+set -eu
+cd "$(dirname "$0")/.."
+zone="${CAROL_TZ:-$(readlink /etc/localtime | sed 's|.*zoneinfo/||')}"
+run() { fly sprites exec -s "carol-$1" --no-stdin --timeout 15m -- sh -c "$2"; }
+mail_on() {
+  fly sprites connectors find google_workspace -s "carol-$1" --json |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["match"])'
+}
+no_mail_on_stage() {
+  match=$(mail_on stage)
+  case "$match" in
+    available|restricted|none) ;;
+    *) echo "Mail connector on the stage is '$match'. Stopping."; exit 1 ;;
+  esac
+}
+place() {
+  case "${1:-}" in stage|home) ;; *) echo "Say stage or home."; exit 2 ;; esac
+}
+deploy() {
+  mode=$1
+  if [ -n "$(git status --porcelain)" ]; then echo "Commit first. Only committed code is sent."; exit 1; fi
+  bundle=$(mktemp -d)
+  git archive -o "$bundle/carol.tar" HEAD
+  fly sprites file push -s "carol-$mode" "$bundle/carol.tar" /home/sprite/carol.tar
+  rm "$bundle/carol.tar" && rmdir "$bundle"
+  run "$mode" "mkdir -p ~/carol && tar -xf ~/carol.tar -C ~/carol && ~/venv/bin/pip install -q -r ~/carol/requirements.txt && cd ~/carol && CAROL_MODE=$mode ~/venv/bin/python bin/rehearse"
+  fly sprites services register "carol-$mode" http --port 8080 --cwd /home/sprite/carol \
+    --env "CAROL_MODE=$mode" -- /home/sprite/venv/bin/python -m uvicorn app.main:app \
+    --host 0.0.0.0 --port 8080 --log-level warning --no-access-log
+  fly sprites services restart "carol-$mode" http --yes
+  fly sprites automations create "carol-$mode" rehearsal --cron '30 4 * * *' --timezone "$zone" \
+    --exec --after sleep_if_woken --timeout 15m -- /bin/sh -c \
+    "cd /home/sprite/carol && CAROL_MODE=$mode /home/sprite/venv/bin/python bin/rehearse >> data/rehearsals.log 2>&1"
+  fly sprites services status "carol-$mode" http
+  fly sprites url "carol-$mode"
+}
+case "${1:-}" in
+  stage) no_mail_on_stage; deploy stage ;;
+  home)
+    if [ "$(mail_on home)" != connected ]; then echo "Connect Google to carol-home first."; exit 1; fi
+    deploy home ;;
+  night) place "${2:-}"; fly sprites automations run "carol-$2" rehearsal ;;
+  log)
+    place "${2:-}"
+    fly sprites automations get "carol-$2" rehearsal
+    run "$2" 'tail -20 ~/carol/data/rehearsals.log' ;;
+  refusal)
+    no_mail_on_stage
+    { date -u '+Checked %Y-%m-%d %H:%M UTC'
+      echo "google_workspace connector on carol-stage: $match"
+      echo "Then the stage tried to list Gmail's tools:"
+      run stage 'cd ~/carol && ~/venv/bin/python -c "
+from app import gateway
+try:
+    gateway.mail_tools(); print(\"REACHED MAIL\")
+except Exception as error:
+    print(\"refused:\", type(error).__name__, error)"'
+    } > docs/stage-refusal.txt
+    cat docs/stage-refusal.txt
+    if grep -q "REACHED MAIL" docs/stage-refusal.txt || ! grep -q "^refused:" docs/stage-refusal.txt; then
+      echo "NOT PROVED"; exit 1
+    fi ;;
+  open)
+    no_mail_on_stage
+    printf 'Anyone on the internet will be able to open carol-stage. Type open to go on: '
+    read -r answer
+    [ "$answer" = open ] || { echo "Left private."; exit 1; }
+    fly sprites config update carol-stage --url-auth public
+    fly sprites url carol-stage ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
+esac
