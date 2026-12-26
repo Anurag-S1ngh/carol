@@ -1,0 +1,8 @@
+[
+  {"name": "Meera", "days": 41, "letters": 2, "topic": "wedding photos", "quote": "Did you ever find the wedding photos?", "verse": "I only asked you for the wedding photos"},
+  {"name": "Tomas", "days": 118, "letters": 1, "topic": "phone call", "quote": "You said you'd call me back in September.", "verse": "You said you would call me back in September"},
+  {"name": "Ines", "days": 5, "letters": 1, "topic": "soup recipe", "quote": "Can you send me the soup recipe?", "verse": "Could you send the recipe before my soup gets cold"},
+  {"name": "Gus", "days": 23, "letters": 3, "topic": "spare house keys", "quote": "Do you still have my spare keys?", "verse": "I am standing outside and you still have my keys"},
+  {"name": "Olek", "days": 4, "letters": 1, "topic": "chess", "quote": "Rematch?", "verse": ""},
+  {"name": "Nia", "days": 3, "letters": 1, "topic": "book club", "quote": "Did you finish the book?", "verse": ""}
+]

@@ -6,32 +6,22 @@
 import argparse
 import concurrent.futures
 import pathlib
-import subprocess
 import sys
-import tempfile
 import time
 
 import numpy as np
 import soundfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from app import gateway  # noqa: E402
+from app import gateway, local  # noqa: E402
 from music import bend, melody  # noqa: E402
 
-CAST = [  # Deepgram voice, macOS stand-in, invented line, cents off
-    ("aura-2-cora-en", "Moira", "I only asked you for the wedding photos", 0),
-    ("aura-2-juno-en", "Karen", "You said you would call me back in October", 25),
-    ("aura-2-draco-en", "Daniel", "Are we still friends or should I stop asking", 50),
-    ("aura-2-zeus-en", "Fred", "I kept your casserole dish since the summer", 90),
+CAST = [  # Deepgram voice, invented line, cents off
+    ("aura-2-cora-en", "I only asked you for the wedding photos", 0),
+    ("aura-2-juno-en", "You said you would call me back in October", 25),
+    ("aura-2-draco-en", "Are we still friends or should I stop asking", 50),
+    ("aura-2-zeus-en", "I kept your casserole dish since the summer", 90),
 ]
-
-
-def mac_voice(text, voice):
-    with tempfile.TemporaryDirectory() as folder:
-        path = f"{folder}/line.wav"
-        subprocess.run(["say", "-v", voice, "-o", path, "--data-format=LEI16@24000", text],
-                       check=True, timeout=30)
-        return soundfile.read(path)[0]
 
 
 def pitch_error(audio, notes, seconds, cents):
@@ -49,12 +39,12 @@ def main():
     options = options.parse_args()
     out = pathlib.Path(options.out)
     out.mkdir(parents=True, exist_ok=True)
-    speak = mac_voice if options.mac else gateway.speak
-    voices = [c[1] if options.mac else c[0] for c in CAST]
+    speak = local.speak if options.mac else gateway.speak
+    voices = [c[0] for c in CAST]
     save = lambda name, audio: soundfile.write(out / f"{name}.wav", audio, bend.RATE)
 
     began = time.time()
-    lines = [(c[2], v) for c, v in zip(CAST, voices)]
+    lines = [(c[1], v) for c, v in zip(CAST, voices)]
     lines += [(melody.REFRAIN_ALL, v) for v in voices] + [(melody.REFRAIN_ONE, voices[0])]
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         speech = list(pool.map(lambda line: speak(*line), lines))
@@ -63,7 +53,7 @@ def main():
         voiced = list(pool.map(bend.analyse, speech))
 
     errors = []
-    for (_, _, _, cents), voice, line in zip(CAST, voices, voiced):
+    for (_, _, cents), voice, line in zip(CAST, voices, voiced):
         notes = melody.fit_octave(melody.PARTS["soprano"], bend.voice_hz(line[0]))
         solo = bend.perform(line, notes, melody.REFRAIN_BEATS, 6, cents)
         errors.append((f"solo {voice} {cents} cents", pitch_error(solo, notes, 6, cents)))

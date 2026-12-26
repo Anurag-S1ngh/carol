@@ -162,12 +162,16 @@ def candidate(db, gmail, me, names, thread_id, now):
         return None
 
     words = "\n".join(own_words(m) for m in theirs)
-    points = 3 * wrote_before(gmail, address, when(theirs[0]))
-    points += 2 * bool(re.search("[?？؟]", words)) + 2 * (len(theirs) > 1)
-    points += any(re.search(rf"\b{re.escape(n)}\b", words.lower()) for n in names)
-    points -= 4 * ("unsubscribe" in words.lower())
+    signals = [(points, reason) for true, points, reason in [
+        (wrote_before(gmail, address, when(theirs[0])), 3, "you have written to them before"),
+        (re.search("[?？؟]", words), 2, "asked a question"),
+        (len(theirs) > 1, 2, f"wrote {len(theirs)} times"),
+        (any(re.search(rf"\b{re.escape(n)}\b", words.lower()) for n in names), 1, "used your name"),
+        ("unsubscribe" in words.lower(), -4, 'says "unsubscribe"'),
+    ] if true]
     return {"address": address, "name": display_name(newest, address), "thread_id": thread_id,
-            "first": theirs[0], "since": when(theirs[0]), "words": words, "points": points,
+            "first": theirs[0], "since": when(theirs[0]), "words": words, "letters": len(theirs),
+            "points": sum(p for p, _ in signals), "signals": ", ".join(r for _, r in signals),
             "recent": messages[-5:]}
 
 
@@ -237,10 +241,11 @@ def find(db, gmail, ask, now, limit=10):
                        " values (?, ?, ?)", (person["address"], person["name"], text_time(now)))
             added = db.execute(
                 "insert into waiting (person_id, thread_id, message_id, waiting_since, quote,"
-                " topic, status, status_reason) values ((select id from person where email = ?),"
-                " ?, ?, ?, ?, ?, ?, ?)",
+                " topic, letters, signals, status, status_reason) values ((select id from person where email = ?),"
+                " ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (person["address"], person["thread_id"], person["first"]["id"],
-                 text_time(person["since"]), opinion["quote"], opinion["topic"], *verdict))
+                 text_time(person["since"]), opinion["quote"], opinion["topic"],
+                 person["letters"], person["signals"], *verdict))
             store.log(db, text_time(now), verdict[0], added.lastrowid,
                       f"{person['points']} points")
         room -= verdict[0] == "audition"
@@ -286,6 +291,11 @@ def close(db, waiting_id, status, now):
     return _leave(db, waiting_id, status, "your choice", now)
 
 
+def open_rows(db):
+    return db.execute("select w.*, p.email, p.display_name from waiting w"
+                      " join person p on p.id = w.person_id where w.closed_at is null").fetchall()
+
+
 def check(db, gmail, row, now):
     """Rule R2: close this one person if your sent mail holds a real reply."""
     since = when({"date": row["waiting_since"]})
@@ -299,6 +309,4 @@ def check(db, gmail, row, now):
 
 def close_answered(db, gmail, now):
     """Check everyone still open. Returns the ids of those who left."""
-    rows = db.execute("select w.*, p.email from waiting w join person p on p.id = w.person_id"
-                      " where w.closed_at is null").fetchall()
-    return [row["id"] for row in rows if check(db, gmail, row, now)]
+    return [row["id"] for row in open_rows(db) if check(db, gmail, row, now)]

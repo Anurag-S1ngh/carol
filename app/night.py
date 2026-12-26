@@ -1,0 +1,196 @@
+"""The night run: close, find, cast, write, sing, publish. In that order."""
+import concurrent.futures
+import contextlib
+import fcntl
+import hashlib
+import json
+import subprocess
+import time
+
+import numpy as np
+
+from app import store, sweater, verses, waiting
+from music import bend, melody
+from music.pitch import cents_off
+
+VOICES = [f"aura-2-{name}-en" for name in
+          "cora draco juno zeus pandora orpheus helena mars".split()]
+AUNT = "aura-2-athena-en"
+SOLO, REFRAIN, ALONE = 6, 8, 10  # seconds. The last lone voice is slower, to be understood
+WORKERS = 4
+
+
+class Busy(Exception):
+    pass
+
+
+@contextlib.contextmanager
+def lock(data):
+    with open(data / "rehearsal.lock", "w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise Busy("another rehearsal is running") from None
+        yield
+
+
+def parts_needed(seat, singers):
+    """Every part this seat could be given after any of the others leave."""
+    found = set()
+    for left in range(2, singers + 1):
+        for place, part in enumerate(melody.parts_for(left)):
+            if place <= seat and left - 1 - place <= singers - 1 - seat:
+                found.add(part)
+    return found
+
+
+def in_reach(notes, voice):
+    """Keep a part where it was written, unless this voice can't get near it."""
+    middle = 69 + 12 * np.log2(voice / 440)
+    if abs(np.mean(notes) - middle) <= 14:
+        return notes
+    return melody.fit_octave(notes, voice)
+
+
+def save(audio, path):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(bend.RATE), "-ac", "1",
+                    "-i", "-", "-b:a", "64k", str(path)],
+                   input=np.asarray(audio, dtype="<f4").tobytes(), check=True, timeout=60)
+
+
+def compose(singers, data, speak, run):
+    """Sing everything. `singers` come longest waiting first."""
+    audio, speech = data / "audio", data / "speech"
+    audio.mkdir(exist_ok=True)
+    speech.mkdir(exist_ok=True)
+
+    def say(line):
+        """Raw speech is saved, so singing it again costs nothing."""
+        file = speech / (hashlib.sha256("|".join(line).encode()).hexdigest() + ".npy")
+        if not file.exists():
+            np.save(file, np.asarray(speak(line[0], line[1]), dtype=np.float32))
+        return np.load(file).astype(np.float64)
+
+    with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
+        lines = [(text, s["voice"]) for s in singers
+                 for text in (s["verse"], melody.REFRAIN_ALL, melody.REFRAIN_ONE)]
+        voiced = list(pool.map(lambda line: bend.analyse(say(line)), lines))
+        for i, singer in enumerate(singers):
+            singer["lines"] = voiced[i * 3: i * 3 + 3]
+            singer["hz"] = bend.voice_hz(singer["lines"][0][0])
+        singers = sorted(singers, key=lambda s: -s["hz"])  # highest voice takes the top part
+
+        jobs, shown = [], []
+
+        def keep(name, make):
+            jobs.append((audio / f"r{run}-{name}.mp3", make))
+            return f"/audio/r{run}-{name}.mp3"
+
+        def spoken(name, text):
+            def make():
+                words = bend.trim(say((text, AUNT)))
+                return words * bend.LEVEL * 1.6 / bend.loudness(words)
+            return {"caption": text, "audio": keep(name, make)}
+
+        def sung(line, notes, seconds, cents):
+            return lambda: bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents)
+
+        for seat, s in enumerate(singers):
+            cents = cents_off(s["days"], seat)
+            solo, together, alone = s["lines"]
+            tune = melody.fit_octave(melody.PARTS["soprano"], s["hz"])
+            key = f"w{s['id']}"
+            shown.append({
+                "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
+                "verse": s["verse"], "sweater": s["sweater"],
+                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents)),
+                "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents)),
+                "refrain_parts": {
+                    part: keep(f"{key}-{part}", sung(
+                        together, in_reach(melody.PARTS[part], s["hz"]), REFRAIN, cents))
+                    for part in sorted(parts_needed(seat, len(singers)))},
+                "intro": spoken(f"{key}-intro", verses.introduce(s["name"], s["days"], cents)),
+                "farewell": spoken(f"{key}-farewell", verses.farewell(s["days"])),
+            })
+        finale = spoken("finale", verses.FINALE)
+        list(pool.map(lambda job: save(job[1](), job[0]), jobs))
+    return {"refrain": melody.REFRAIN_ALL, "refrain_alone": melody.REFRAIN_ONE,
+            "parts": {n: melody.parts_for(n) for n in (2, 3, 4)},
+            "finale": finale, "singers": shown}
+
+
+def first_name(full):
+    return full.replace(",", " ").split()[0][:24]
+
+
+def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
+    """One night. Returns False, and keeps the last programme, if anything fails."""
+    data.mkdir(parents=True, exist_ok=True)
+    calls = {"gmail": 0, "model": 0, "deepgram": 0}
+
+    def counted(name, call):
+        def wrapped(*args, **more):
+            calls[name] += 1
+            return call(*args, **more)
+        return call and wrapped
+    speak, ask, gmail = counted("deepgram", speak), counted("model", ask), counted("gmail", gmail)
+
+    with lock(data):
+        began, at = time.monotonic(), waiting.text_time(now)
+        with db:
+            run = db.execute("insert into programme (night, started_at) values (?, ?)",
+                             (now.date().isoformat(), at)).lastrowid
+        try:
+            if gmail:
+                waiting.close_answered(db, gmail, now)
+                if ask:
+                    waiting.find(db, gmail, lambda prompt, _: ask(prompt), now)
+            with db:
+                waiting.cast(db)
+            singers = []
+            for seat, row in enumerate(sorted(
+                    (r for r in waiting.open_rows(db) if r["status"] == "singing"),
+                    key=lambda r: (r["waiting_since"], r["id"]))):
+                days = waiting.days(row, now)
+                singers.append({
+                    "id": row["id"], "name": first_name(row["display_name"]), "days": days,
+                    "voice": VOICES[row["person_id"] % len(VOICES)],
+                    "verse": (verse_for or {}).get(row["id"]) or verses.write(
+                        ask, row["display_name"], row["topic"], row["quote"], row["id"]),
+                    "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
+            show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
+            with db:  # last of all: the page only reads finished programmes
+                db.execute("update programme set ok = 1, body = ?, finished_at = ?, seconds = ?,"
+                           " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
+                                                       time.monotonic() - began, json.dumps(calls), run))
+                store.log(db, at, "rehearsed", detail=f"{len(singers)} singers")
+        except Exception as error:  # any failure at all must leave last night's show up
+            with db:  # the kind of error only: its text could hold mail
+                db.execute("update programme set error = ?, seconds = ?, calls = ? where id = ?",
+                           (type(error).__name__, time.monotonic() - began, json.dumps(calls), run))
+                store.log(db, at, "rehearsal failed", detail=type(error).__name__)
+            return False
+        tidy(db, data)
+    return True
+
+
+def tidy(db, data):
+    """Keep audio for the last two good programmes."""
+    keep = {f"r{r['id']}" for r in db.execute(
+        "select id from programme where ok = 1 order by id desc limit 2")}
+    for file in (data / "audio").glob("r*-*.mp3"):
+        if file.name.split("-")[0] not in keep:
+            file.unlink()
+
+
+def current(db):
+    """The last good programme, without anyone who has left since."""
+    row = db.execute("select body from programme where ok = 1 order by id desc limit 1").fetchone()
+    if not row:
+        return None
+    show = json.loads(row["body"])
+    ready = {f"w{r['id']}" for r in db.execute(
+        "select id from waiting where status in ('singing', 'wings')")}
+    show["singers"] = [s for s in show["singers"] if s["id"] in ready]
+    show["wings"] = len(ready) - len(show["singers"])
+    return show
