@@ -1,0 +1,22 @@
+# The waiting list
+
+Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate 2 is not passed**: nothing here has met real Gmail or a real model.
+
+- All 40 invented threads give the expected result. Their model answers are scripted, so this tests our code and says nothing about how well a model judges people.
+- 14 key rules were broken on purpose, one at a time, to see if a test noticed. The first run caught 13. The test for extra model fields was weak and was fixed.
+
+## Choices the plan left open
+
+- A reply counts only if it was also **addressed to the person waiting**. A forward to someone else can sit in the same thread. This is stricter than file 04.
+- "From you" means Gmail's `SENT` label. A sender's address can be forged.
+- If the model says "no" to either question, that beats "unsure", and the person is left out.
+- One singer per person, for the thread they have waited on longest.
+- Two extra statuses: `quiet` (never sung) and `elsewhere` (answered by phone and so on).
+- Signal points only rank people. They never reject anyone.
+
+## Known limits
+
+- If your last message in a thread was a forward to someone else, the original sender is missed.
+- Someone who writes from one address and is answered at another stays until you choose "Answered elsewhere".
+- The model call itself isn't written. The provider hasn't been chosen.
+- Precision and recall on real mail: not measured.

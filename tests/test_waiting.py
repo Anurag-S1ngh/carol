@@ -1,0 +1,209 @@
+import datetime
+import json
+import re
+import unittest
+
+from app import store, waiting
+from tests import threads
+from tests.threads import ALL, ME, NOW, friend, msg, says, stamp
+
+
+class FakeGmail:
+    """Enough of Gmail's search to try the rules. Drafts are left out, as Gmail does."""
+
+    def __init__(self):
+        self.threads, self.broken = {}, False
+
+    def put(self, thread_id, messages):
+        kept = self.threads.setdefault(thread_id, [])
+        for message in messages:
+            kept.append({**message, "id": f"{thread_id}-{len(kept)}", "threadId": thread_id})
+        kept.sort(key=lambda m: m["date"])
+
+    def __call__(self, tool, **ask):
+        if self.broken:
+            raise RuntimeError("Gmail refused")
+        if tool == "get_thread":
+            return {"id": ask["threadId"], "messages":
+                    [m for m in self.threads[ask["threadId"]] if "DRAFT" not in m["labelIds"]]}
+        assert tool == "search_threads", tool
+        query, found = ask["query"], []
+        to = re.search(r"to:(\S+)", query)
+        for key, messages in self.threads.items():
+            hits = [m for m in messages if ("SENT" if "in:sent" in query else "INBOX") in m["labelIds"]
+                    and (not to or to[1] in m["toRecipients"] + m["ccRecipients"])]
+            if hits:
+                found.append({"id": key, "messages": hits[:5]})
+        start = int(ask.get("pageToken", 0))
+        page = {"threads": found[start:start + 7]}  # small pages, so paging is tried
+        if start + 7 < len(found):
+            page["nextPageToken"] = str(start + 7)
+        return page
+
+
+def world(cases):
+    gmail, answers, asked = FakeGmail(), {}, []
+    gmail.put("sent-0", [msg(ME, 300, "hi", [friend("someone")])])
+    for number, case in enumerate(cases):
+        gmail.put(f"t{number}", case["messages"])
+        if case.get("elsewhere"):
+            gmail.put(f"e{number}", case["elsewhere"])
+        answers[f"t{number}"] = list(case["answers"])
+
+    def ask(prompt, thread_id):
+        asked.append(thread_id)
+        return json.dumps(answers[thread_id].pop(0))
+    return gmail, ask, asked
+
+
+def rows(db):
+    return {r["thread_id"]: r for r in db.execute("select * from waiting")}
+
+
+class FortyThreads(unittest.TestCase):
+    def test_there_are_forty(self):
+        self.assertEqual(len(ALL), 40)
+
+    def test_each_alone(self):
+        for case in ALL:
+            with self.subTest(case["name"]):
+                gmail, ask, asked = world([case])
+                db = store.connect(":memory:")
+                waiting.find(db, gmail, ask, NOW)
+                row = rows(db).get("t0")
+                if case["want"] == "none":
+                    self.assertIsNone(row)
+                    self.assertEqual(bool(asked), case["calls"])
+                    continue
+                self.assertEqual(row["status"], "quiet" if case["want"] == "quiet" else "audition")
+                self.assertEqual(row["status_reason"] == "do you know this person?",
+                                 case["want"] == "unsure")
+                self.assertEqual(waiting.days(row, NOW), case["days"])
+
+    def test_all_together(self):
+        gmail, ask, _ = world(ALL)
+        db = store.connect(":memory:")
+        waiting.find(db, gmail, ask, NOW, limit=100)
+        self.assertEqual(set(rows(db)), {f"t{i}" for i, c in enumerate(ALL) if c["want"] != "none"})
+
+    def test_ten_at_most(self):
+        gmail, ask, _ = world(ALL)
+        db = store.connect(":memory:")
+        waiting.find(db, gmail, ask, NOW)
+        self.assertEqual(sum(r["status"] == "audition" for r in rows(db).values()), 10)
+
+
+class Leaving(unittest.TestCase):
+    def setUp(self):
+        self.gmail, self.ask, _ = world([ALL[0]])
+        self.db = store.connect(":memory:")
+        waiting.find(self.db, self.gmail, self.ask, NOW)
+        self.id = rows(self.db)["t0"]["id"]
+        waiting.confirm(self.db, self.id, NOW)
+
+    def status(self):
+        waiting.close_answered(self.db, self.gmail, NOW)
+        return rows(self.db)["t0"]["status"]
+
+    def reply(self, days=0, to=friend("meera"), thread="t0", **more):
+        self.gmail.put(thread, [msg(ME, days, "Sorry!", [to], **more)])
+
+    def test_no_reply_stays(self):
+        self.assertEqual(self.status(), "singing")
+
+    def test_draft_stays(self):
+        self.reply(labels=["DRAFT"])
+        self.assertEqual(self.status(), "singing")
+
+    def test_reply_leaves(self):
+        self.reply()
+        self.assertEqual(self.status(), "answered")
+
+    def test_new_thread_to_same_address_leaves(self):
+        self.reply(thread="new")
+        self.assertEqual(self.status(), "answered")
+
+    def test_older_mail_to_them_stays(self):
+        self.reply(days=41, thread="old")
+        self.assertEqual(self.status(), "singing")
+
+    def test_mail_to_someone_else_stays(self):
+        self.reply(to=friend("other"))
+        self.assertEqual(self.status(), "singing")
+
+    def test_forged_sender_stays(self):
+        self.reply(labels=["INBOX"])
+        self.assertEqual(self.status(), "singing")
+
+    def test_capital_letters_in_address(self):
+        self.gmail.put("caps", [msg(ME, 0, "Sorry!", ["Meera@Friends.example", friend("meera")])])
+        self.assertEqual(self.status(), "answered")
+
+    def test_gmail_failure_changes_nothing(self):
+        self.reply()
+        self.gmail.broken = True
+        with self.assertRaises(RuntimeError):
+            waiting.close_answered(self.db, self.gmail, NOW)
+        self.assertEqual(rows(self.db)["t0"]["status"], "singing")
+
+    def again(self, days_later=1):
+        later = NOW + datetime.timedelta(days=days_later)
+        waiting.find(self.db, self.gmail, lambda p, t: json.dumps(ALL[0]["answers"][1]), later)
+        return self.db.execute("select count(*) from waiting").fetchone()[0]
+
+    def test_same_person_is_not_added_twice(self):
+        self.assertEqual(self.again(), 1)
+
+    def test_let_go_and_elsewhere_and_not_a_person_do_not_come_back(self):
+        for reason in ("let_go", "elsewhere", "not_a_person"):
+            with self.subTest(reason):
+                self.setUp()
+                waiting.close(self.db, self.id, reason, NOW)
+                self.assertEqual(rows(self.db)["t0"]["status"], reason)
+                self.assertEqual(self.again(), 1)
+
+    def test_only_code_that_found_a_reply_may_say_answered(self):
+        with self.assertRaises(ValueError):
+            waiting.close(self.db, self.id, "answered", NOW)
+
+    def test_log_holds_no_mail(self):
+        self.reply()
+        self.status()
+        log = " ".join(str(tuple(r)) for r in self.db.execute("select * from event"))
+        for secret in ("wedding", "meera", "Meera", "example"):
+            self.assertNotIn(secret, log)
+        self.assertIn("answered", log)
+
+
+class Stage(unittest.TestCase):
+    def test_four_longest_sing_and_two_wait_in_the_wings(self):
+        cases = [c for c in ALL if c["want"] == "audition"][:6]
+        gmail, ask, _ = world(cases)
+        db = store.connect(":memory:")
+        waiting.find(db, gmail, ask, NOW)
+        for row in rows(db).values():
+            waiting.confirm(db, row["id"], NOW)
+        on = [waiting.days(r, NOW) for r in rows(db).values() if r["status"] == "singing"]
+        off = [waiting.days(r, NOW) for r in rows(db).values() if r["status"] == "wings"]
+        self.assertEqual((len(on), len(off)), (4, 2))
+        self.assertGreaterEqual(min(on), max(off))
+
+
+class Opinion(unittest.TestCase):
+    good = says("Did you call?")
+
+    def test_only_exact_json_is_accepted(self):
+        text = "Did you call?"
+        self.assertEqual(waiting.read_opinion(json.dumps(self.good), text), self.good)
+        for bad in ("", "sorry", "[]", json.dumps({**self.good, "status": "answered"}),
+                    json.dumps({**self.good, "is_person": "maybe"}),
+                    json.dumps({**self.good, "quote": ""}),
+                    json.dumps({**self.good, "quote": "?"}),
+                    json.dumps({**self.good, "quote": 7}),
+                    json.dumps({**self.good, "topic": "x" * 200}),
+                    json.dumps({**self.good, "sensitive": ["none"]})):
+            self.assertIsNone(waiting.read_opinion(bad, text), bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
