@@ -17,10 +17,13 @@ if os.environ.get("CAROL_LOCAL") == "1":
     ask = None
 else:
     speak, ask = gateway.speak, gateway.ask
-if mode == "stage":
-    ok = night.rehearse(db, data, speak, None, None, now, stage.seed(db, now))
-else:
-    ok = night.rehearse(db, data, speak, ask, gateway.mail, now)
+try:
+    if mode == "stage":
+        ok = night.rehearse(db, data, speak, None, None, now, stage.seed(db, now))
+    else:
+        ok = night.rehearse(db, data, speak, ask, gateway.mail, now)
+except night.Busy:
+    sys.exit("Another rehearsal is running. Nothing was changed.")
 last = db.execute("select * from programme order by id desc").fetchone()
 print(f"night {last['night']}: {'ok' if ok else 'FAILED ' + last['error']},"
       f" {last['seconds']:.0f} s, calls {last['calls']}")

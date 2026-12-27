@@ -48,13 +48,15 @@ async def words_of(request, field):
     return text.strip()
 
 
-def create_app(mode, data, gmail=None, ask=None, listen=None, daily_voice=200):
+def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_voice=200):
     if mode not in ("home", "stage"):
         raise ValueError(f"unknown mode {mode!r}")
     if mode == "stage" and gmail:
         raise ValueError("the stage must never be given mail")
     if mode == "home" and not gmail:
         raise ValueError("home needs mail")
+    if mode == "home" and not speak:
+        raise ValueError("home needs a voice to rehearse with")
     data = pathlib.Path(data)
     data.mkdir(parents=True, exist_ok=True)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -143,7 +145,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, daily_voice=200):
                                 " on p.id = w.person_id order by w.closed_at is not null, w.waiting_since")]
         for entry in people:
             entry["cents"] = abs(cents_off(max(0, entry["days"])))
-        nights = [{**dict(r), "calls": json.loads(r["calls"])} for r in base.execute(
+        nights = [{**dict(r), "calls": json.loads(r["calls"]), "running": night.running(r, now)} for r in base.execute(
             "select id, night, started_at, seconds, ok, error, calls from programme"
             " order by id desc limit 14")]
         counts = dict(base.execute("select status, count(*) from waiting group by status").fetchall())
@@ -169,6 +171,14 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, daily_voice=200):
             return found
 
     if mode == "home":
+        @app.post("/api/rehearse", status_code=202)
+        def rehearse():
+            try:
+                night.begin(data, lambda: night.perform(db(), data, speak, ask, gmail, utc()))
+            except night.Busy:
+                raise HTTPException(409, "They are already rehearsing.") from None
+            return {"started": True}
+
         @app.post("/api/waiting/{waiting_id}/draft")
         async def draft(waiting_id: int, request: Request):
             text = await words_of(request, "body")
