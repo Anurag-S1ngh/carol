@@ -50,7 +50,10 @@ def stage():
 
 
 class Visitor:
-    """Someone with a keyboard and nothing else. Never clicks, and never moves focus by script."""
+    """Someone with a keyboard and nothing else. Never clicks, and never moves focus by script.
+
+    One exception: it tries a tap on each answer button without pressing it, to see that nothing is in the way.
+    """
 
     def __init__(self, page, size):
         self.page, self.size, self.troubles = page, size, []
@@ -104,6 +107,11 @@ class Visitor:
         await self.until("the door opened", "document.body.dataset.scene === 'show'")
         await self.until("four solos and the refrain were sung", "!document.getElementById('encore').disabled")
         await self.look_around()
+        for button in await page.locator(".singer button").all():  # a finger must reach each one too
+            try:
+                await button.click(trial=True, timeout=3000)
+            except Exception:
+                raise AssertionError(f"a tap can't reach: {await button.get_attribute('aria-label')}") from None
         heard = await page.evaluate("heard")
         lines = [line for s in show["singers"] for line in (s["verse"], s["intro"]["caption"])]
         for line in [*lines, show["refrain"]]:
