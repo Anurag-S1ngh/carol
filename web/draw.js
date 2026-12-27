@@ -306,7 +306,46 @@ function bow(x, y, size) {
   return g;
 }
 
+// A solid slab: the decorated front, and the edge you see when it swings towards you
 export function drawDoor() {
+  const front = document.createElement('div'), edge = document.createElement('div');
+  front.className = 'front';
+  edge.className = 'edge';
+  front.append(drawFront());
+  edge.append(el('svg', {viewBox: '0 0 24 340', preserveAspectRatio: 'none'},
+    line('M5 0V340M12 0V150M12 215V340M18 0V340', '#6b3f1f', 1.2, {opacity: .55}), line('M8 20q3 40 0 90M15 230q-3 40 0 90', '#6b3f1f', 1, {opacity: .5}),
+    el('rect', {x: 5, y: 168, width: 14, height: 60, rx: 2, fill: '#E9A820', stroke: COAL, 'stroke-width': 2}),
+    el('rect', {x: 8, y: 186, width: 8, height: 20, rx: 1, fill: '#FFF0B0', stroke: COAL, 'stroke-width': 1.6}), dot(12, 176, 2, COAL), dot(12, 220, 2, COAL)));
+  return [front, edge];
+}
+
+// The hall behind the door, and who is waiting in it
+export function drawInside() {
+  const svg = el('svg', {viewBox: '0 0 240 340', preserveAspectRatio: 'none'}, el('defs', {},
+    gradient('wall', [['0', '#FFF3B4'], ['.5', '#F6BE45'], ['1', '#B8690F']], {cx: '50%', cy: '35%', r: '75%'}),
+    gradient('boards', [['0', '#B8691F'], ['1', '#6E3910']], {x1: 0, y1: 0, x2: 0, y2: 1}, 'linearGradient'),
+    gradient('jamb', [['0', '#5d2f10'], ['1', '#b87a3d']], {x1: 0, y1: 0, x2: 1, y2: 0}, 'linearGradient')));
+  const put = (...nodes) => svg.append(...nodes), thin = {opacity: .5};
+  put(el('rect', {width: 240, height: 340, fill: '#8a4b12'}), el('rect', {x: 38, y: 30, width: 164, height: 212, fill: 'url(#wall)'}));
+  for (let x = 48; x < 200; x += 14) put(line(`M${x} 30V176`, '#C8102E', 3, {opacity: .16}));  // wallpaper
+  put(el('path', {d: 'M38 176h164v66H38z', fill: '#8f4a17'}), line('M38 176h164', '#5b2608', 4));
+  for (let x = 58; x < 200; x += 28) put(line(`M${x} 184v50`, '#5b2608', 2, thin));
+  put(el('path', {d: 'M0 0L38 30V242L0 340z', fill: '#a8641c'}), el('path', {d: 'M240 0L202 30V242L240 340z', fill: '#c98228'}), el('path', {d: 'M0 0H240L202 30H38z', fill: '#7a4212'}),
+    el('path', {d: 'M0 340L38 242H202L240 340z', fill: 'url(#boards)'}));
+  for (let i = 1; i < 8; i++) put(line(`M${38 + i * 20.5} 242L${i * 30} 340`, '#4a2208', 1.6, thin));
+  put(el('path', {d: 'M62 340L84 262H156L178 340z', fill: '#B3122B', stroke: '#4a0710', 'stroke-width': 2}), line('M72 334L91 268H149L168 334', '#FFF1CF', 2.4, {'stroke-dasharray': '5 4'}));
+  put(line('M120 14V44', COAL, 2.4), shape('M104 60q2-17 16-17t16 17z', '#0F5132', 2.2), el('ellipse', {cx: 120, cy: 62, rx: 12, ry: 5, fill: '#fffbe0'}), el('circle', {cx: 120, cy: 66, r: 58, fill: '#fff6b8', opacity: .3}));
+  // The choir, against the light. They stand to the right, clear of the open door
+  for (const [x, y, k, colour] of [[130, 250, .8, '#4b1a33'], [176, 250, .84, '#17402c'], [148, 272, .92, '#7a1624'], [196, 276, .96, '#2a2350']]) put(el('ellipse', {cx: x, cy: y + 3, rx: 24 * k, ry: 5, fill: '#2a1204', opacity: .55}),
+    el('g', {transform: `translate(${x} ${y}) scale(${k})`}, line('M-8-20V0M8-20V0', '#24120a', 9), shape('M-21-18Q-27-66-10-74H10Q27-66 21-18z', colour, 2.2), line('M-20-62L-28-34L-10-42M20-62L28-34L10-42', colour, 8),
+      shape('M-14-50L0-46 14-50V-30L0-26-14-30z', '#FFF1CF', 2), dot(0, -86, 15, '#7a4526', 2.2), el('ellipse', {cx: 0, cy: -80, rx: 4, ry: 5, fill: '#2a0d06'}), dot(-5, -89, 1.8, COAL), dot(5, -89, 1.8, COAL),
+      shape('M-15-92Q-12-114 0-116 12-114 15-92z', colour, 2.2), line('M-15-93H15', '#FFF1CF', 5), dot(0, -117, 4.5, '#FFF1CF', 1.8)));
+  // How thick the wall is
+  put(shape('M240 0V340L226 328V12z', 'url(#jamb)', 1.8), shape('M0 0V340L14 328V12z', '#4a2510', 1.8), shape('M0 0H240L226 12H14z', '#3c1d0c', 1.8), line('M226 120v18M226 200v24', '#E9A820', 4));
+  return svg;
+}
+
+function drawFront() {
   const next = shuffler(5);
   const svg = el('svg', {viewBox: '0 0 240 340'}, el('defs', {}, ...shine('ball'),
     gradient('glow', [['0', '#FFFBE0'], ['.55', '#FFD35C'], ['1', '#E58A12']], {cx: '50%', cy: '85%', r: '95%'}),
@@ -318,6 +357,9 @@ export function drawDoor() {
     for (let y = -12; y < 340; y += 26) put(line(`M${x - 6} ${y}C${x - 6} ${y + 14} ${x + 6} ${y + 12} ${x + 6} ${y + 26}`, '#0a3d22', 11), line(`M${x - 6} ${y}C${x - 6} ${y + 14} ${x + 6} ${y + 12} ${x + 6} ${y + 26}`, '#2E9E4F', 7),
       line(`M${x + 6} ${y}C${x + 6} ${y + 6} ${x + 3} ${y + 9} ${x + 1} ${y + 11}M${x - 1} ${y + 16}C${x - 5} ${y + 19} ${x - 6} ${y + 22} ${x - 6} ${y + 26}`, '#1C7A40', 7));
   }
+  // Two raised panels, lit from the top left
+  for (const [y, h] of [[106, 146], [256, 70]]) put(el('rect', {x: 40, y, width: 160, height: h, rx: 4, fill: '#ffffff', opacity: .05}),
+    line(`M40 ${y + h}V${y}H200`, '#4fb274', 3, {opacity: .7}), line(`M200 ${y}V${y + h}H40`, '#031a0e', 4, {opacity: .8}));
   // The window. Somebody is in there
   put(shape('M50 92V66a70 50 0 0 1 140 0v26z', 'url(#brass)', 3), shape('M58 85V67a62 43 0 0 1 124 0v18z', 'url(#glow)', 2.4));
   const crowd = el('g', {fill: '#5b2608', opacity: .82});
@@ -347,6 +389,8 @@ export function drawDoor() {
   put(el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 3}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
     line('M80 306h80', '#8B5905', 2.4), dot(64, 306, 2, COAL), dot(176, 306, 2, COAL));
   for (const [x, y, turn, colour] of [[92, 291, -9, '#FFF1CF'], [146, 291, 8, '#FFD9E8']]) put(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`}, shape('M-15-22h30v23h-30z', colour, 2), line('M-15-22L0-10 15-22', COAL, 1.7)));
+  put(el('ellipse', {cx: 220, cy: 212, rx: 12, ry: 21, fill: '#000', opacity: .4}));
+  for (const y of [44, 170, 296]) put(el('rect', {x: -1, y: y - 15, width: 9, height: 30, rx: 2, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2}), line(`M0 ${y - 5}h7M0 ${y + 5}h7`, COAL, 1.4));
   put(el('ellipse', {cx: 217, cy: 204, rx: 10, ry: 20, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2.6}), dot(217, 198, 9, 'url(#brass)', 2.6), dot(214, 195, 2.4, '#fff'), el('path', {d: 'M217 211l3 8h-6z', fill: COAL}));
   return svg;
 }
@@ -356,7 +400,7 @@ export function drawFrame() {
   const next = shuffler(8);
   const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
   const put = (...nodes) => svg.append(...nodes);
-  put(shape('M22 432h316l14 30H8z', '#F7F3EA', 3), line('M30 438h300', '#fff', 5), shape('M84 436h192l12 19H72z', '#8A5636', 2.6));
+  put(shape('M22 432h316l14 30H8z', '#F7F3EA', 3), line('M30 438h300', '#fff', 5), shape('M84 436h192l12 19H72z', '#8A5636', 2.6), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
   const along = at => {  // up the left side, over the top, down the right
     const d = at * 1080;
     if (d < 370) return [34 + Math.sin(d / 28) * 4, 420 - d, -1.57];

@@ -1,4 +1,4 @@
-import {decorate, drawAunt, drawDoor, drawFootprints, drawFrame, drawSinger} from './draw.js';
+import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, drawSinger} from './draw.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -160,7 +160,7 @@ async function openDoor() {
   files.forEach(sound.load);
   await wait(900);
   $('doorway').classList.add('open');
-  await wait(1300);
+  await wait(1900);  // long enough to see who is in the hall
   setScene('show');
   drawChoir();
   $('choir').querySelector('button').focus({preventScroll: true});
@@ -301,7 +301,8 @@ function leave(singer) {
 async function start() {
   decorate($('snow'), $('lights'));
   $('aunt').append(drawAunt());
-  $('door').append(drawDoor());
+  $('inside').append(drawInside());
+  $('door').append(...drawDoor());
   $('frame').append(drawFrame());
   $('footprints').append(drawFootprints());
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
