@@ -313,6 +313,12 @@ class Stage(Base):
         picture = urllib.request.urlopen(self.base + "/share.jpg")
         self.assertEqual(picture.headers["content-type"], "image/jpeg")
 
+    def test_the_animation_library_is_served_from_here_not_from_another_site(self):
+        page = urllib.request.urlopen(self.base + "/").read().decode()
+        self.assertIn('src="vendor/gsap.min.js"', page)
+        self.assertNotIn("//cdn", page)
+        self.assertIn(b"GSAP", urllib.request.urlopen(self.base + "/vendor/gsap.min.js").read(300))
+
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
         try:  # the stage may hang up before the whole upload has left. That is a refusal too

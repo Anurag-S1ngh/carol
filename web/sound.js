@@ -44,6 +44,27 @@ function ring(notes, loud) {
   });
 }
 
+// One "la" from a poked singer. `cents` puts it as far off the note as they sing.
+export function la(hz, cents) {
+  if (!context) return;
+  const voice = context.createOscillator(), wobble = context.createOscillator(), depth = context.createGain();
+  const mouth = context.createBiquadFilter(), gain = context.createGain(), at = context.currentTime;
+  voice.type = 'sawtooth';
+  voice.frequency.setValueAtTime(hz * 2 ** (cents / 1200) * .94, at);  // they scoop up to it
+  voice.frequency.exponentialRampToValueAtTime(hz * 2 ** (cents / 1200), at + .09);
+  wobble.frequency.value = 6;
+  depth.gain.value = hz * .012;
+  wobble.connect(depth).connect(voice.frequency);
+  mouth.type = 'bandpass';
+  mouth.frequency.value = 1000;  // roughly an "ah"
+  mouth.Q.value = 1.1;
+  gain.gain.setValueAtTime(.0001, at);
+  gain.gain.exponentialRampToValueAtTime(.3, at + .04);
+  gain.gain.exponentialRampToValueAtTime(.0001, at + .6);
+  voice.connect(mouth).connect(gain).connect(master);
+  [voice, wobble].forEach(o => { o.start(at); o.stop(at + .65); });
+}
+
 export const doorbell = () => ring([[659, 0], [523, .55]], .32);
 export const chime = () => ring([[784, .9], [988, 1.02], [1175, 1.14], [1568, 1.28]], .1);  // as the letter lands
 

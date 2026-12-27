@@ -67,4 +67,4 @@ Text from mail that passes the code filters goes to the model through OpenRouter
 
 ## Credits
 
-Tune: "Good King Wenceslas", from 1582, public domain. Font: Merienda, SIL Open Font License (`web/fonts/OFL.txt`).
+Tune: "Good King Wenceslas", from 1582, public domain. Font: Merienda, SIL Open Font License (`web/fonts/OFL.txt`). Animation: GSAP 3.15.1, kept in `web/vendor`, free under its standard no-charge licence (gsap.com/standard-license). It is not open source.

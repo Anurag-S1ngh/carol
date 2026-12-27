@@ -111,6 +111,13 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## Depth and play, Dec 27
+
+- The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc, and the hall leans with your mouse or a tilted phone. Phone tilt was not tried on a real phone.
+- The choir is an instrument. Tap a singer, or press 1 to 4, and they jump and sing one note of a D chord, as far off the note as they sing. The note is made in the browser. It only sounds between songs.
+- All of it is decoration from `web/depth.js` and GSAP. With reduced motion, or if GSAP does not load, none of it runs and the page works as before.
+- Seen in Chrome at 1280 x 720 and 390 x 844. `bin/check_page.py` passes, including the tap check on every button. Nobody has heard the poked notes.
+
 ## Start with the easiest, Dec 27
 
 When more than one singer is left, Aunt Marzipan names the one who has waited least and that singer's button gets a gold ring. The reason: in one study (Aknin and Sandstrom, 2024), people who first practised by messaging current friends were more likely to then write to an old friend, 53% against 31%. Using that for overdue replies is our guess. Nobody has tested whether it helps here. Seen in Chrome at 1280 x 720 and 390 x 844.
@@ -156,6 +163,7 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 - A programme made before the "Amen" existed is skipped past it by a check in the page. That path has no test.
 - The night's date is taken in UTC. In India the 04:30 rehearsal is filed under the day before.
 - A sender written as "Meera, PhD" would be called "PhD".
+- GSAP, the animation library in `web/vendor`, is free to use but not open source. Check its licence before you choose one for this repository.
 - The link preview picture has no site name in its address, because the public address isn't known yet. Some sites may not show it.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
 - After 5,000 pretend replies in a day, new ones still send a singer home but aren't stored, so they vanish from the pretend Sent folder.
