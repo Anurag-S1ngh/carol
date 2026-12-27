@@ -1,6 +1,6 @@
 # Working on Carol in Claude Code on the web
 
-1. In a terminal, run `claude` and type `/web-setup` once. It gives the cloud the same access as your `gh` sign-in, so it also works if you are a collaborator on this repo.
+1. In a terminal, run `claude` and type `/web-setup` once. It gives the cloud the same access as your `gh` sign-in, so it also works if you are a collaborator on this repo. **Don't go on until it says it worked.** Without it, a session may still start but be unable to push its work.
 2. In your copy of this repo, switch to the branch you want to start from and make sure it is pushed. The cloud starts from **your current branch**.
 3. Run:
 
@@ -14,6 +14,11 @@ You can also open https://claude.ai/code, pick this repo and branch, and paste t
 
 - **Network:** the default Limited level includes PyPI and Ubuntu's packages, which is all `bin/setup` needs.
 - **Secrets:** none. Don't add any.
+
+## GitHub from inside a cloud session
+
+- `gh pr` and `gh issue` are blocked there. Open pull requests with the built-in GitHub tools or `gh api repos/{owner}/{repo}/pulls`. If neither works, push the branch and list it at the end, so the owner can open it.
+- Any branch can be pushed, but not deleted. Leave old branches for the owner.
 
 ## What the cloud can and can't run
 

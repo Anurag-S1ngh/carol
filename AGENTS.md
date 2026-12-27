@@ -21,9 +21,9 @@ Carol is a personal agent on a Fly.io Sprite. Each voice in a tacky choir is a p
 ## How to work
 
 - Write the audio code fresh. Do not copy code from the sound test made before the event.
-- Follow the steps in file 07. Don't start a step before the previous gate passes.
+- File 07 has the steps and gates. **Part A of `docs/TASKS.md` may be done before the gates pass.** Never mark a gate as passed without its real check.
 - Write the test first for the waiting list, reply check, pitch table and public limits.
-- Use the simplest thing that works: standard library, SQLite, plain HTML. Ask before adding a dependency.
+- Use the simplest thing that works: standard library, SQLite, plain HTML. Ask before adding a dependency to `requirements.txt`.
 - Keep each outside service behind one function so that tests can replace it.
 - Check current documentation for Sprites, Gmail MCP and Deepgram before you write a call. Don't guess paths.
 - Commit small, working steps with clear messages.
