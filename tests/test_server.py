@@ -296,6 +296,13 @@ class Stage(Base):
         self.assertEqual((door["tally"]["then"], door["tally"]["now"]), (4, 4))
         self.assertTrue(all(p["notes"] for p in door["people"]))
 
+    def test_a_shared_link_has_a_picture_of_the_invented_choir(self):
+        page = urllib.request.urlopen(self.base + "/").read().decode()
+        for tag in ('property="og:title"', 'property="og:description"', 'content="/share.jpg"', "summary_large_image"):
+            self.assertIn(tag, page)
+        picture = urllib.request.urlopen(self.base + "/share.jpg")
+        self.assertEqual(picture.headers["content-type"], "image/jpeg")
+
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
         try:  # the stage may hang up before the whole upload has left. That is a refusal too
