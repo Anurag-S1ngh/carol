@@ -63,4 +63,4 @@ Text from mail that passes the code filters goes to the model through OpenRouter
 
 ## Credits
 
-Tune: "Good King Wenceslas", from 1582, public domain. Title font: Chango, SIL Open Font License.
+Tune: "Good King Wenceslas", from 1582, public domain. Font: Merienda, SIL Open Font License (`web/fonts/OFL.txt`).
