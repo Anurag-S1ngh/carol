@@ -53,7 +53,8 @@ def check(line, full_name):
         return None  # the voices speak English
     if BANNED.search(line) or re.search(r"[.!?;:\n]", line):
         return None
-    surnames = {part.lower() for part in full_name.split()[1:]}
+    family, comma, given = full_name.partition(",")  # "Kapoor, Meera" puts the surname first
+    surnames = {part.lower() for part in f"{given} {family}".split()[1:]}
     if surnames & {word.lower() for word in words}:
         return None
     return line
