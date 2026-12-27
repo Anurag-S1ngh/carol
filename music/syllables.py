@@ -113,6 +113,10 @@ def humps_in(level, wanted, after_pause=()):
     if len(places) < wanted:
         return None
     usual = (peaks[-1] - peaks[0]) / max(1, wanted - 1 + len(after_pause))
+    if not usual:  # a single peak
+        if wanted > 1:
+            return None
+        usual = 1
     humps = np.array(peaks)
 
     def worth(i):

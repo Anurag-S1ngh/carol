@@ -26,16 +26,17 @@ let following = [];  // timers that move the caption along
 function caption(who, words) {
   following.forEach(clearTimeout);
   $('who').textContent = who;
-  $('caption').textContent = words;
+  // Every second piece is a word. They are cut up once, here: a screen reader reads each change aloud
+  if ($('caption').textContent !== words) $('caption').replaceChildren(...words.split(/(\p{L}+(?:['’]\p{L}+)*)/u)
+    .map((piece, i) => i % 2 ? Object.assign(document.createElement('span'), {textContent: piece}) : piece));
+  for (const word of $('caption').children) word.className = '';
   $('words').classList.toggle('aunt-says', who === 'Aunt Marzipan');
 }
 
 function follow(times) {  // light up each word as it is sung
-  const pieces = $('caption').textContent.split(/(\p{L}+(?:['’]\p{L}+)*)/u);  // every second piece is a word
-  if (times?.length !== (pieces.length - 1) / 2) return;
-  const spans = pieces.map((piece, i) => i % 2 ? Object.assign(document.createElement('span'), {textContent: piece, className: 'word'}) : piece);
-  $('caption').replaceChildren(...spans);
-  const sung = spans.filter((_, i) => i % 2);
+  const sung = [...$('caption').children];
+  if (times?.length !== sung.length) return;
+  for (const word of sung) word.className = 'word';
   following = times.map((at, i) => setTimeout(() => {
     sung[i - 1]?.classList.remove('now');
     sung[i].classList.add('sung', 'now');
@@ -94,7 +95,7 @@ function drawChoir() {
     name.textContent = s.name;
     days.textContent = `${s.days} days, ${tuning(s.cents_off)}`;
     answer.textContent = 'Answer them';
-    answer.setAttribute('aria-label', `Answer ${s.name}, waiting ${s.days} days`);
+    answer.setAttribute('aria-label', `Answer them: ${s.name}, waiting ${s.days} days`);
     answer.addEventListener('click', () => openReply(s));
     card.append(name, days, answer);
     const notes = document.createElement('div');
@@ -423,7 +424,8 @@ $('mute').addEventListener('click', () => {
 $('hold').addEventListener('pointerdown', press);
 for (const kind of ['pointerup', 'pointercancel', 'pointerleave']) $('hold').addEventListener(kind, release);
 $('hold').addEventListener('keydown', event => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) press(); } });
-$('hold').addEventListener('keyup', event => { if ([' ', 'Enter'].includes(event.key)) release(); });
+$('hold').addEventListener('keyup', event => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); release(); } });
+$('hold').addEventListener('click', event => { if (!event.detail) press(); });  // a screen reader presses without a pointer or a key
 $('use-typed').addEventListener('click', () => submitWords({text: $('typed').value}));
 $('save').addEventListener('click', save);
 $('redo').addEventListener('click', () => { step('say'); status(''); $('hold').focus(); });

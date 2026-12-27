@@ -1,6 +1,7 @@
 """The words. The model may suggest a verse; code decides if it is fit to sing."""
 import json
 import re
+import unicodedata
 
 STOCK = [
     "I wrote to you and then I waited here",
@@ -48,6 +49,8 @@ def check(line, full_name):
     words = re.findall(r"[^\W_]+(?:['’-][^\W_]+)*", line)
     if not 8 <= len(words) <= 11 or len(line) > 90:
         return None
+    if any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in line):
+        return None  # the voices speak English
     if BANNED.search(line) or re.search(r"[.!?;:\n]", line):
         return None
     surnames = {part.lower() for part in full_name.split()[1:]}

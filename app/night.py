@@ -165,7 +165,9 @@ def compose(singers, data, speak, run):
 
 
 def first_name(full):
-    return full.replace(",", " ").split()[0][:24]
+    full = "".join(c for c in full if c.isprintable() or c in " \u200c\u200d")  # those two join letters in some scripts
+    words = [word for word in full.replace(",", " ").split() if word.strip("\u200c\u200d")]
+    return words[0][:24] if words else "Someone"
 
 
 class ModelDown(Exception):

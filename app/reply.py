@@ -1,8 +1,11 @@
 """Your spoken words, turned into a draft. You read it before anything happens."""
 import json
 import subprocess
+import threading
 
 RATE = 16000
+AT_ONCE = 4
+OPENING = threading.BoundedSemaphore(AT_ONCE)
 PROMPT = """Turn the owner's spoken words into a short email reply.
 Keep their own words and tone. Fix only stumbles, punctuation and grammar.
 Add no facts, promises or excuses. No subject line. Reply with the email text only.
@@ -19,13 +22,18 @@ class BadClip(Exception):
 
 def decode(recording, most_seconds):
     """Any browser recording to a small WAV. It never touches the disk."""
+    if not OPENING.acquire(blocking=False):
+        raise BadClip(429, "Everyone is talking at once. Try again, or type it.")
     try:
         done = subprocess.run(
-            ["ffmpeg", "-v", "error", "-protocol_whitelist", "pipe", "-i", "pipe:0", "-vn",
+            ["ffmpeg", "-v", "error", "-protocol_whitelist", "pipe",
+             "-t", str(most_seconds + 1), "-i", "pipe:0", "-vn",  # a limit on what is read, too
              "-t", str(most_seconds + 1), "-ac", "1", "-ar", str(RATE), "-f", "s16le", "pipe:1"],
             input=recording, capture_output=True, timeout=20)
     except subprocess.TimeoutExpired:
         raise BadClip(400, "That recording could not be read. Type it instead.") from None
+    finally:
+        OPENING.release()
     if done.returncode or len(done.stdout) < RATE // 5:
         raise BadClip(400, "That recording could not be read. Try again, or type it.")
     if len(done.stdout) > most_seconds * RATE * 2 + RATE // 2:

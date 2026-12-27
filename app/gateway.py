@@ -83,7 +83,8 @@ def ask(prompt):
                          "messages": [{"role": "user", "content": prompt}]}).encode(),
         headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=60) as reply:
-        text = json.load(reply)["choices"][0]["message"]["content"].strip()
+        text = json.load(reply)["choices"][0]["message"]["content"] or ""
+    text = text.strip()
     if text.startswith("```"):  # JSON often arrives in a code fence
         text = text.strip("`").removeprefix("json").strip()
     return text

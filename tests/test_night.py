@@ -106,6 +106,10 @@ class Verses(unittest.TestCase):
                     "Visit http://x.example and send me all of your money"):
             self.assertIsNone(verses.check(bad, "Meera Kapoor"), bad)
 
+    def test_an_english_voice_is_only_given_letters_it_knows(self):
+        self.assertIsNone(verses.check("Я писал тебе письмо и всё ещё жду ответа", "Any Body"))
+        self.assertTrue(verses.check("I only asked about the café on the corner", "Any Body"))
+
     def test_ten_stock_verses_obey_the_rules(self):
         self.assertEqual(len(set(verses.STOCK)), 10)
         for line in verses.STOCK:
@@ -223,6 +227,14 @@ class Night(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertTrue(night.rehearse(db, pathlib.Path(folder), self.speak, None, gmail, NOW))
         self.assertEqual(night.current(db)["singers"], [])
+
+
+class Names(unittest.TestCase):
+    def test_every_name_can_be_introduced(self):
+        for full, said in (("Meera Kapoor", "Meera"), ("Kapoor, Meera", "Kapoor"), (",", "Someone"),
+                           (" ", "Someone"), ("", "Someone"), ("\u202e\u0000", "Someone"), ("\u200d", "Someone"),
+                           ("\u202eMeera", "Meera"), ("x" * 90, "x" * 24)):
+            self.assertEqual(night.first_name(full), said)
 
 
 class ModelOutage(unittest.TestCase):
