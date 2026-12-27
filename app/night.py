@@ -163,8 +163,30 @@ def first_name(full):
     return full.replace(",", " ").split()[0][:24]
 
 
+class ModelDown(Exception):
+    pass
+
+
+def until_it_fails(db, ask, at):
+    """The model, asked no more after its first failure: each try can hang for a minute."""
+    failed = False
+
+    def asked(prompt):
+        nonlocal failed
+        if failed:
+            raise ModelDown
+        try:
+            return ask(prompt)
+        except Exception as error:  # the kind of error only: its text could hold mail
+            failed = True
+            with db:
+                store.log(db, at, "model failed", detail=type(error).__name__)
+            raise ModelDown from None
+    return ask and asked
+
+
 def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
-    """One night. Returns False, and keeps the last programme, if anything fails."""
+    """One night. Returns False, and keeps the last programme, if anything but the model fails."""
     data.mkdir(parents=True, exist_ok=True)
     voice = getattr(speak, "label", "deepgram")  # never credit Deepgram for a stand-in
     calls = {"gmail": 0, "model": 0, voice: 0}
@@ -179,6 +201,7 @@ def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
 
     with lock(data):
         began, at = time.monotonic(), waiting.text_time(now)
+        ask = until_it_fails(db, ask, at)
         with db:
             run = db.execute("insert into programme (night, started_at) values (?, ?)",
                              (now.date().isoformat(), at)).lastrowid
