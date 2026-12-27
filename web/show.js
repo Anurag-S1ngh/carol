@@ -1,6 +1,7 @@
 import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, drawLetter, drawSinger} from './draw.js';
 import {paintHall, paintNight} from './scenery.js';
 import * as sound from './sound.js';
+import * as depth from './depth.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -63,6 +64,7 @@ function setScene(scene) {
   $('porch').hidden = scene === 'show';
   $('show').hidden = scene !== 'show';
   $('doorway').classList.remove('open');
+  if (scene !== 'show') depth.leave();
   paint();
 }
 
@@ -85,6 +87,15 @@ function layFloor() {  // the floorboards start just above their boots
   paint();
 }
 
+const LA = [587.33, 440, 369.99, 293.66];  // a D chord, top to bottom, so any poking sounds like a tune
+
+function poke(s) {  // the choir is an instrument. Each singer is as far off the note as they sing
+  const seat = singers.indexOf(s);
+  if (seat < 0 || node(s).matches('.bowing, .leaving')) return;
+  if ($('skip').disabled) sound.la(LA[seat % LA.length], s.cents_off);  // not over a song
+  depth.poke(node(s), s.cents_off);
+}
+
 function drawChoir() {
   $('choir').replaceChildren(...singers.map(s => {
     const item = document.createElement('li'), card = document.createElement('div');
@@ -103,7 +114,9 @@ function drawChoir() {
     notes.setAttribute('aria-hidden', 'true');
     notes.style.setProperty('--bend', `${s.cents_off * .6}deg`);  // off-key notes come out crooked
     notes.append(...['♪', '♫', '♪'].map(note => Object.assign(document.createElement('i'), {textContent: note})));
-    item.append(drawSinger(s), notes, card);
+    const figure = drawSinger(s);
+    figure.addEventListener('click', () => poke(s));
+    item.append(figure, notes, card);
     return item;
   }));
   $('wings').hidden = !show.wings;
@@ -266,9 +279,11 @@ async function openDoor() {
   files.forEach(sound.load);
   await wait(900);
   $('doorway').classList.add('open');
-  await wait(1900);  // long enough to see who is in the hall
+  await wait(depth.on ? 1000 : 1900);  // long enough to see who is in the hall
+  await depth.through();
   setScene('show');
   drawChoir();
+  depth.arrive();
   $('choir').querySelector('button').focus({preventScroll: true});
   perform();
 }
@@ -455,6 +470,13 @@ function closedDoor(failed) {
 
 async function start() {
   decorate($('snow'), $('lights'));
+  depth.title();
+  depth.follow();
+  addEventListener('keydown', event => {  // 1 to 4 play the choir, unless you are writing
+    const s = singers[+event.key - 1];
+    if (!s || answering || $('show').hidden || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input, textarea')) return;
+    poke(s);
+  });
   $('aunt').append(drawAunt());
   $('inside').append(drawInside());
   $('door').append(...drawDoor());
