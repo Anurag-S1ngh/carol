@@ -307,6 +307,8 @@ async function start() {
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
   singers = [...show.singers];
   $('invented').hidden = !show.invented;
+  $('credit').textContent = show.credit || '';
+  $('credit').hidden = !show.credit;
   $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
   if (!singers.length) {
     if (show.wings || show.auditions) $('count').textContent = 'They are still rehearsing. Come back in the morning.';

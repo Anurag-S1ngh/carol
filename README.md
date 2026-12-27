@@ -41,9 +41,11 @@ More in [docs/waiting-list.md](docs/waiting-list.md).
 
 [bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. They are tested against a pretend `fly`, not a real Sprite yet.
 
-## How speech becomes singing
+## How the choir sings
 
-Carol speaks each line, then the WORLD vocoder splits it into pitch, tone and breath. Code finds the syllables, places each on a note of the carol and stretches the vowels. A small band made in code plays underneath. Four recordings play as separate tracks, so one voice can leave while the rest carry on.
+**The public choir** is sung ahead of time by [CHiAKi](https://chiaki.ch/en/character/chiaki), a free singing voice, in four disguises. `bin/sing_cast` writes the score and makes the clips in `cast/songs`. Those who waited longest are played back slightly out of tune, but still on the beat. Vocal: CHiAKi (DiffSinger).
+
+**Your private choir** sings new lines every night, so for now it bends speech instead. Carol speaks each line, then the WORLD vocoder splits it into pitch, tone and breath. Code finds the syllables, places each on a note of the carol and stretches the vowels. A small band made in code plays underneath. Four recordings play as separate tracks, so one voice can leave while the rest carry on.
 
 ## Things I only learned by building it
 

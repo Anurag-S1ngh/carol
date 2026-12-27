@@ -43,9 +43,21 @@ The owner said the voices were still very bad and asked for better characters an
 
 The speech recogniser heard the group line correctly with four, three and two singers (it wrote "we're" for "we are" with four). Three of the four solos were fully right, and "I only asked" was heard as "I'll ask". This is one listen to one show. Nobody has judged whether it sounds good.
 
+### Third round, Dec 27
+
+The owner said it was still very bad. The cause was the method: speech stretched into notes sounds buzzy, whichever voice speaks. The owner listened to a test clip from CHiAKi, a free singing voice, and liked it. The invented cast now sings with it.
+
+- **One singer, four people.** All four are CHiAKi with its age and effort controls changed. They are not four different voices.
+- **Made ahead.** `bin/sing_cast` made 17 clips on an M1 laptop. Only finished singing is in the repo, never the voice itself.
+- **Out of tune by code.** Each clip is played back at a slightly wrong speed, set by the days waited, and still lands on the beat.
+- **The cast no longer ages**, so the clips keep matching the numbers on the page.
+- **Private choirs still use stretched speech.** CHiAKi has a Linux version. It has not been tried on a Sprite, and one line took from 14 seconds to 4 minutes on the laptop.
+
+In the finished show, with the music on, the speech recogniser got three of the four solos fully right. "Outside, and you still have my keys" was heard as "beside them, you still have my kiss". The four-part chorus was heard as "Answer, bus, answer, bus, we are still waiting for you". With two or three singers "answer us" was often heard as "dance to us", and sung alone "answer me" was mostly misheard. The owner has not yet judged this finished version.
+
 ## Page checks, Dec 27
 
-- Keyboard only, reduced motion, headless Chrome at 390 x 844 and 1280 x 720: door to silence, no page errors. Run again at 1280 x 720 after the redesign, with the same result.
+- Keyboard only, reduced motion, headless Chrome at 390 x 844 and 1280 x 720: door to silence, no page errors. Run again at 1280 x 720 after the redesign, with the same result, and again with the new singing clips.
 - A demo recording showed the caption scrolling out of view on laptops while people sang. Fixed. The caption is now in view during every solo at eight window sizes.
 - On very short windows (390 x 640 and a phone on its side, 844 x 390) the button bar covers part of a singer's card, so you must scroll to answer.
 
@@ -61,6 +73,6 @@ The speech recogniser heard the group line correctly with four, three and two si
 - The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
 - Singers with similar voices may cross over each other in the harmony.
-- "Answer us" is hard to make out with two or three singers. The caption is always shown.
+- "Answer us" and "answer me" are hard to make out with one, two or three singers. The caption is always shown.
 - Syllables are counted from English spelling and found by loudness. An unusual word can put a line slightly off its notes.
 - Captions show a whole line at a time, not word by word.

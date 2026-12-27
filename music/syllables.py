@@ -33,7 +33,7 @@ def swing(text, onsets, end):
     moved, n = list(onsets), 0
     for word in words(text):
         size = count_word(word)
-        if size == 2 and not re.match(r"(a(bout|gain|go|lone|way|round)|be|un|to|re(ply|ceive|member))", word.lower()):
+        if size == 2 and not re.match(r"(a(bout|gain|go|lone|way|round)|be|un|to|outside|re(ply|ceive|member))", word.lower()):
             after = moved[n + 2] if n + 2 < len(moved) else end
             moved[n + 1] += 0.35 * min(after - onsets[n + 1], onsets[n + 1] - onsets[n])
         n += size

@@ -1,3 +1,4 @@
+import datetime
 import json
 import pathlib
 import subprocess
@@ -6,8 +7,8 @@ import unittest
 
 import numpy as np
 
-from app import local, night, store, sweater, verses, waiting
-from music import melody
+from app import local, night, songs, stage, store, sweater, verses, waiting
+from music import bend, melody
 from tests.test_music import buzz
 from tests.test_waiting import world
 from tests.threads import ALL, ME, NOW, friend, msg
@@ -35,6 +36,50 @@ class Parts(unittest.TestCase):
             if len(still) > 1:
                 for part, seat in zip(melody.parts_for(len(still)), still):
                     self.assertIn(part, needed[seat])
+
+
+class Songs(unittest.TestCase):
+    def cast(self):
+        db = store.connect(":memory:")
+        lines = stage.seed(db, NOW)
+        later = NOW + datetime.timedelta(days=12)
+        stage.seed(db, later)
+        return [{"voice": night.VOICES[r["person_id"] % 8], "verse": lines[r["id"]],
+                 "days": waiting.days(r, later)} for r in waiting.open_rows(db)]
+
+    def test_the_invented_cast_never_ages(self):
+        self.assertEqual(sorted(s["days"] for s in self.cast()), [5, 23, 41, 118])
+
+    def test_songs_are_all_or_nothing(self):
+        cast = self.cast()
+        seated = night.ready_songs(cast)
+        self.assertEqual([songs.person(s["voice"]) for s in seated], songs.ORDER)
+        cast[0]["verse"] = "I never sang this line before in my life"
+        self.assertIsNone(night.ready_songs(cast))
+        cast[0]["voice"] = "aura-2-draco-en"
+        self.assertIsNone(night.ready_songs(cast))
+
+    def test_a_score_fills_the_same_beats_as_the_band(self):
+        for text in (melody.REFRAIN_ALL, melody.REFRAIN_ONE, "I only asked you for the wedding photos"):
+            for part in melody.PARTS:
+                bpm, notes = songs.score(text, part, 10, -50)
+                self.assertAlmostEqual(sum(n[2] for n in notes), 16 * 480, delta=8)
+                self.assertGreaterEqual(min(n[1] for n in notes if n[0]), songs.LOWEST)
+                self.assertGreater(min(n[2] for n in notes), 0)
+
+    def test_out_of_tune_but_on_the_beat(self):
+        """A note sung for the slow score comes back at the right pitch and the right moment."""
+        for cents in (-90, 0, 50):
+            speed = 2 ** (cents / 1200)
+            t = np.arange(int(6 * songs.RATE)) / songs.RATE
+            take = np.sin(2 * np.pi * 440 * t) * (t > 1 + 2 * speed)  # starts 2 s after the first beat
+            out = songs.finish(take, 1000, 4, cents)
+            self.assertEqual(len(out), 4 * bend.RATE)
+            began = np.flatnonzero(np.abs(out) > 0.02)[0] / bend.RATE
+            self.assertAlmostEqual(began, 2.2, delta=0.01)
+            ringing = out[int(2.4 * bend.RATE): int(3.4 * bend.RATE)]
+            hz = np.sum(np.diff(np.sign(ringing)) > 0)
+            self.assertAlmostEqual(1200 * np.log2(hz / 440), cents, delta=6)
 
 
 class Sweaters(unittest.TestCase):

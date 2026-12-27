@@ -24,6 +24,9 @@ def seed(db, now):
                            (n, n, f"t{n}", f"m{n}", since, person["quote"], person["topic"],
                             person["letters"], "invented for this stage"))
                 store.log(db, waiting.text_time(now), "confirmed", n)
+        for n, person in enumerate(json.loads(CAST.read_text()), 1):  # they never age: their songs are recorded
+            db.execute("update waiting set waiting_since = ? where id = ?",
+                       (waiting.text_time(now - datetime.timedelta(days=person["days"])), n))
     return {n: p["verse"] for n, p in enumerate(json.loads(CAST.read_text()), 1) if p["verse"]}
 
 

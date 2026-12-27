@@ -63,6 +63,7 @@ a.button { color: var(--coal); }
 @keyframes drop { 70% { transform: translate(16px, var(--drop, 130px)); } 82% { transform: translate(30px, calc(var(--drop, 130px) - 30px)); } 100% { transform: translate(48px, calc(var(--drop, 130px) + 3px)); opacity: 0; } }
 #doorstep { text-align: center; }
 #count { font-weight: 700; font-size: 20px; margin: 4px 0 10px; outline: none; }
+#credit { font-size: 13px; margin: 8px 0 0; }
 #footprints { display: none; position: absolute; left: 50%; top: 104%; width: 60px; height: 90px; }
 body[data-scene=silence] #footprints { display: block; z-index: 1; }
 body[data-scene=silence] #porch { gap: 84px; }

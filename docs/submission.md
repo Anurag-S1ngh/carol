@@ -16,6 +16,8 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 
 > Every voice in this choir is someone I haven't answered. The longer I leave them, the worse they sing, and a singer only goes home when my reply is really sent. It rehearses overnight on a Fly.io Sprite and has no way to send mail itself.
 
+> Singing: CHiAKi (DiffSinger), https://chiaki.ch/en/character/chiaki
+
 ## The post
 
 > Every voice in this choir is someone I haven't answered. 🎄

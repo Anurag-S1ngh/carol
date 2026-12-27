@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 
-from app import store, sweater, verses, waiting
+from app import songs, store, sweater, verses, waiting
 from music import band, bend, melody
 from music.pitch import cents_off
 
@@ -58,6 +58,21 @@ def save(audio, path):
                    input=np.asarray(audio, dtype="<f4").tobytes(), check=True, timeout=60)
 
 
+def ready_songs(singers):
+    """The cast in seat order, if every line they need was sung ahead of time. Else None.
+
+    All or nothing, so a real singing voice never stands next to a bent one.
+    """
+    seated = songs.in_seats(singers)
+    for seat, s in enumerate(seated or []):
+        cents = cents_off(s["days"], seat)
+        lines = [(s["verse"], "soprano"), (melody.REFRAIN_ONE, "soprano")]
+        lines += [(melody.REFRAIN_ALL, part) for part in parts_needed(seat, len(seated))]
+        if not all(songs.path(s["voice"], text, part, cents).exists() for text, part in lines):
+            return None
+    return seated
+
+
 def compose(singers, data, speak, run):
     """Sing everything. `singers` come longest waiting first."""
     audio, speech = data / "audio", data / "speech"
@@ -74,13 +89,17 @@ def compose(singers, data, speak, run):
         return np.load(file).astype(np.float64)
 
     with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
-        lines = [(text, s["voice"]) for s in singers
-                 for text in (s["verse"], melody.REFRAIN_ALL, melody.REFRAIN_ONE)]
-        voiced = list(pool.map(lambda line: bend.analyse(say(line)), lines))
-        for i, singer in enumerate(singers):
-            singer["lines"] = voiced[i * 3: i * 3 + 3]
-            singer["hz"] = bend.voice_hz(singer["lines"][0][0])
-        singers = sorted(singers, key=lambda s: -s["hz"])  # highest voice takes the top part
+        recorded = ready_songs(singers)
+        if recorded:
+            singers = recorded
+        else:
+            lines = [(text, s["voice"]) for s in singers
+                     for text in (s["verse"], melody.REFRAIN_ALL, melody.REFRAIN_ONE)]
+            voiced = list(pool.map(lambda line: bend.analyse(say(line)), lines))
+            for i, singer in enumerate(singers):
+                singer["lines"] = voiced[i * 3: i * 3 + 3]
+                singer["hz"] = bend.voice_hz(singer["lines"][0][0])
+            singers = sorted(singers, key=lambda s: -s["hz"])  # highest voice takes the top part
 
         jobs, shown = [], []
 
@@ -94,26 +113,32 @@ def compose(singers, data, speak, run):
                 return words * bend.LEVEL * 1.6 / bend.loudness(words)
             return {"caption": text, "audio": keep(name, make)}
 
-        def sung(line, notes, seconds, cents, text, backed=False):
+        def sung(s, n, text, part, seconds, cents, backed=False):
             def make():
-                voice = band.hall(bend.perform(line, notes, melody.REFRAIN_BEATS, seconds, cents, text))
+                if recorded:
+                    voice = songs.load(songs.path(s["voice"], text, part, cents))
+                    if backed:  # one clean voice, so the band and the echo step back
+                        return band.hall(voice, wet=0.1) + 0.6 * band.play(seconds)
+                else:
+                    notes = (in_reach(melody.PARTS[part], s["hz"]) if text == melody.REFRAIN_ALL
+                             else melody.fit_octave(melody.PARTS[part], s["hz"]))
+                    voice = bend.perform(s["lines"][n], notes, melody.REFRAIN_BEATS, seconds, cents, text)
+                voice = band.hall(voice)
                 return voice + band.play(seconds) if backed else voice
             return make
 
         for seat, s in enumerate(singers):
             cents = cents_off(s["days"], seat)
-            solo, together, alone = s["lines"]
-            tune = melody.fit_octave(melody.PARTS["soprano"], s["hz"])
             key = f"w{s['id']}"
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
                 "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
-                "solo": keep(f"{key}-solo", sung(solo, tune, SOLO, cents, s["verse"], True)),
-                "alone": keep(f"{key}-alone", sung(alone, tune, ALONE, cents, melody.REFRAIN_ONE)),
+                "solo": keep(f"{key}-solo", sung(s, 0, s["verse"], "soprano",
+                                              songs.SOLO if recorded else SOLO, cents, True)),
+                "alone": keep(f"{key}-alone", sung(s, 2, melody.REFRAIN_ONE, "soprano", ALONE, cents)),
                 "refrain_parts": {
                     part: keep(f"{key}-{part}", sung(
-                        together, in_reach(melody.PARTS[part], s["hz"]), REFRAIN, cents,
-                        melody.REFRAIN_ALL))
+                        s, 1, melody.REFRAIN_ALL, part, REFRAIN, cents))
                     for part in sorted(parts_needed(seat, len(singers)))},
                 "intro": spoken(f"{key}-intro", verses.introduce(s["name"], s["days"], cents)),
                 "farewell": spoken(f"{key}-farewell", verses.farewell(s["days"])),
@@ -123,7 +148,8 @@ def compose(singers, data, speak, run):
         list(pool.map(lambda job: save(job[1](), job[0]), jobs))
     return {"refrain": melody.REFRAIN_ALL, "refrain_alone": melody.REFRAIN_ONE,
             "parts": {n: melody.parts_for(n) for n in (2, 3, 4)},
-            "finale": finale, "band": music, "singers": shown}
+            "finale": finale, "band": music, "singers": shown,
+            "credit": songs.CREDIT if recorded else ""}
 
 
 def first_name(full):
