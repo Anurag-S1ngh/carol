@@ -47,12 +47,13 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 7. Leave both Sprites alone for one real night and save the log
 8. Ask a few people to listen. The sheet is in `docs/submission.md`
 9. Choose a licence, decide about the email address in the commits, and make the repo public
-10. Film, post, and submit by December 31. One entry per person
+10. Film, post on X, Bluesky, LinkedIn or Reddit with a short demo and tag @flydotio, then submit before midnight Pacific time on Friday, January 1. The live contest page was read on December 27. It allows more than one project
 
 ## Decisions for the owner
 
 - **Listen to the new sound** (pull requests 17 and 18) on speakers and on a phone. If the tuba or bells are too much, they come out in one line each
-- **The closing date.** This file says December 31. A copy of the contest page, read on December 27, says before midnight Pacific time on January 1. Check the live page
+- **More prizes.** Box, Pinecone and WorkOS each give one. Carol uses none of them. Ideas, none built, because their connectors could not be read from here: file each season recording in your own Box, or put a WorkOS sign-in in front of the private choir. Each would send private data somewhere new, so it is your call
+- **GSAP and Remotion** are free to use but not open source. That matters for the licence you choose
 - **Private choir's voice.** It still bends speech, which the owner called very bad on the public stage. CHiAKi has a Linux version that hasn't been tried on a Sprite, and one line took up to four minutes on a laptop
 - **The small "Carol" title on phones** is hard to read over the hall. The fix is in `web/style.css`, which is yours
 - **"Answer us" is hard to make out** with one to three singers. Try new words or a slower line, then ask listeners. A speech recogniser alone isn't enough
