@@ -6,9 +6,22 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# As Fly.io documents it: "create" with a name that exists changes that automation,
+# leaving out the zone keeps it, and a different zone is refused.
 FLY = """#!/bin/sh
 echo "$*" >> "$FLY_LOG"
 case "$*" in
+  *"automations list"*)
+    [ -n "$LIST_BROKEN" ] && exit 1
+    if [ -e "$AUTOMATION" ]; then
+      printf '{"sprite": "x", "automations": [{"name": "rehearsal", "when": {"timezone": "%s"}}]}' "$(cat "$AUTOMATION")"
+    else echo '{"sprite": "x", "automations": []}'; fi ;;
+  *"automations create"*)
+    zone=$(echo "$*" | sed -n 's/.*--timezone \\([^ ]*\\).*/\\1/p')
+    if [ -e "$AUTOMATION" ] && [ -n "$zone" ] && [ "$zone" != "$(cat "$AUTOMATION")" ]; then
+      echo "timezone cannot be changed" >&2; exit 1
+    fi
+    [ -n "$zone" ] && echo "$zone" > "$AUTOMATION" ;;
   *connectors*) [ "$MATCH" = broken ] && exit 1; echo "{\\"match\\": \\"$MATCH\\"}" ;;
   *mail_tools*) echo "$MAIL" ;;
 esac
@@ -28,7 +41,8 @@ class Deploy(unittest.TestCase):
         (base / "tools/fly").write_text(FLY)
         (base / "tools/fly").chmod(0o755)
         self.env = {**os.environ, "PATH": f"{base / 'tools'}:{os.environ['PATH']}",
-                    "FLY_LOG": str(self.log), "CAROL_TZ": "Asia/Kolkata"}
+                    "FLY_LOG": str(self.log), "CAROL_TZ": "Asia/Kolkata",
+                    "AUTOMATION": str(base / "automation")}
         for args in (["init", "-q"], ["add", "."],
                      ["-c", "user.name=t", "-c", "user.email=t@t.example", "commit", "-qm", "x"]):
             subprocess.run(["git", *args], cwd=self.repo, check=True)
@@ -46,6 +60,47 @@ class Deploy(unittest.TestCase):
         self.assertIn("--cron 30 4 * * * --timezone Asia/Kolkata", log)
         self.assertNotIn("public", log)
         self.assertNotIn("carol-home", log)
+
+    def test_a_second_deploy_changes_the_schedule_and_adds_none(self):
+        self.assertEqual(self.deploy("stage")[0], 0)
+        self.log.unlink()
+        code, log = self.deploy("stage")
+        self.assertEqual(code, 0)
+        self.assertEqual(log.count("automations create carol-stage rehearsal"), 1)
+        self.assertIn("--cron 30 4 * * *", log)
+        self.assertNotIn("delete", log)
+
+    def test_a_second_deploy_from_anywhere_keeps_the_zone(self):
+        self.assertEqual(self.deploy("stage")[0], 0)
+        self.log.unlink()
+        del self.env["CAROL_TZ"]
+        code, log = self.deploy("stage")
+        self.assertEqual(code, 0)
+        self.assertIn("--timezone Asia/Kolkata", log)
+
+    def test_a_new_zone_stops_before_anything_is_sent(self):
+        self.assertEqual(self.deploy("stage")[0], 0)
+        self.log.unlink()
+        self.env["CAROL_TZ"] = "Europe/Paris"
+        code, log = self.deploy("stage")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("push", log)
+        self.assertNotIn("automations delete", log)  # the owner's step: it also deletes the run history
+
+    def test_no_zone_at_all_stops_it(self):
+        self.env["CAROL_TZ"] = ""
+        (self.log.parent / "tools/readlink").write_text("#!/bin/sh\nexit 1\n")
+        (self.log.parent / "tools/readlink").chmod(0o755)
+        code, log = self.deploy("stage")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("push", log)
+
+    def test_no_answer_about_the_schedule_stops_it(self):
+        self.env["LIST_BROKEN"] = "1"
+        code, log = self.deploy("stage")
+        self.assertIn("automations list", log)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("push", log)
 
     def test_stage_never_goes_up_with_mail_or_without_a_clear_answer(self):
         for match in ("connected", "broken", ""):

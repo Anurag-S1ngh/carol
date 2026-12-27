@@ -6,10 +6,10 @@
 #   bin/deploy log stage|home      what the last scheduled run did
 #   bin/deploy refusal   save proof that the stage has no mail, in docs/stage-refusal.txt
 #   bin/deploy open      make the stage public. Asks first
-# CAROL_TZ sets the time zone for the 04:30 rehearsal.
+# CAROL_TZ sets the time zone for the 04:30 rehearsal. Later deploys keep the first one.
+# Safe to run again: Fly.io documents that a service or automation of the same name is changed, not added.
 set -eu
 cd "$(dirname "$0")/.."
-zone="${CAROL_TZ:-$(readlink /etc/localtime | sed 's|.*zoneinfo/||')}"
 run() { fly sprites exec -s "carol-$1" --no-stdin --timeout 15m -- sh -c "$2"; }
 mail_on() {
   fly sprites connectors find google_workspace -s "carol-$1" --json |
@@ -22,12 +22,25 @@ no_mail_on_stage() {
     *) echo "Mail connector on the stage is '$match'. Stopping."; exit 1 ;;
   esac
 }
+choose_zone() {  # Fly.io can't move an automation to another zone, so find out before sending anything
+  saved=$(fly sprites automations list "carol-$1" --json) || { echo "Couldn't read the schedule. Stopping."; exit 1; }
+  saved=$(echo "$saved" | python3 -c 'import json, sys
+print(*[a["when"].get("timezone") or "UTC" for a in json.load(sys.stdin)["automations"] if a["name"] == "rehearsal"])')
+  zone="${CAROL_TZ:-${saved:-$(readlink /etc/localtime | sed 's|.*zoneinfo/||')}}"
+  if [ -z "$zone" ]; then echo "Set CAROL_TZ, for example CAROL_TZ=Asia/Kolkata."; exit 1; fi
+  if [ "$zone" != "${saved:-$zone}" ]; then
+    echo "The rehearsal is set to $saved, not $zone. To move it, delete it and deploy again. That also deletes its run history:"
+    echo "  fly sprites automations delete carol-$1 rehearsal"
+    exit 1
+  fi
+}
 place() {
   case "${1:-}" in stage|home) ;; *) echo "Say stage or home."; exit 2 ;; esac
 }
 deploy() {
   mode=$1
   if [ -n "$(git status --porcelain)" ]; then echo "Commit first. Only committed code is sent."; exit 1; fi
+  choose_zone "$mode"
   bundle=$(mktemp -d)
   git archive -o "$bundle/carol.tar" HEAD
   fly sprites file push -s "carol-$mode" "$bundle/carol.tar" /home/sprite/carol.tar
@@ -76,5 +89,5 @@ except Exception as error:
     [ "$answer" = open ] || { echo "Left private."; exit 1; }
     fly sprites config update carol-stage --url-auth public
     fly sprites url carol-stage ;;
-  *) sed -n '2,9p' "$0"; exit 2 ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
 esac
