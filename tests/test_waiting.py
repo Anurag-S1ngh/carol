@@ -121,6 +121,22 @@ class Leaving(unittest.TestCase):
         self.reply()
         self.assertEqual(self.status(), "answered")
 
+    def test_a_copy_is_not_an_answer(self):
+        for thread in ("t0", "new"):  # in their own thread, then in another
+            self.reply(to=friend("other"), thread=thread, cc=[friend("meera")])
+            self.assertEqual(self.status(), "singing", thread)
+        self.reply()
+        self.assertEqual(self.status(), "answered")
+
+    def test_a_copy_does_not_restart_the_wait(self):
+        first, again = (msg(friend("meera"), days, "Could you send the photos?") for days in (20, 6))
+        copy = msg(ME, 10, "fyi", [friend("other")], cc=[friend("meera")])
+        for case in ({"messages": [first, copy, again]}, {"messages": [first, again], "elsewhere": [copy]}):
+            gmail, ask, _ = world([{**case, "answers": [says("Could you send the photos?")] * 2}])
+            db = store.connect(":memory:")
+            waiting.find(db, gmail, ask, NOW)
+            self.assertEqual(waiting.days(rows(db)["t0"], NOW), 20)
+
     def test_new_thread_to_same_address_leaves(self):
         self.reply(thread="new")
         self.assertEqual(self.status(), "answered")

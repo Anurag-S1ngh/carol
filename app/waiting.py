@@ -61,6 +61,11 @@ def recipients(message):
             message.get("toRecipients", []) + message.get("ccRecipients", [])]
 
 
+def answers(message, address):
+    """You sent it, and to them. A copy (Cc) is not an answer: the owner's own choice."""
+    return is_mine(message) and address in [a.strip().lower() for a in message.get("toRecipients", [])]
+
+
 def is_mine(message):
     """Gmail sets SENT itself. A sender's name or address can be forged."""
     labels = message.get("labelIds", [])
@@ -115,7 +120,7 @@ def replies_to(gmail, address, after):
     day = (after - datetime.timedelta(days=1)).strftime("%Y/%m/%d")
     return [when(m) for t in search(gmail, f"in:sent to:{address} after:{day}")
             for m in messages_in(gmail, t["id"], messageFormat="METADATA_ONLY")
-            if is_mine(m) and address in recipients(m) and when(m) > after]
+            if answers(m, address) and when(m) > after]
 
 
 def wrote_before(gmail, address, moment):
@@ -152,7 +157,7 @@ def candidate(db, gmail, me, names, thread_id, now):
         return None
 
     theirs = [m for m in messages if sender(m) == address and not is_mine(m)]
-    answered = [when(m) for m in messages if is_mine(m) and address in recipients(m)]
+    answered = [when(m) for m in messages if answers(m, address)]
     answered += [when({"date": r["closed_at"]}) for r in history if r["status"] == "elsewhere"]
     if answered:
         theirs = [m for m in theirs if when(m) > max(answered)]
@@ -343,7 +348,7 @@ def check(db, gmail, row, now):
         thread = messages_in(gmail, row["thread_id"], messageFormat="METADATA_ONLY")
     except RuntimeError:  # deleted, perhaps. If Gmail is down, the search below says so
         thread = []
-    replies = [when(m) for m in thread if is_mine(m) and row["email"] in recipients(m) and when(m) > since]
+    replies = [when(m) for m in thread if answers(m, row["email"]) and when(m) > since]
     replies = replies or replies_to(gmail, row["email"], since)
     if not replies:
         return False

@@ -7,7 +7,7 @@ Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate
 
 ## Choices the plan left open
 
-- A reply counts only if it was also **addressed to the person waiting**. A forward to someone else can sit in the same thread. This is stricter than file 04.
+- A reply counts only if it was also **addressed to the person waiting**, in To. A copy (Cc) doesn't count. The owner chose this on December 27. A forward to someone else can sit in the same thread. This is stricter than file 04.
 - "From you" means Gmail's `SENT` label. A sender's address can be forged.
 - If the model says "no" to either question, that beats "unsure", and the person is left out.
 - One singer per person, for the thread they have waited on longest.
