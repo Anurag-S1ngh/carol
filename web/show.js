@@ -1,4 +1,5 @@
 import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, drawLetter, drawSinger} from './draw.js';
+import {paintHall, paintNight} from './scenery.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -61,6 +62,17 @@ function setScene(scene) {
   $('porch').hidden = scene === 'show';
   $('show').hidden = scene !== 'show';
   $('doorway').classList.remove('open');
+  paint();
+}
+
+let painted = '';
+function paint() {  // only when something has moved
+  const scene = document.body.dataset.scene, canvas = $('scenery'), floor = parseFloat(document.body.style.getPropertyValue('--floor'));
+  const at = $('doorway').getBoundingClientRect(), door = {x: at.x, y: at.y + scrollY, w: at.width, h: at.height};
+  const key = [scene, canvas.clientWidth, canvas.clientHeight, ...(scene === 'show' ? [floor] : Object.values(door))].map(v => +v ? Math.round(v) : v).join();
+  if (key === painted || (scene === 'show' ? !floor : !door.w)) return;
+  painted = key;
+  if (scene === 'show') paintHall(canvas, floor); else paintNight(canvas, door, scene === 'silence');
 }
 
 // How they sound, in words. Code picked the number from how long they have waited
@@ -69,6 +81,7 @@ const tuning = cents => !cents ? 'in tune' : `${{25: 'a bit ', 50: '', 90: 'very
 function layFloor() {  // the floorboards start just above their boots
   const first = document.querySelector('.singer > svg');
   if (first) document.body.style.setProperty('--floor', `${$('choir').getBoundingClientRect().top + scrollY + first.clientHeight * .9}px`);
+  paint();
 }
 
 function drawChoir() {
@@ -394,6 +407,9 @@ async function start() {
 }
 
 addEventListener('resize', layFloor);
+const settled = new ResizeObserver(paint);  // the house has to stand where the door is
+[$('scenery'), $('doorstep'), $('doorway'), $('tagline'), $('invented')].forEach(part => settled.observe(part));
+document.fonts.ready.then(paint);
 $('bell').addEventListener('click', openDoor);
 $('doorway').addEventListener('click', () => $('bell').hidden || $('bell').click());  // people click the door too
 $('again').addEventListener('click', () => location.reload());

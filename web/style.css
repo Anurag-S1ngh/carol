@@ -2,41 +2,46 @@
 :root {
   --cranberry: #B3122B; --pine: #0F5132; --marzipan: #FFF1CF;
   --mustard: #E9A820; --bubblegum: #FF5FA2; --coal: #1B1410;
+  --gilt: #b98a2f; --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
 }
 * { box-sizing: border-box; }
 ::selection { background: var(--bubblegum); color: var(--coal); }
 #tagline, #caption, #count, #invented, blockquote { text-wrap: balance; }
 [hidden] { display: none !important; }
-html { scroll-padding: 200px 0 110px; }
+html { scroll-padding: 200px 0 110px; overflow-x: hidden; }
 body {
-  margin: 0; min-height: 100vh; color: var(--coal); overflow-x: hidden;
-  position: relative; background: var(--cranberry) url(knit.svg); font: 17px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
+  margin: 0; min-height: 100vh; color: var(--coal); overflow-x: clip;
+  position: relative; background: #0a1533; font: 17px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
   padding: 44px 12px 96px;
 }
+#scenery { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+body[data-scene=show] #scenery { animation: lights-up 1.1s; }
+@keyframes lights-up { from { opacity: 0; } }
 main { max-width: 1060px; margin: 0 auto; position: relative; z-index: 2; }  /* above the snow */
 .panel, dialog {
-  background: var(--marzipan); color: var(--coal); border-radius: 14px; padding: 10px 16px;
-  border: 4px dashed var(--bubblegum); box-shadow: 0 0 0 5px var(--pine), 0 8px 0 5px #0006;
+  background: linear-gradient(#fffaf0, #fbe9c6); color: var(--coal); border-radius: 14px; padding: 12px 20px;
+  border: 1.5px solid var(--gilt); box-shadow: inset 0 0 0 4px #fffaf0, inset 0 0 0 5px #b98a2f80, 0 2px 4px #0006, 0 16px 36px #0008;
 }
-#invented { position: relative; z-index: 4; width: fit-content; margin: 0 auto 14px; text-align: center; font-weight: 600; padding: 4px 16px; background: #0b2c1b; color: var(--marzipan); border: 2px solid var(--coal); border-radius: 99px; box-shadow: none; }
+#invented { position: relative; z-index: 4; width: fit-content; margin: 0 auto 14px; text-align: center; font-weight: 600; padding: 4px 16px; background: #071a12d9; color: var(--marzipan); border: 1px solid var(--gilt); border-radius: 99px; box-shadow: none; }
 
 header { text-align: center; }
 h1 {
-  font: 400 clamp(62px, 15vw, 132px)/.95 Chango, "Arial Black", sans-serif; margin: 0; color: var(--mustard);
-  -webkit-text-stroke: 3px var(--coal); paint-order: stroke fill; transform: rotate(-3deg);
-  text-shadow: 0 5px 0 var(--bubblegum), 0 10px 0 var(--pine), 0 15px 0 var(--coal);
+  font: 400 clamp(62px, 15vw, 132px)/.95 Chango, "Arial Black", sans-serif; margin: 0; padding: .06em .05em .1em; color: transparent;
+  background: linear-gradient(172deg, #fff6cf 14%, #f5c64f 34%, #b97a12 52%, #ffe9a3 58%, #e2a52a 74%, #8a5206 92%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 1px 0 #fff3c4) drop-shadow(0 3px 0 #6d3f05) drop-shadow(0 4px 0 #3c2003) drop-shadow(0 14px 18px #000b); transform: rotate(-2deg);  /* gilded */
 }
-#tagline { display: inline-block; margin: 26px 8px 18px; font-weight: 700; transform: rotate(1deg); }
-body[data-scene=show] h1 { font-size: 46px; text-shadow: 0 3px 0 var(--bubblegum), 0 6px 0 var(--pine); }
+@media (forced-colors: active) { h1 { color: CanvasText; } }
+#tagline { display: inline-block; margin: 14px 8px 18px; font: 700 19px/1.35 var(--serif); }
+body[data-scene=show] h1 { font-size: 46px; }
 body[data-scene=show] #tagline { display: none; }
 
 button, .button {
   font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; min-height: 44px; padding: 9px 16px; cursor: pointer;
-  color: var(--coal); background: var(--mustard); border: 3px solid var(--coal); border-radius: 12px;
-  box-shadow: 0 4px 0 var(--coal); display: inline-block; text-decoration: none;
+  color: var(--coal); background: linear-gradient(#ffe7a0, #eeb337 48%, #dc981b 52%, #f0bd4c); border: 1.5px solid #6d4309; border-radius: 12px;
+  box-shadow: inset 0 1px 0 #fff9, 0 3px 0 #6d4309, 0 8px 14px #0005; display: inline-block; text-decoration: none;
 }
 @media (hover: hover) {
-  :is(button, .button):enabled:hover, a.button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--coal); filter: brightness(1.07); }
+  :is(button, .button):enabled:hover, a.button:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff9, 0 5px 0 #6d4309, 0 14px 20px #0006; filter: brightness(1.06); }
   .singer:not(.leaving):hover .panel { transform: rotate(-1.2deg); }
   /* The door opens a crack when you reach for the bell */
   :is(body:has(#bell:enabled:hover), body:has(#bell:enabled):has(#doorway:hover)) #doorway:not(.open) #door { transform: rotateY(-13deg); transition-duration: .5s; }
@@ -44,11 +49,11 @@ button, .button {
 }
 button, .singer .panel { transition: transform .12s, box-shadow .12s; transform-origin: 50% 0; }
 nav button[aria-pressed=true] { background: var(--bubblegum); color: var(--coal); text-decoration: line-through 2px; }
-button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--coal); }
+button:active { transform: translateY(3px); box-shadow: inset 0 2px 4px #0005, 0 1px 0 #6d4309; }
 button[aria-pressed=true] { background: var(--coal); color: var(--marzipan); }
-button:disabled { background: #d9ccaa; color: #4b4033; cursor: default; box-shadow: none; }
+button:disabled { border-color: #8d7f63; background: #d9ccaa; color: #4b4033; cursor: default; box-shadow: none; }
 button.plain { background: #fff; }
-.big { font-size: 20px; background: var(--bubblegum); padding: 13px 24px; }
+.big { font-size: 20px; background: linear-gradient(#ffb3d3, #ff6cab 48%, #f04d93 52%, #ff7db5); border-color: #7a1546; padding: 13px 24px; }
 :focus-visible { outline: 4px solid var(--coal); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 a { color: #7a0a1c; font-weight: 700; }
 a.button { color: var(--coal); }
@@ -58,8 +63,8 @@ a.button { color: var(--coal); }
 #porch { display: grid; justify-items: center; gap: 16px; }
 #doorway {
   --w: min(270px, 70vw, 24vh); width: var(--w); aspect-ratio: 27 / 38; position: relative; perspective: calc(var(--w) * 5);
-  background: linear-gradient(#4a2510, #4a2510) padding-box, repeating-linear-gradient(135deg, #fffaf0 0 9px, #d5152f 9px 18px) border-box;  /* candy cane */
-  border: 12px solid transparent; border-bottom-width: 5px; border-radius: 26px 26px 0 0; box-shadow: 0 0 0 3px var(--coal), 0 0 60px #ffc84a80;
+  background: linear-gradient(#2a1208, #2a1208) padding-box, linear-gradient(100deg, #7b5a2c, #fff3cf 12%, #d9b26a 30%, #fff6dc 52%, #c39545 78%, #6d4b1d) border-box;  /* gilded moulding */
+  border: 12px solid transparent; border-bottom-width: 5px; border-radius: 26px 26px 0 0; box-shadow: 0 0 0 1.5px #3b230c, 0 12px 30px #000a;
 }
 #inside { position: absolute; inset: 0; border-radius: 12px 12px 0 0; overflow: hidden; }
 #inside svg { width: 100%; height: 100%; display: block; }
@@ -69,10 +74,10 @@ a.button { color: var(--coal); }
   --thick: calc(var(--w) * .1);
   position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: left; transition: transform 1.3s cubic-bezier(.45, .05, .25, 1);
 }
-#door div { position: absolute; top: 0; bottom: 0; border: 3px solid var(--coal); }
+#door div { position: absolute; top: 0; bottom: 0; border: 1.5px solid #0a1a11; }
 #door svg { width: 100%; height: 100%; display: block; }
 #door .front { left: 0; right: 0; background: url(knit-door.svg); border-radius: 12px 12px 0 0; }
-#door .front::after { content: ""; position: absolute; inset: 0; border-radius: 9px 9px 0 0; background: linear-gradient(100deg, #ffffff1f, transparent 35%, #0000 60%, #00000059); box-shadow: inset 3px 3px 0 #ffffff30, inset -4px -4px 0 #00000059, inset 0 14px 14px -8px #000a; transition: background-color 1.3s; }
+#door .front::after { content: ""; position: absolute; inset: 0; border-radius: 9px 9px 0 0; background: radial-gradient(ellipse at 28% 24%, #ffe2a033, #0000 55%), linear-gradient(100deg, #ffffff14, transparent 35%, #0000 60%, #00000073); box-shadow: inset 3px 3px 0 #ffffff30, inset -4px -4px 0 #00000059, inset 0 14px 14px -8px #000a; transition: background-color 1.3s; }
 #door .edge { left: 100%; width: var(--thick); transform-origin: left; transform: rotateY(90deg); background: linear-gradient(90deg, #7d4a22, #c98a4b 30%, #e0a562); }
 .open #door { transform: rotateY(-68deg); z-index: 1; }
 .open #door .front::after { background-color: #0000004d; }  /* it turns away from the light */
@@ -83,7 +88,7 @@ a.button { color: var(--coal); }
 .open #bauble { animation: drop 1s cubic-bezier(.5, 0, .9, .6) forwards; z-index: 2; }
 @keyframes drop { 70% { transform: translate(16px, var(--drop, 130px)); } 82% { transform: translate(30px, calc(var(--drop, 130px) - 30px)); } 100% { transform: translate(48px, calc(var(--drop, 130px) + 3px)); opacity: 0; } }
 #doorstep { text-align: center; }
-#count { font-weight: 700; font-size: 20px; margin: 4px 0 10px; outline: none; }
+#count { font: 700 22px/1.3 var(--serif); margin: 4px 0 10px; outline: none; }
 #credit { font-size: 13px; margin: 8px 0 0; }
 #footprints { display: none; position: absolute; left: 50%; top: 104%; width: 60px; height: 90px; }
 body[data-scene=silence] #sent { grid-column: 1 / -1; }
@@ -93,7 +98,6 @@ body[data-scene=silence] #tagline { display: none; }
 body[data-scene=silence] h1 { font-size: 64px; margin-bottom: 26px; }
 body[data-scene=silence] #doorway { --w: min(270px, 70vw, 24vh); }
 body[data-scene=silence] #porch #doorstep { margin-top: 0; }
-body[data-scene=silence] { background-color: #16233f; background-blend-mode: luminosity; }
 body[data-scene=silence] #lights { display: none; }
 
 /* The choir */
@@ -101,47 +105,34 @@ body[data-scene=silence] #lights { display: none; }
 #aunt { flex: 0 0 clamp(104px, 18vw, 158px); }
 .lips { transform-box: fill-box; transform-origin: center; } #aunt.speaking .lips { animation: sing .19s infinite alternate; }
 #aunt.speaking svg { animation: wobble .5s infinite alternate; }
-#words { flex: 1; min-height: 98px; position: relative; border: 3px solid var(--coal); border-radius: 20px; box-shadow: 0 5px 0 #0007; background: #fffaf0; }
-#words.aunt-says::before { content: ""; position: absolute; left: -17px; bottom: 22px; border: 9px solid transparent; border-right-color: var(--coal); border-left: 0; border-right-width: 15px; }
+#words { flex: 1; min-height: 98px; position: relative; border-radius: 20px; }
+#words.aunt-says::before { content: ""; position: absolute; left: -17px; bottom: 22px; border: 9px solid transparent; border-right-color: var(--gilt); border-left: 0; border-right-width: 15px; }
 #words.aunt-says::after { content: ""; position: absolute; left: -11px; bottom: 25px; border: 6px solid transparent; border-right-color: #fffaf0; border-left: 0; border-right-width: 11px; }
-#who { margin: 0; font-weight: 700; font-size: 15px; }
+#who { margin: 0; font-weight: 700; font-size: 15px; color: #7a0a1c; }
 .word { color: #75614f; border-radius: 6px; padding: 0 3px; margin: 0 -3px; transition: background .12s, color .12s; } .word.sung { color: var(--coal); } .word.now { background: #ffc2dc; }
-#caption { margin: 2px 0 0; font-size: clamp(19px, 3.4vw, 26px); font-weight: 700; line-height: 1.25; }
-/* The hall behind the door. --floor is set by show.js */
-body[data-scene=show] { background: #6e3910; }
-body[data-scene=show]::before { content: ""; position: absolute; inset: 0; background:
-  linear-gradient(#3a1a06, #3a1a06) 0 var(--floor, 60vh) / 100% 5px no-repeat,
-  linear-gradient(#e9a8204d, #e9a82000) 0 calc(var(--floor, 60vh) - 86px) / 100% 5px no-repeat,
-  repeating-linear-gradient(90deg, #0000 0 62px, #3a1a0699 62px 65px, #ffcf7a26 65px 67px) 0 calc(var(--floor, 60vh) - 84px) / 100% 84px no-repeat,
-  linear-gradient(#8f4a17, #6f3610) 0 calc(var(--floor, 60vh) - 86px) / 100% 86px no-repeat,
-  radial-gradient(ellipse 46vw 75% at 50% 58%, #ffeaa6, #ffd36a00) 0 0 / 100% var(--floor, 60vh) no-repeat,
-  repeating-linear-gradient(90deg, #b3122b38 0 12px, #0000 12px 26px, #b3122b1f 26px 30px, #0000 30px 52px) 0 0 / 100% var(--floor, 60vh) no-repeat,
-  linear-gradient(#a8590f, #dc9330) 0 0 / 100% var(--floor, 60vh) no-repeat,
-  radial-gradient(ellipse 60vw 260px at 50% var(--floor, 60vh), #ffc85a73, #0000) no-repeat,
-  repeating-linear-gradient(#0000 0 34px, #3a1a0699 34px 37px),
-  linear-gradient(#a55f22, #8a4a17); }
+#caption { margin: 2px 0 0; font: 700 clamp(19px, 3.4vw, 27px)/1.25 var(--serif); }
+/* The hall itself is painted by scenery.js. --floor is set by show.js */
+body[data-scene=show] { background: #2a0a10; }
 body[data-scene=show] #snow { display: none; }  /* you are indoors */
-#show::before, #show::after { content: ""; position: fixed; top: 0; bottom: 0; width: max(0px, calc(50vw - 560px)); z-index: -1;  /* curtains, when there is room */
-  background: repeating-linear-gradient(90deg, #0008 0, #0000 16px, #ffffff1a 26px, #0008 44px), url(knit.svg); border: solid var(--coal); border-width: 0 3px 0 0; box-shadow: 0 0 30px #000a; }
-#show::before { left: 0; } #show::after { right: 0; border-width: 0 0 0 3px; }
-
 #choir { --fig: clamp(240px, 46vh, 392px); list-style: none; display: flex; justify-content: center; align-items: flex-end; gap: 6px; padding: 0; margin: 18px 0 0; }
 .singer { flex: 1 1 0; max-width: 250px; text-align: center; transition: transform .5s, filter .5s; min-width: 0; position: relative; isolation: isolate; }
 .singer > svg { width: 100%; height: var(--fig); display: block; overflow: visible; }
-.singer::after { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--fig) - 20px); width: calc(var(--fig) * .5); height: 22px; transform: translateX(-50%); border-radius: 50%; background: #2a1002a6; }
-.singer::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: calc(100% - var(--fig) - 8px); width: calc(var(--fig) * .88); height: calc(var(--fig) + 60px); transform: translateX(-50%); opacity: 0; transition: opacity .4s; clip-path: polygon(36% 0, 64% 0, 99% 92%, 93% 95%, 80% 98%, 64% 99.6%, 50% 100%, 36% 99.6%, 20% 98%, 7% 95%, 1% 92%); background: linear-gradient(#fffbe000, #fffbe0b3 60%, #fffbe0e6); }
+.singer::after { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--fig) - 20px); width: calc(var(--fig) * .5); height: 22px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(#140502e6, #14050200 70%); }
+.singer::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: calc(100% - var(--fig) - 8px); width: calc(var(--fig) * 1.5); height: calc(var(--fig) + 60px); transform: translateX(-50%); opacity: 0; transition: opacity .4s;
+  background: radial-gradient(ellipse 28% 7% at 50% 92%, #fff3c8a6, #fff3c800), conic-gradient(from 155deg at 50% -8%, #fff3c800 0, #fff3c866 9deg, #fff3c885 25deg, #fff3c866 41deg, #fff3c800 50deg);
+  -webkit-mask: linear-gradient(#0000, #000 45%, #000 90%, #0000); mask: linear-gradient(#0000, #000 45%, #000 90%, #0000); }
 .singing::before { opacity: 1; }  /* the spotlight */
 .notes { display: none; position: absolute; left: 50%; top: calc(var(--fig) * .22); font-size: 30px; font-weight: 700; color: var(--bubblegum); -webkit-text-stroke: 4px var(--coal); paint-order: stroke fill; }
 .singing .notes, .together .notes { display: block; }
 .notes i { position: absolute; font-style: normal; opacity: 0; animation: float 2.1s infinite ease-out; }
 .notes i:nth-child(2) { color: var(--mustard); animation-delay: .7s; } .notes i:nth-child(3) { color: #7CE0FF; animation-delay: 1.4s; }
 @keyframes float { from { transform: translate(24px, 0) rotate(0); } 20% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; transform: translate(74px, -92px) rotate(var(--bend)); } }
-.singer .panel { position: relative; padding: 15px 6px 12px; margin-top: 4px; border: 3px solid var(--coal); box-shadow: 0 5px 0 #0006; }  /* a gift tag */
-.singer .panel::before { content: ""; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -5px; border-radius: 50%; background: #6e3910; border: 2px solid var(--coal); }
-.singer h2 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+.singer .panel { position: relative; padding: 15px 6px 12px; margin-top: 4px; }  /* a gift tag */
+.singer .panel::before { content: ""; position: absolute; left: 50%; top: 4px; width: 9px; height: 9px; margin-left: -5px; border-radius: 50%; background: #3a1208; border: 2px solid var(--gilt); }
+.singer h2 { font: 700 21px/1.3 var(--serif); margin: 0; overflow-wrap: anywhere; }
 .singer p { margin: 0 0 7px; }
 .singing { transform: translateY(14px) scale(1.09); z-index: 2; }
-.hushed > svg { filter: brightness(.66); }
+.hushed > svg { filter: brightness(.72); }
 .mouth { transform: scaleY(.25); transform-box: fill-box; transform-origin: center; }
 .singing .mouth, .together .mouth { animation: sing .34s infinite alternate; transform-box: fill-box; transform-origin: center; }
 .pupil { transform: translate(var(--gaze, 0px), var(--tilt, 0px)); transition: transform .35s; }
@@ -189,7 +180,7 @@ body[data-scene=silence] .lit { animation: none; opacity: 0; }  /* somebody has 
 #snow i { position: absolute; top: -40px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 45%, #dfe9f5); animation: fall linear infinite; }
 @keyframes fall { 25% { transform: translate(var(--sway), 30vh); } 50% { transform: translate(0, 58vh); } 75% { transform: translate(var(--sway), 86vh); } to { transform: translate(0, 115vh); } }
 
-nav.panel { padding: 8px 12px; background: #0b2c1b; border: 2px solid var(--coal); border-radius: 18px; box-shadow: 0 4px 0 #0007; }
+nav.panel { padding: 8px 12px; background: linear-gradient(#123a27f2, #071a12f2); border: 1px solid var(--gilt); border-radius: 18px; box-shadow: 0 10px 26px #0009; }
 nav a { color: var(--marzipan); }
 body:not([data-scene=show]) :is(#skip, #encore) { display: none; }
 nav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; z-index: 5; width: max-content; max-width: calc(100vw - 24px); }
@@ -198,16 +189,16 @@ nav button { padding: 7px 11px; font-size: 15px; } nav a { font-size: 15px; padd
 #reply-status:empty { margin: 0; }
 dialog { width: min(600px, calc(100vw - 32px)); max-height: 94vh; overflow: auto; padding: 18px 20px; }
 dialog#reply { background: linear-gradient(#fffaf0, #fffaf0) padding-box, repeating-linear-gradient(135deg, #d5152f 0 14px, #fffaf0 14px 28px, #0F5132 28px 42px, #fffaf0 42px 56px) border-box;  /* airmail */
-  border: 10px solid transparent; box-shadow: 0 0 0 3px var(--coal), 0 10px 0 3px #0008; }
+  border: 10px solid transparent; box-shadow: 0 0 0 1px #5a3605, 0 30px 80px #000c; }
 dialog#reply[open] { animation: arrive .35s cubic-bezier(.2, 1.3, .5, 1); }
 @keyframes arrive { from { transform: translateY(40px) rotate(-2deg); opacity: 0; } }
 #stamp { position: absolute; top: 14px; right: 16px; width: 84px; height: 84px; background: #ffd9e8; border: 5px dotted #fffaf0; outline: 2px solid #1b141066; transform: rotate(4deg); overflow: hidden; }
 #stamp svg { width: 100%; height: 100%; display: block; }
 #reply-title, #reply-when { padding-right: 100px; } #reply-when { margin: 0 0 14px; }
 dialog::backdrop { background: #1b1410c4; }
-dialog h2 { margin: 0 0 6px; font-size: 25px; }
-blockquote { margin: 0 0 18px; padding: 10px 16px; font-size: 19px; font-weight: 600; background: var(--marzipan); border: 2px solid var(--coal); border-radius: 4px 16px 16px; overflow-wrap: anywhere; }
-textarea { width: 100%; font: inherit; font-size: 17px; padding: 9px; border: 3px solid var(--coal); border-radius: 10px; color: var(--coal); margin: 4px 0 8px; line-height: 28px; background: repeating-linear-gradient(#fff 0 27px, #b9cfe6 27px 28px) 0 9px local, #fff; }
+dialog h2 { margin: 0 0 6px; font: 700 27px/1.25 var(--serif); }
+blockquote { margin: 0 0 18px; padding: 10px 16px; font: 600 20px/1.4 var(--serif); background: var(--marzipan); border: 1px solid var(--gilt); border-radius: 4px 16px 16px; overflow-wrap: anywhere; }
+textarea { width: 100%; font: inherit; font-size: 17px; padding: 9px; border: 1.5px solid #6d4309; border-radius: 10px; color: var(--coal); margin: 4px 0 8px; line-height: 28px; background: repeating-linear-gradient(#fff 0 27px, #b9cfe6 27px 28px) 0 9px local, #fff; }
 label { font-weight: 700; }
 #hold { width: 100%; min-height: 72px; touch-action: none; user-select: none; -webkit-user-select: none; }
 #hold.on { background: #c8102e; color: #fff; animation: listening 1.4s infinite; }
@@ -234,13 +225,13 @@ label { font-weight: 700; }
 }
 @media (max-height: 800px) and (min-width: 701px) {  /* short laptop windows */
   h1 { font-size: 72px; }
-  #invented { margin-bottom: 8px; } #tagline { margin: 20px 8px 10px; padding: 5px 14px; }
+  #invented { margin-bottom: 8px; } #tagline { margin: 12px 0 10px; padding: 8px 16px; font-size: 17px; }
   #porch { gap: 0; } #doorstep { margin-top: -30px; position: relative; z-index: 2; }
 }
 @media (min-width: 900px) and (min-height: 480px) {  /* the title on the left, a big front door on the right */
   body:not([data-scene=show]) main { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; column-gap: 40px; min-height: calc(100vh - 210px); }
   body:not([data-scene=show]) header { align-self: end; }
-  body:not([data-scene=show]) h1 { font-size: clamp(90px, 13vw, 170px); }
+  body:not([data-scene=show]) h1 { font-size: clamp(90px, 11.6vw, 152px); }
   #porch:not([hidden]) { display: contents; }
   body #porch #doorstep { align-self: start; justify-self: center; margin: 0; }
   body #porch #doorway { grid-column: 2; grid-row: 1 / 3; place-self: center; --w: min(30vw, 42vh); --drop: 33vh; margin-top: 3vh; }

@@ -57,8 +57,8 @@ function gradient(id, stops, attributes = {cx: '38%', cy: '30%', r: '78%'}, kind
 }
 
 const line = (d, stroke, width, more = {}) => el('path', {d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...more});
-const shape = (d, fill, width = 2.6, more = {}) => el('path', {d, fill, stroke: COAL, 'stroke-width': width, 'stroke-linejoin': 'round', ...more});
-const dot = (cx, cy, r, fill, width = 0) => el('circle', {cx, cy, r, fill, ...(width && {stroke: COAL, 'stroke-width': width})});
+const shape = (d, fill, width = 2.6, more = {}) => el('path', {d, fill, stroke: COAL, 'stroke-width': width * .5, 'stroke-linejoin': 'round', ...more});
+const dot = (cx, cy, r, fill, width = 0) => el('circle', {cx, cy, r, fill, ...(width && {stroke: COAL, 'stroke-width': width * .5})});
 
 // Eight felt puppets. The first four are the invented cast
 const LOOKS = [
@@ -77,7 +77,7 @@ function hairBehind(style, colour, wide) {
   if (style === 'bob') g.append(shape(`M${left} 46q-16 30-6 60 20 10 34-2h${wide * 2 - 56}q14 12 34 2 10-30-6-60z`, colour));
   if (style === 'curls') for (const [x, y, r] of [[left, 56, 15], [left - 5, 76, 15], [left + 2, 95, 13], [right, 56, 15], [right + 5, 76, 15], [right - 2, 95, 13]]) g.append(dot(x, y, r, colour, 2.6));
   if (style === 'plaits') for (const x of [left - 3, right + 3]) {
-    for (let y = 74; y < 142; y += 13) g.append(el('ellipse', {cx: x, cy: y, rx: 10, ry: 9, fill: colour, stroke: COAL, 'stroke-width': 2.4}));
+    for (let y = 74; y < 142; y += 13) g.append(el('ellipse', {cx: x, cy: y, rx: 10, ry: 9, fill: colour, stroke: COAL, 'stroke-width': 1.32}));
     g.append(shape(`M${x - 9} 146h18l3 16h-24z`, colour), line(`M${x - 8} 145h16`, '#FF5FA2', 6));
   }
   return g;
@@ -91,13 +91,13 @@ function hatFor(kind, [body, trim, picture], pattern, next) {
   }, COAL);
   const place = (node, x, y) => { node.setAttribute('transform', `translate(${x} ${y})`); return node; };
   const brim = () => {
-    const band = el('g', {}, el('rect', {x: 52, y: 35, width: 96, height: 17, rx: 8.5, fill: picture, stroke: COAL, 'stroke-width': 2.6}));
+    const band = el('g', {}, el('rect', {x: 52, y: 35, width: 96, height: 17, rx: 8.5, fill: picture, stroke: COAL, 'stroke-width': 1.43}));
     for (let x = 60; x < 144; x += 7) band.append(line(`M${x} 39v9`, COAL, 1.6, {opacity: .35}));
     return band;
   };
   if (kind === 'antlers') {
     for (const side of [-1, 1]) g.append(el('g', {transform: `translate(100 0) scale(${side} 1)`},
-      line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', COAL, 15), line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', '#B9793F', 10)));
+      line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', '#5c3517', 12), line('M24 38q10-14 8-34M31 22q16 0 20-13M32 12q-10-1-13-10', '#B9793F', 10)));
   }
   if (kind === 'flaps') for (const side of [-1, 1]) {
     const x = 100 + side * 47;
@@ -157,19 +157,23 @@ export function drawSinger(singer) {
   };
   const figure = el('g', {class: 'figure'}), felt = `felt-${singer.id}`, shade = `shade-${singer.id}`;
   const svg = el('svg', {viewBox: '0 -14 200 314', 'aria-hidden': 'true'},
-    el('defs', {}, ...halos(`halo-${singer.id}-`), gradient(felt, [['0', look.skin[0]], ['.62', look.skin[0]], ['1', look.skin[1]]]),
+    el('defs', {}, ...halos(`halo-${singer.id}-`), gradient(felt, [['0', '#fff3e4'], ['.2', look.skin[0]], ['.6', look.skin[0]], ['.9', look.skin[1]], ['1', '#3b1a10']], {cx: '40%', cy: '30%', r: '82%'}),
+      gradient(`eye-${singer.id}`, [['0', '#fff'], ['.6', '#f6f1ea'], ['1', '#a99c98']], {cx: '45%', cy: '40%', r: '62%'}), gradient(`iris-${singer.id}`, [['0', '#e2a45a'], ['.6', '#7a4519'], ['1', '#2b1407']], {cx: '50%', cy: '65%', r: '60%'}),
+      gradient(`boot-${singer.id}`, [['0', '#a9683f'], ['.45', '#5A2E1B'], ['1', '#1f0c05']]), gradient(`nose-${singer.id}`, [['0', '#ffd9cf'], ['.3', id % 2 ? '#E23B4E' : '#F07A3C'], ['1', id % 2 ? '#7a0f20' : '#8a3208']]),
+      gradient(`round-${singer.id}`, [['0', '#fff'], ['.35', '#fff'], ['.6', '#000'], ['1', '#000']], {cx: '38%', cy: '22%', r: '95%'}),
       gradient(shade, [['0', '#000', 0], ['.3', '#000'], ['.7', '#000'], ['1', '#000']], {x1: 0, x2: 1}, 'linearGradient')), figure);
-  svg.querySelectorAll(`#${shade} stop`).forEach((stop, i) => stop.setAttribute('stop-opacity', [.34, 0, 0, .34][i]));
+  svg.querySelectorAll(`#${shade} stop`).forEach((stop, i) => stop.setAttribute('stop-opacity', [.42, 0, 0, .5][i]));
+  svg.querySelectorAll(`#round-${singer.id} stop`).forEach((stop, i) => stop.setAttribute('stop-opacity', [.2, .05, 0, .36][i]));
   fadeOut(svg, `halo-${singer.id}-`);
   const put = (...nodes) => figure.append(...nodes);
 
   // Striped stockings and boots with fluffy tops
   for (const x of [79, 121]) {
     const out = x < 100 ? -1 : 1;
-    put(line(`M${x} 214v50`, COAL, 23), line(`M${x} 214v50`, trim, 18));
+    put(line(`M${x} 214v50`, COAL, 20), line(`M${x} 214v50`, trim, 18));
     for (let y = 224; y < 262; y += 11) put(line(`M${x - 7} ${y}h14`, picture, 5, {'stroke-linecap': 'butt'}));
-    put(shape(`M${x - 11} 262h22v14q${out > 0 ? 17 : 0} 1 ${out > 0 ? 17 : 0} 15H${x - 11 - (out < 0 ? 17 : 0)}q0-14 ${out < 0 ? 17 : 0}-15z`, '#5A2E1B'),
-      el('rect', {x: x - 14, y: 256, width: 28, height: 10, rx: 5, fill: '#FFF1CF', stroke: COAL, 'stroke-width': 2.4}));
+    put(shape(`M${x - 11} 262h22v14q${out > 0 ? 17 : 0} 1 ${out > 0 ? 17 : 0} 15H${x - 11 - (out < 0 ? 17 : 0)}q0-14 ${out < 0 ? 17 : 0}-15z`, `url(#boot-${singer.id})`), line(`M${x - 5} 268v10`, '#fff', 2, {opacity: .35}), el('rect', {x: x - 9, y: 214, width: 18, height: 46, fill: `url(#${shade})`}),
+      el('rect', {x: x - 14, y: 256, width: 28, height: 10, rx: 5, fill: '#FFF1CF', stroke: COAL, 'stroke-width': 1.32}));
   }
   put(hairBehind(look.hair, look.colour, wide));
 
@@ -178,12 +182,14 @@ export function drawSinger(singer) {
     const sleeve = knitted(6, long, (x, y) => Math.min(x, 5 - x) < 2 - y ? null : y >= long - 3 ? (x % 2 ? picture : trim) : PATTERNS[pattern](x, y) ? trim : body, COAL);
     const end = long * 5, mitten = el('g', {transform: `translate(18 ${end}) scale(${side * (big ? .72 : 1)} ${big ? .72 : 1})`},
       shape('M-11 -4h22v14q0 14-11 14t-11-14z', picture), shape('M-9 3q-12-3-12 6 1 7 12 5z', picture), line('M-5 6h10M-5 12h10', COAL, 1.5, {opacity: .35}));
-    const arm = el('g', {class: side > 0 ? 'arm-wave' : ''}, mitten, sleeve);
+    const arm = el('g', {class: side > 0 ? 'arm-wave' : ''}, mitten, sleeve, el('path', {d: `M12 0H24L36 10V${end}H0V10z`, fill: `url(#${shade})`}));
     const x = side < 0 ? left - 10 : left + columns * 6 - 26;
     put(el('g', {transform: `translate(${x} ${top + 13}) rotate(${side * -14} 18 0)`}, arm));
   }
   const sweater = el('g', {transform: `translate(${left} ${top})`}, knitted(columns, rows, colourAt, COAL),
-    el('path', {d: `M18 0H${columns * 6 - 18}L${columns * 6} 15V${rows * 5 - (fit === 'unravelling' ? 22 : 0)}H0V15z`, fill: `url(#${shade})`}));
+    el('path', {d: `M18 0H${columns * 6 - 18}L${columns * 6} 15V${rows * 5 - (fit === 'unravelling' ? 22 : 0)}H0V15z`, fill: `url(#${shade})`}),
+    el('path', {d: `M18 0H${columns * 6 - 18}L${columns * 6} 15V${rows * 5 - (fit === 'unravelling' ? 22 : 0)}H0V15z`, fill: `url(#round-${singer.id})`}),
+    el('ellipse', {cx: columns * 3, cy: 9, rx: 44, ry: 13, fill: '#000', opacity: .3}));
   put(sweater);
 
   // One bulb for each week waiting. Hung from the hem upwards
@@ -204,15 +210,15 @@ export function drawSinger(singer) {
   const loose = Math.min(threads + (fit === 'unravelling' ? 1 : 0), 6);
   for (let i = 0; i < loose; i++) {
     const x = 14 + (i * 31 + id * 11) % (columns * 6 - 24), d = `M${x} ${rows * 5 - 6}q-9 11 1 17t-3 19q-7 6 3 11`;
-    sweater.append(line(d, COAL, 5.4), line(d, i % 2 ? trim : body, 3.2));
+    sweater.append(line(d, COAL, 4.2), line(d, i % 2 ? trim : body, 3.2));
   }
-  put(el('rect', {x: 73, y: 102, width: 54, height: 17, rx: 8.5, fill: trim, stroke: COAL, 'stroke-width': 2.6}));  // a rolled collar
+  put(el('rect', {x: 73, y: 102, width: 54, height: 17, rx: 8.5, fill: trim, stroke: COAL, 'stroke-width': 1.43}));  // a rolled collar
   for (let x = 80; x < 124; x += 7) put(line(`M${x} 106v9`, COAL, 1.6, {opacity: .35}));
 
   // The face. Eyelids and eyebrows sink with the wait
   const worry = Math.min(9, singer.days / 13), lid = Math.min(-5, singer.days / 7 - 23);
-  for (const side of [-1, 1]) put(el('ellipse', {cx: 100 + side * (wide + 1), cy: 76, rx: 8, ry: 11, fill: look.skin[1], stroke: COAL, 'stroke-width': 2.6}));
-  put(el('ellipse', {cx: 100, cy: 72, rx: wide, ry: tall, fill: `url(#${felt})`, stroke: COAL, 'stroke-width': 3}));
+  for (const side of [-1, 1]) put(el('ellipse', {cx: 100 + side * (wide + 1), cy: 76, rx: 8, ry: 11, fill: look.skin[1], stroke: COAL, 'stroke-width': 1.43}));
+  put(el('ellipse', {cx: 100, cy: 72, rx: wide, ry: tall, fill: `url(#${felt})`, stroke: COAL, 'stroke-width': 1.3}));
   put(line(`M${100 - wide + 5} 72a${wide - 5} ${tall - 5} 0 0 0 ${2 * wide - 10} 0`, '#fff', 1.4, {opacity: .4, 'stroke-dasharray': '4 4'}));  // felt is stitched
   for (const side of [-1, 1]) put(el('ellipse', {cx: 100 + side * (wide - 12), cy: 91, rx: 8.5, ry: 6.5, fill: '#FF4F7B', opacity: .5}));
   if (look.extra === 'freckles') for (const [x, y] of [[-25, 86], [-20, 90], [-29, 91], [25, 86], [20, 90], [29, 91]]) put(dot(100 + x, y, 1.5, '#7b3f1f'));
@@ -229,10 +235,10 @@ export function drawSinger(singer) {
 
   for (const side of [-1, 1]) {
     const x = 100 + side * 15.5;
-    put(el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: '#fff', stroke: COAL, 'stroke-width': 2.6}),
-      el('g', {class: 'pupil'}, dot(x - side * 2.5, 72, 6.6, COAL), dot(x - side * 2.5 - 2, 69.5, 2.2, '#fff')));
+    put(el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: `url(#eye-${singer.id})`, stroke: COAL, 'stroke-width': 1.3}),
+      el('g', {class: 'pupil'}, dot(x - side * 2.5, 72, 8, `url(#iris-${singer.id})`, 1.4), dot(x - side * 2.5, 72, 4.4, '#0d0604'), dot(x - side * 2.5 - 2.6, 69, 2.5, '#fff'), dot(x - side * 2.5 + 3, 75, 1.1, '#fff')));
     put(shape(`M${x - 14} 70a14 15 0 0 1 28 0q-14 ${lid} -28 0z`, look.skin[1], 2.2));
-    const shut = el('g', {class: 'wink'}, el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: look.skin[0], stroke: COAL, 'stroke-width': 2.6}), line(`M${x - 11} 74q11 7 22 0`, COAL, 2.6));
+    const shut = el('g', {class: 'wink'}, el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: look.skin[0], stroke: COAL, 'stroke-width': 1.43}), line(`M${x - 11} 74q11 7 22 0`, COAL, 2.6));
     shut.style.animationDelay = `${-id * 1.7}s`;
     put(shut);
     if (look.hair === 'waves' || look.hair === 'plaits' || look.hair === 'bob') put(line(`M${x + side * 11} 62l${side * 6}-5M${x + side * 13} 67l${side * 7}-2`, COAL, 2.6));
@@ -240,8 +246,8 @@ export function drawSinger(singer) {
   }
   if (look.extra === 'glasses') put(...[-1, 1].map(side => el('circle', {cx: 100 + side * 17, cy: 71, r: 18, fill: '#9BE3FF', 'fill-opacity': .16, stroke: '#D81E5B', 'stroke-width': 4})),
     ...[-1, 1].map(side => line(`M${100 + side * 25} 58l${side * 4} 6`, '#fff', 2.4)));
-  const red = id % 2 ? '#E23B4E' : '#F07A3C';
-  if (look.nose === 'potato') put(el('ellipse', {cx: 100, cy: 85, rx: 12, ry: 9, fill: red, stroke: COAL, 'stroke-width': 2.4}));
+  const red = `url(#nose-${singer.id})`;
+  if (look.nose === 'potato') put(el('ellipse', {cx: 100, cy: 85, rx: 12, ry: 9, fill: red, stroke: COAL, 'stroke-width': 1.32}));
   else if (look.nose === 'long') put(shape('M95 74q-8 16-1 19 8 4 14-1 3-6-4-18z', red, 2.4));
   else put(dot(100, 84, 8, red, 2.4));
   put(dot(97, 81.5, 2.4, '#fff'));
@@ -259,8 +265,8 @@ export function drawAunt() {
   const svg = el('svg', {viewBox: '0 -8 200 200'}, el('defs', {}, gradient('cake', [['0', '#9A5528'], ['.6', '#7B3F1B'], ['1', '#4F2610']]),
     gradient('icing', [['0', '#fff'], ['.7', '#FFF1CF'], ['1', '#E8CFA0']]), gradient('cherry', [['0', '#FF6B76'], ['.4', '#C8102E'], ['1', '#7d0719']])));
   const put = (...nodes) => svg.append(...nodes);
-  put(line('M24 116Q0 126 10 148M176 108Q198 92 186 62', COAL, 13), line('M24 116Q0 126 10 148M176 108Q198 92 186 62', '#7B3F1B', 8),
-    line('M188 64L166 12', COAL, 8), line('M188 64L166 12', '#fff', 4.5), dot(165, 10, 6, '#E9A820', 2.4), dot(10, 150, 8, '#FFF1CF', 2.6), dot(187, 62, 8, '#FFF1CF', 2.6));
+  put(line('M24 116Q0 126 10 148M176 108Q198 92 186 62', COAL, 10), line('M24 116Q0 126 10 148M176 108Q198 92 186 62', '#7B3F1B', 8),
+    line('M188 64L166 12', COAL, 6), line('M188 64L166 12', '#fff', 4.5), dot(165, 10, 6, '#E9A820', 2.4), dot(10, 150, 8, '#FFF1CF', 2.6), dot(187, 62, 8, '#FFF1CF', 2.6));
   // A pleated paper case
   put(shape('M22 62h156l-7 82H29z', 'url(#cake)', 3));
   for (let i = 0; i < 22; i++) {  // fruit
@@ -317,7 +323,7 @@ function bow(x, y, size) {
   for (const side of [-1, 1]) g.append(el('g', {transform: `scale(${side} 1)`},
     shape('M2 4Q18 22 20 58L30 48 41 55Q36 20 8 0z', 'url(#satin)', 2.6), line('M10 12Q26 28 30 47', '#fff', 1.6, {opacity: .5}),
     shape('M0 0C14-26 48-32 54-14 59 4 40 22 0 5z', 'url(#satin)', 2.6), shape('M8 1C22-12 40-17 44-8 46 2 32 10 8 3z', '#8E1650', 1.8), line('M14-13Q30-25 44-20', '#fff', 2.6, {opacity: .75})));
-  g.append(el('rect', {x: -9, y: -9, width: 18, height: 20, rx: 6, fill: 'url(#satin)', stroke: COAL, 'stroke-width': 2.6}), line('M-3-5v11M3-5v11', '#8E1650', 1.6));
+  g.append(el('rect', {x: -9, y: -9, width: 18, height: 20, rx: 6, fill: 'url(#satin)', stroke: COAL, 'stroke-width': 1.43}), line('M-3-5v11M3-5v11', '#8E1650', 1.6));
   return g;
 }
 
@@ -329,7 +335,7 @@ export function drawDoor() {
   front.append(drawFront());
   edge.append(el('svg', {viewBox: '0 0 24 340', preserveAspectRatio: 'none'},
     line('M5 0V340M12 0V150M12 215V340M18 0V340', '#6b3f1f', 1.2, {opacity: .55}), line('M8 20q3 40 0 90M15 230q-3 40 0 90', '#6b3f1f', 1, {opacity: .5}),
-    el('rect', {x: 5, y: 168, width: 14, height: 60, rx: 2, fill: '#E9A820', stroke: COAL, 'stroke-width': 2}),
+    el('rect', {x: 5, y: 168, width: 14, height: 60, rx: 2, fill: '#E9A820', stroke: COAL, 'stroke-width': 1.1}),
     el('rect', {x: 8, y: 186, width: 8, height: 20, rx: 1, fill: '#FFF0B0', stroke: COAL, 'stroke-width': 1.6}), dot(12, 176, 2, COAL), dot(12, 220, 2, COAL)));
   return [front, edge];
 }
@@ -337,15 +343,16 @@ export function drawDoor() {
 // The hall behind the door, and who is waiting in it
 export function drawInside() {
   const svg = el('svg', {viewBox: '0 0 240 340', preserveAspectRatio: 'none'}, el('defs', {},
-    gradient('wall', [['0', '#FFF3B4'], ['.5', '#F6BE45'], ['1', '#B8690F']], {cx: '50%', cy: '35%', r: '75%'}),
+    gradient('wall', [['0', '#ffcf86'], ['.35', '#b5303c'], ['1', '#4a0a18']], {cx: '50%', cy: '35%', r: '75%'}),
     gradient('boards', [['0', '#B8691F'], ['1', '#6E3910']], {x1: 0, y1: 0, x2: 0, y2: 1}, 'linearGradient'),
     gradient('jamb', [['0', '#5d2f10'], ['1', '#b87a3d']], {x1: 0, y1: 0, x2: 1, y2: 0}, 'linearGradient')));
   const put = (...nodes) => svg.append(...nodes), thin = {opacity: .5};
   put(el('rect', {width: 240, height: 340, fill: '#8a4b12'}), el('rect', {x: 38, y: 30, width: 164, height: 212, fill: 'url(#wall)'}));
-  for (let x = 48; x < 200; x += 14) put(line(`M${x} 30V176`, '#C8102E', 3, {opacity: .16}));  // wallpaper
-  put(el('path', {d: 'M38 176h164v66H38z', fill: '#8f4a17'}), line('M38 176h164', '#5b2608', 4));
+  for (const x of [84, 156]) put(shape(`M${x - 20} 172V78a20 20 0 0 1 40 0V172z`, '#E9C46A', 1.6), el('path', {d: `M${x - 16} 170V78a16 16 0 0 1 32 0V170z`, fill: '#2b4687'}), el('path', {d: `M${x - 16} 170v-22q16-10 32 0v22z`, fill: '#dbe5fb'}), line(`M${x} 62V170M${x - 16} 96h32M${x - 16} 128h32`, '#FFF1CF', 2));
+  for (const x of [44, 120, 196]) put(el('rect', {x: x - 5, y: 30, width: 10, height: 146, fill: '#e8d3aa'}), el('rect', {x: x - 7, y: 30, width: 14, height: 9, fill: '#d9a336'}));
+  put(el('path', {d: 'M38 176h164v66H38z', fill: '#4f1f0d'}), line('M38 176h164', '#d9a336', 4));
   for (let x = 58; x < 200; x += 28) put(line(`M${x} 184v50`, '#5b2608', 2, thin));
-  put(el('path', {d: 'M0 0L38 30V242L0 340z', fill: '#a8641c'}), el('path', {d: 'M240 0L202 30V242L240 340z', fill: '#c98228'}), el('path', {d: 'M0 0H240L202 30H38z', fill: '#7a4212'}),
+  put(el('path', {d: 'M0 0L38 30V242L0 340z', fill: '#6a1021'}), el('path', {d: 'M240 0L202 30V242L240 340z', fill: '#8c1a2c'}), el('path', {d: 'M0 0H240L202 30H38z', fill: '#7a4212'}),
     el('path', {d: 'M0 340L38 242H202L240 340z', fill: 'url(#boards)'}));
   for (let i = 1; i < 8; i++) put(line(`M${38 + i * 20.5} 242L${i * 30} 340`, '#4a2208', 1.6, thin));
   put(el('path', {d: 'M62 340L84 262H156L178 340z', fill: '#B3122B', stroke: '#4a0710', 'stroke-width': 2}), line('M72 334L91 268H149L168 334', '#FFF1CF', 2.4, {'stroke-dasharray': '5 4'}));
@@ -401,12 +408,12 @@ function drawFront() {
   // Everything you haven't opened, jammed in the letterbox
   for (const [x, y, turn, colour] of [[78, 268, -17, '#FFF1CF'], [104, 262, 6, '#FFD9E8'], [128, 266, -5, '#fff'], [152, 269, 15, '#CFEFFF']]) letters.append(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`},
     shape('M-17 0h34v32h-34z', colour, 2), line('M-17 0L0 13 17 0', COAL, 1.7), dot(0, 13, 4.2, '#C8102E', 1.3)));
-  put(letters, el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 3}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
+  put(letters, el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 1.65}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
     line('M80 306h80', '#8B5905', 2.4), dot(64, 306, 2, COAL), dot(176, 306, 2, COAL));
   for (const [x, y, turn, colour] of [[92, 291, -9, '#FFF1CF'], [146, 291, 8, '#FFD9E8']]) put(el('g', {class: 'letters', transform: `translate(${x} ${y}) rotate(${turn})`}, shape('M-15-22h30v23h-30z', colour, 2), line('M-15-22L0-10 15-22', COAL, 1.7)));
   put(el('ellipse', {cx: 220, cy: 212, rx: 12, ry: 21, fill: '#000', opacity: .4}));
-  for (const y of [44, 170, 296]) put(el('rect', {x: -1, y: y - 15, width: 9, height: 30, rx: 2, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2}), line(`M0 ${y - 5}h7M0 ${y + 5}h7`, COAL, 1.4));
-  put(el('ellipse', {cx: 217, cy: 204, rx: 10, ry: 20, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2.6}), dot(217, 198, 9, 'url(#brass)', 2.6), dot(214, 195, 2.4, '#fff'), el('path', {d: 'M217 211l3 8h-6z', fill: COAL}));
+  for (const y of [44, 170, 296]) put(el('rect', {x: -1, y: y - 15, width: 9, height: 30, rx: 2, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 1.1}), line(`M0 ${y - 5}h7M0 ${y + 5}h7`, COAL, 1.4));
+  put(el('ellipse', {cx: 217, cy: 204, rx: 10, ry: 20, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 1.43}), dot(217, 198, 9, 'url(#brass)', 2.6), dot(214, 195, 2.4, '#fff'), el('path', {d: 'M217 211l3 8h-6z', fill: COAL}));
   return svg;
 }
 
@@ -415,7 +422,7 @@ export function drawFrame() {
   const next = shuffler(8);
   const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), ...halos('twig'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
   const put = (...nodes) => svg.append(...nodes);
-  put(shape('M22 432h316l14 30H8z', '#F7F3EA', 3), line('M30 438h300', '#fff', 5), shape('M84 436h192l12 19H72z', '#8A5636', 2.6), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
+  put(el('path', {d: 'M22 432h316l12 20H10z', fill: '#b9b2c0'}), el('path', {d: 'M10 452h340v10H10z', fill: '#7d778c'}), line('M22 433h60M280 433h56', '#eef3ff', 4), el('path', {d: 'M84 434h192l9 15H75z', fill: '#14402a', stroke: '#d9a336', 'stroke-width': 1.6}), line('M92 438h176M86 445h188', '#d9a336', .8, {opacity: .6, 'stroke-dasharray': '3 3'}), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
   const along = at => {  // up the left side, over the top, down the right
     const d = at * 1080;
     if (d < 370) return [34 + Math.sin(d / 28) * 4, 420 - d, -1.57];
@@ -474,6 +481,6 @@ export function drawLetter() {
 
 export function drawFootprints() {
   const svg = el('svg', {viewBox: '0 0 60 90'});
-  [[18, 14], [38, 32], [18, 52], [38, 72]].forEach(([cx, cy]) => svg.append(el('ellipse', {cx, cy, rx: 7, ry: 11, fill: '#fffaf0', stroke: '#7f8aa5', 'stroke-width': 2})));
+  [[18, 14], [38, 32], [18, 52], [38, 72]].forEach(([cx, cy]) => svg.append(el('ellipse', {cx, cy, rx: 6, ry: 10, fill: '#8296cb', opacity: .8, stroke: '#eef3ff', 'stroke-width': .8})));
   return svg;
 }
