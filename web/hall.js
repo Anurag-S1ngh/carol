@@ -106,6 +106,10 @@ export function start({scenery, gsap, gone}) {
   aunt.material.uniforms.uColor.value.setRGB(1, .55, .7);
   spill.geometry.translate(0, -.5, 0);
   let auntLevel = 0, doorLevel = 0;
+  // Conducting: the next few notes of the refrain hang in the air as lamps, each over the singer who has it. The next one is
+  // on them, and the rest wait up by the ceiling and come down as you play
+  const lamps = [0, 1, 2, 3, 4, 5].map(() => glowing(ROUND, 6)), notes = new Map();
+  let coming = [], comingFrom = 0, dusk = 1;
 
   // ---- Snow outside, dust inside: the same specks, moved by the shader
   const specks = small => {
@@ -250,6 +254,8 @@ export function start({scenery, gsap, gone}) {
       view.s = 1;
       gsap.fromTo(view, {light: .2}, {light: 1, duration: .7, ease: 'power1.out'});
       for (const id of spots.keys()) drop(id);
+      for (const [n, {lamp}] of notes) { lamp.visible = false; lamps.push(lamp); notes.delete(n); }
+      coming = [];
       doorLevel = auntLevel = 0;
     }
   }
@@ -275,7 +281,7 @@ export function start({scenery, gsap, gone}) {
     for (const item of document.querySelectorAll('.singer')) {
       const spot = spotFor(item.id), box = item.getBoundingClientRect(), tall = item.firstElementChild.clientHeight;
       const goal = item.matches('.leaving') ? 0 : item.matches('.singing, .bowing, .glad') ? 1 : item.matches('.together') ? .7
-        : item.matches('.hushed') ? 0 : item.matches(':hover, :focus-within') ? .42 : item.hasAttribute('data-easy') ? .26 : 0;
+        : item.matches('.hushed') ? 0 : item.id === coming[0] ? .9 : item.matches(':hover, :focus-within') ? .42 : item.hasAttribute('data-easy') ? .26 : 0;
       Object.assign(spot, {seen: true, goal, slow: item.matches('.leaving'), x: box.x + box.width / 2 + scrollX, top: box.y + scrollY, tall, feet: box.y + scrollY + tall * .97 * box.width / item.offsetWidth});
     }
     for (const [id, spot] of spots) {
@@ -303,8 +309,21 @@ export function start({scenery, gsap, gone}) {
       ripple.visible = ripple.age < 1;
       ripple.material.uniforms.uLevel.value = Math.max(0, 1 - ripple.age);
     }
+    for (const [n, note] of notes) {
+      const rank = n - comingFrom, spot = spots.get(coming[rank]), live = !!spot;
+      if (live) {
+        const goal = [spot.x + (rank && rank - 1) * 36, rank ? scrollY + 76 : spot.top + spot.tall * .16, -rank * dist * .1];  // waiting up by the ceiling, then down to the singer
+        note.at = note.at ? note.at.map((v, i) => towards(v, goal[i], 5, dt)) : [goal[0], goal[1] - 60, goal[2] - dist * .5];
+        note.wide = spot.tall;
+      }
+      note.level = towards(note.level, live ? [1.15, 1.25, 1.15, 1][rank] : 0, live ? 5 : 10, dt);
+      if (!live && (note.level < .01 || !note.at)) { note.lamp.visible = false; lamps.push(note.lamp); notes.delete(n); continue; }
+      const beat = rank ? .5 - rank * .08 : 1.3 + .1 * Math.sin(clock.value * 7);
+      place(note.lamp, note.at[0], note.at[1], note.wide * beat, note.wide * beat, note.level, note.at[2]);
+    }
     const house = 1 - .34 * Math.min(1, Math.max(0, (brightest - .5) * 2));  // the house lights go down for a solo
-    tint.value.setScalar(view.light * house);
+    dusk = towards(dusk, coming.length ? .62 : 1, 4, dt);  // and for conducting, so the lamps show
+    tint.value.setScalar(view.light * house * dusk);
   }
 
   function lightDoor(dt) {
@@ -387,6 +406,16 @@ export function start({scenery, gsap, gone}) {
     arrive() {
       Object.assign(view, {ox: W / 2, oy: floorY});
       gsap.fromTo(view, {s: 1.3, light: 0}, {s: 1, light: 1, duration: 1.4, ease: 'power2.out', overwrite: true});
+    },
+    cue(ids, from) {  // the singers who have the next notes, soonest first. `from` counts the notes, so each lamp keeps its own
+      coming = ids;
+      comingFrom = from;
+      ids.forEach((id, i) => {
+        if (notes.has(from + i) || !lamps.length) return;
+        const lamp = lamps.pop();
+        lamp.material.uniforms.uColor.value.setRGB(...TACKY[(from + i) % TACKY.length]);
+        notes.set(from + i, {lamp, level: 0, at: null, wide: 100});
+      });
     },
     poke(item) {
       const spot = spots.get(item.id);

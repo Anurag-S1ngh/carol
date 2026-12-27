@@ -97,3 +97,8 @@ async function load() {
 }
 $('rehearse').addEventListener('click', rehearse);
 load();
+
+// The page arrives with a little depth: each part tips up into place. Not for reduced motion, and not needed
+if (window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  window.gsap.from('main > *', {y: 44, rotationX: -16, opacity: 0, transformPerspective: 900, transformOrigin: '50% 0', duration: .6, stagger: .07, ease: 'power3.out', clearProps: 'transform,opacity'});
+}

@@ -58,11 +58,18 @@
       <div class="panel" id="words">
         <p id="who"></p>
         <p id="caption" aria-live="polite" aria-atomic="true"></p>
+        <div id="score" hidden>
+          <div><ol id="notes" aria-hidden="true"></ol><p id="tally"></p></div>
+          <p id="cue" aria-live="polite"></p>
+        </div>
       </div>
     </div>
     <ul id="choir"></ul>
     <p id="wings" class="panel" hidden></p>
-    <p id="play" class="panel">Tap a singer to make them sing a note.<span> Or press 1 to 4.</span></p>
+    <div id="play" class="panel">
+      <p>Tap a singer to make them sing a note.<span> Or press 1 to 4.</span></p>
+      <button id="conduct" class="plain" disabled>Conduct the refrain</button>
+    </div>
   </section>
 
   <section id="sent" class="panel" hidden aria-label="Pretend Sent folder">

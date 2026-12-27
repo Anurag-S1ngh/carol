@@ -17,6 +17,7 @@ import urllib.request
 import uvicorn
 
 from app import night, server, stage, store, waiting
+from music import melody
 from tests.test_night import voice
 from tests.test_waiting import world
 from tests.threads import ALL, ME, friend, msg
@@ -335,6 +336,20 @@ class Stage(Base):
             start = reply.read(300)
         self.assertIn(b"three.js", start)
         self.assertIn(b"MIT License", start)
+
+    def test_the_conducting_game_plays_the_real_refrain_and_decides_nothing(self):
+        page = urllib.request.urlopen(self.base + "/").read().decode()
+        self.assertRegex(page, r'<button id="conduct"[^>]*\bdisabled')  # it waits until the choir rests
+        self.assertRegex(page, r'<p id="cue"[^>]*aria-live="polite"')  # a screen reader hears which singer is next
+        game = urllib.request.urlopen(self.base + "/conduct.js").read().decode()
+        notes = json.loads(re.search(r"NOTES = (\[[\d, ]+\])", game).group(1))
+        self.assertEqual(notes, melody.PARTS["soprano"])  # the tune the choir sings, not one made up for the page
+        self.assertNotRegex(game, r"fetch|/api/|https?://|\bimport\b")  # it asks the server nothing and loads nothing
+        self.assertIn("conduct.js", urllib.request.urlopen(self.base + "/show.js").read().decode())
+
+    def test_the_stage_door_gets_its_animation_library_from_here(self):
+        page = urllib.request.urlopen(self.base + "/stage-door").read().decode()
+        self.assertEqual(re.findall(r"<script[^>]*\bsrc=\"([^\"]+)\"", page), ["vendor/gsap.min.js", "stage-door.js"])
 
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)

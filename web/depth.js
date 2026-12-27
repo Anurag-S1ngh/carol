@@ -90,3 +90,20 @@ export function poke(item, bend) {  // a jump, and a note that flies out at you
   gsap.fromTo(note, {z: 0, y: 0, x: 0, scale: .6, opacity: 1},
     {z: 420, y: -150 - Math.random() * 60, x: (Math.random() - .5) * 120, rotation: bend * 2 + (Math.random() - .5) * 60, scale: 1.5, opacity: 0, duration: 1.1, ease: 'power1.out', onComplete: () => note.remove()});
 }
+
+let folding = null;
+export function unfold(letter) {  // the reply opens like a letter from its top fold
+  if (!on) return;
+  letter.style.animation = 'none';  // the plain CSS entrance stands down
+  folding = null;
+  gsap.fromTo(letter, {rotationX: -80, y: 36, opacity: 0, transformPerspective: 1100, transformOrigin: '50% 0'},
+    {rotationX: 0, y: 0, opacity: 1, duration: .55, ease: 'back.out(1.5)', overwrite: true, clearProps: 'transform,transformOrigin,opacity'});
+  gsap.from(letter.children, {y: 16, opacity: 0, duration: .3, stagger: .03, delay: .18, ease: 'power2.out', clearProps: 'transform,opacity'});
+}
+
+export function fold(letter) {  // and folds shut before it goes. Resolves when it may be closed
+  if (!on || !letter.open) return Promise.resolve();
+  folding ||= gsap.to(letter, {rotationX: 70, y: 30, opacity: 0, transformPerspective: 1100, transformOrigin: '50% 100%', duration: .22, ease: 'power2.in', overwrite: true})
+    .then(() => { folding = null; gsap.set(letter, {clearProps: 'transform,transformOrigin,opacity'}); });
+  return folding;
+}
