@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Copy this into the root of the project repo. It is the brief for any coding agent that works on Carol.
+The brief for any coding agent that works on Carol. `CLAUDE.md` loads it automatically.
+
+**Start here:** [docs/TASKS.md](docs/TASKS.md) says what is left. [docs/plan/](docs/plan/README.md) holds the original plan, and "file 04" means the file there that starts with 04. Where the plan and the code differ, the code wins.
 
 ## What we are building
 
@@ -25,18 +27,24 @@ Carol is a personal agent on a Fly.io Sprite. Each voice in a tacky choir is a p
 - Keep each outside service behind one function so that tests can replace it.
 - Check current documentation for Sprites, Gmail MCP and Deepgram before you write a call. Don't guess paths.
 - Commit small, working steps with clear messages.
-- Ask before you push, deploy, delete a Sprite, restore a checkpoint or make a URL public.
+- You may push a branch and open a pull request. **Ask before you merge into `main`**, deploy, delete a Sprite, restore a checkpoint or make a URL public.
+- One pull request per task. Never push to `main`, rewrite its history or change commit dates.
+- Leave the look alone unless a task says otherwise: `web/style.css`, `web/scenery.js` and `web/draw.js` belong to the owner's own redesign.
 
 ## Done means
 
 - The matching acceptance tests in file 02 pass
-- The full test command passes, and you show its output
+- `bin/test` passes, and you show its output. It runs every test file at once and needs about 90 seconds. On a new machine, run `bin/setup` first
 - Captions, keyboard use and reduced motion still work
 - Known limits are updated
 
 ## Writing style
 
 Short, plain sentences. Say "your" and "you". Avoid "AI-powered", "platform", "seamless" and "revolutionary". State limits openly.
+
+## Skills
+
+`.claude/skills/` holds the ones this project needs. For any task, start with `poteto-mode`. Use `tdd` for new behaviour, `diagnosing-bugs` for failures, `webapp-testing` for the page, `security-and-hardening` for anything that touches mail, visitors or uploads, `accessibility-engineering` for controls and captions, and `code-review` before you open a pull request. If a skill disagrees with this file, this file wins.
 
 ## Useful references
 
