@@ -1,0 +1,10 @@
+#!/bin/sh
+# Debian, Ubuntu or a cloud coding session: install everything Carol needs to run and be tested.
+set -eu
+cd "$(dirname "$0")/.."
+as_root=""; [ "$(id -u)" = 0 ] || as_root=sudo
+$as_root apt-get update -qq
+$as_root apt-get install -y -qq ffmpeg espeak-ng build-essential python3-dev python3-venv
+[ -d .venv ] || python3 -m venv .venv
+.venv/bin/pip install -q -r requirements.txt
+echo "Ready. Now run bin/test"

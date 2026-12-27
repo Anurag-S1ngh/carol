@@ -1,0 +1,17 @@
+#!/bin/sh
+# Every test file at once, each in its own process. Prints the full output of any that fail.
+cd "$(dirname "$0")/.."
+python=.venv/bin/python; [ -x "$python" ] || python=python3
+logs=$(mktemp -d); trap 'rm -r "$logs"' EXIT
+for file in tests/test_*.py; do
+  name=$(basename "$file" .py)
+  ( "$python" -m unittest "tests.$name" > "$logs/$name" 2>&1 || touch "$logs/$name.failed" ) &
+done
+wait
+failed=0
+for file in tests/test_*.py; do
+  name=$(basename "$file" .py)
+  if [ -e "$logs/$name.failed" ]; then failed=1; echo "FAILED $name"; cat "$logs/$name"
+  else echo "ok     $name: $(grep '^Ran' "$logs/$name")"; fi
+done
+exit $failed

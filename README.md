@@ -6,9 +6,9 @@ Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still w
 
 **Status: built and tested on a laptop only.** It has not yet run on a Sprite, with real mail or with real voices. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
 
-## Try it on a Mac, with no account
+## Try it on a Mac or Linux, with no account
 
-You need Python 3.10 or later and `ffmpeg`.
+You need Python 3.10 to 3.13 and `ffmpeg`. On Linux you also need `espeak-ng` for the stand-in voices, plus a C++ compiler and the Python headers. On Debian and Ubuntu, `bin/setup` installs all of it.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
