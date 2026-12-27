@@ -88,6 +88,17 @@ All of this ran against a pretend Gmail and pretend voices. Fixed, each with a t
 
 axe-core 4.14.1 found no other WCAG 2.2 A or AA problems on the door, a solo, the reply letter and the stage door page, at 1280 x 720 and 390 x 844. It couldn't judge text over pictures, so contrast was measured from the pixels behind each line on the same screens.
 
+## The reply letter, Dec 27
+
+Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 x 844. Two server tests cover the first two points; the rest has no automatic test.
+
+- "I sent it" from a second tab used to answer "Nobody by that name is waiting". It now says they left.
+- The letter says why each person is here, from the same signals the stage door shows.
+- If you sent the reply in Gmail and came back later, the singer stayed until the night run. The door now looks once when the page loads.
+- Closing the letter erased your words. They are kept until you reload the page.
+- Closing the letter while the browser asked about the microphone left it on. It is now switched off.
+- Three fixed first lines can start a reply. No model writes them.
+
 ## The printed programme, Dec 27
 
 The stage door page links to a leaflet of this morning's show: who sings, their verse, how long they have waited, and a box to tick. Chrome made it into a one-page PDF on A4 and on US Letter, with the invented cast and with the pretend inbox. axe-core found no WCAG A or AA problems. It has not been through a real printer, and it was only tried in Chrome.

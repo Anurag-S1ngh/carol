@@ -252,6 +252,14 @@ async function openDoor() {
 // Answering
 
 let answering, recorder, stream, startedAt = 0, latched = false, limit, watching;
+const unsent = new Map();  // your words for each person, kept while this page is open
+// Fixed first lines. No model writes them, and at home they claim nothing that may be untrue
+const STARTERS = {true: ['I saw this and panicked.', 'I have no excuse. Hello.', 'I wrote a reply in my head in October.'],
+  false: ["I'm sorry this took so long.", 'I saw your message and kept meaning to answer.', 'Thank you for waiting for me.']};
+
+function keepWords() {
+  if (answering) unsent.set(answering.id, {typed: $('typed').value, draft: $('draft').value, drafting: !$('step-draft').hidden});
+}
 const status = words => { $('reply-status').textContent = words; };
 
 function step(name) {
@@ -266,19 +274,30 @@ function openReply(singer) {
   rest();
   clearInterval(watching);
   $('reply-title').textContent = `Answer ${singer.name}`;
-  $('reply-when').textContent = `They wrote ${singer.days} days ago`;
+  $('reply-when').textContent = [`They wrote ${singer.days} days ago.`, ...(singer.why || [])].join(' ');
   $('reply-quote').textContent = singer.quote;
   const face = drawSinger(singer);
   face.setAttribute('viewBox', '38 -12 124 124');
   $('stamp').replaceChildren(face);
-  $('typed').value = $('draft').value = '';
+  const kept = unsent.get(singer.id) || {typed: '', draft: ''};
+  $('typed').value = kept.typed;
+  $('draft').value = kept.draft;
+  $('heard').textContent = '';
+  $('starters').replaceChildren(...STARTERS[show.invented].map(line => {
+    const button = document.createElement('button');
+    button.className = 'plain';
+    button.textContent = line;
+    button.addEventListener('click', () => { $('typed').value = `${line} `; $('typed').focus(); });
+    return button;
+  }));
+  $('sent-already').hidden = show.invented;
   $('save').textContent = show.invented ? 'Send it (pretend)' : 'Put this draft in Gmail';
   $('after').hidden = true;
   $('other-ways').hidden = show.invented;
   $('other-ways').open = false;
   $('hold').disabled = !(navigator.mediaDevices && window.MediaRecorder);
   if ($('hold').disabled) $('hold-help').textContent = "This browser can't record. Type it instead.";
-  step('say');
+  step(kept.drafting ? 'draft' : 'say');
   status('');
   $('reply').showModal();
 }
@@ -306,7 +325,13 @@ async function startRecording() {
   const button = $('hold');
   try {
     recorder = 'asking';
+    const asked = answering;
     stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    if (!$('reply').open || asked !== answering) {  // you closed the letter while the browser was asking
+      stream.getTracks().forEach(track => track.stop());
+      recorder = null;
+      return;
+    }
   } catch {
     recorder = null;
     return status('No microphone. Type it instead.');
@@ -378,8 +403,10 @@ function watch() {  // every 15 seconds for five minutes after you open the draf
 }
 
 function leave(singer) {
+  unsent.delete(singer.id);
   if (!singers.includes(singer)) return;
   clearInterval(watching);
+  answering = null;  // so closing the letter keeps none of their words
   $('reply').close();
   bow(singer);
 }
@@ -405,6 +432,22 @@ async function start() {
   const all = singers.length + show.wings;
   $('count').textContent = `${voices(all)} behind this door.`;
   $('bell').disabled = false;
+  if (!show.invented) sentSince();
+}
+
+// You may have pressed Send in Gmail and come back later. Look once, quietly, while the door is shut
+async function sentSince() {
+  const home = [];
+  await Promise.all(singers.map(async s => {
+    try { if ((await api(`/api/waiting/${s.id.slice(1)}/check`, {})).left) home.push(s); } catch { /* the night run will look again */ }
+  }));
+  if (!home.length || document.body.dataset.scene !== 'door' || $('bell').disabled) return;
+  singers = singers.filter(s => !home.includes(s));
+  const names = home.map(s => s.name).join(' and ');
+  const gone = `Your reply to ${names} was found. ${home.length === 1 ? 'They have' : 'They have all'} gone home.`;
+  if (singers.length) $('count').textContent = `${voices(singers.length + show.wings)} behind this door. ${gone}`;
+  else if (show.wings) { $('count').textContent = `${gone} ${voices(show.wings)} warming up for tomorrow.`; $('bell').hidden = true; }
+  else { await silence(false); $('count').textContent = `${gone} Nobody is waiting for you.`; }
 }
 
 addEventListener('resize', layFloor);
@@ -432,7 +475,8 @@ $('redo').addEventListener('click', () => { step('say'); status(''); $('hold').f
 $('open').addEventListener('click', watch);
 $('i-sent-it').addEventListener('click', () => check(answering, true));
 $('close-reply').addEventListener('click', () => $('reply').close());
-$('reply').addEventListener('close', stopRecording);
+$('look').addEventListener('click', () => check(answering, true));
+$('reply').addEventListener('close', () => { stopRecording(); keepWords(); });
 document.querySelectorAll('[data-end]').forEach(button => button.addEventListener('click', async () => {
   try { if ((await api(`/api/waiting/${answering.id.slice(1)}/${button.dataset.end}`, {})).left) leave(answering); } catch (error) { status(error.message); }
 }));

@@ -70,9 +70,11 @@
   <div id="step-say">
     <button id="hold" class="big">Hold to talk</button>
     <p id="hold-help">Say what you want to tell them. Hold the button, or tap it once to start and once to stop.</p>
+    <div id="starters" class="row" role="group" aria-label="A first line to start from"></div>
     <label for="typed">Or type it</label>
     <textarea id="typed" rows="3" maxlength="3000"></textarea>
     <button id="use-typed">Use these words</button>
+    <p id="sent-already" hidden>Already sent it from Gmail? <button id="look" class="plain">Check my sent mail</button></p>
   </div>
   <div id="step-draft" hidden>
     <p id="heard"></p>

@@ -147,6 +147,7 @@ class Home(Base):
         self.gmail.put("t0", [{**msg(ME, 0, "Found!", [friend("meera")]),
                                "date": waiting.text_time(NOW)}])
         self.assertEqual(call(at + "/check", {})[1], {"left": True})  # A5
+        self.assertEqual(call(at + "/check", {})[1], {"left": True})  # asked again, from another tab
         self.assertEqual(call(self.base + "/api/programme")[1]["singers"], [])
         door = call(self.base + "/api/stage-door")[1]
         gone = next(p for p in door["people"] if p["id"] == person["id"])

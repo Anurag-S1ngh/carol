@@ -141,7 +141,7 @@ def compose(singers, data, speak, run):
             key = f"w{s['id']}"
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
-                "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
+                "verse": s["verse"], "quote": s["quote"], "why": s["why"], "sweater": s["sweater"],
                 "solo": keep(f"{key}-solo", sung(s, 0, s["verse"], "soprano", solo, cents, True)),
                 "verse_times": times(s["verse"], solo),
                 "notes": songs.notes(s["verse"]) if recorded
@@ -254,6 +254,7 @@ def perform(db, data, speak, ask, gmail, now, verse_for=None):
                 "verse": (verse_for or {}).get(row["id"]) or verses.write(
                     ask, row["display_name"], row["topic"], row["quote"], row["id"]),
                 "quote": row["quote"],
+                "why": [f"{why[0].upper()}{why[1:]}." for why in row["signals"].split(", ") if why],
                 "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
         show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
         if gmail:  # the invented cast never changes, so it has no season
