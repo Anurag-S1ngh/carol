@@ -13,8 +13,8 @@ function row(table, ...cells) {
   return line;
 }
 
-async function decide(id, yes) {
-  const reply = await fetch(`/api/audition/${id}`, {method: 'POST', body: JSON.stringify({yes}),
+async function decide(id, yes, person = false) {
+  const reply = await fetch(`/api/audition/${id}`, {method: 'POST', body: JSON.stringify({yes, person}),
     headers: {'X-Carol': '1', 'Content-Type': 'application/json'}});
   await load();
   ($('auditions').querySelector('button') || $('rehearse')).focus();  // the button you pressed is gone
@@ -25,11 +25,11 @@ function audition(person) {
   const card = document.createElement('article'), who = document.createElement('strong'), words = document.createElement('p');
   who.textContent = `${person.name}, ${person.days} days`;
   words.textContent = `“${person.quote}”${person.status_reason ? ` (${person.status_reason})` : ''}`;
-  card.append(who, words, ...[['Yes, they are waiting', true], ['No', false]].map(([text, yes]) => {
+  card.append(who, words, ...[['Yes, they are waiting', true], ['Not waiting now', false, true], ['Not a person', false, false]].map(([text, yes, real]) => {
     const button = document.createElement('button');
     button.textContent = text;
     button.setAttribute('aria-label', `${text}: ${person.name}`);
-    button.addEventListener('click', () => decide(person.id, yes));
+    button.addEventListener('click', () => decide(person.id, yes, real));
     return button;
   }));
   return card;

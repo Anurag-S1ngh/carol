@@ -111,6 +111,10 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## A kinder no at the audition, Dec 27
+
+"No" at the audition used to mean "not a person", which keeps that address out for ever. A friend whose note needed no answer could never sing again. There are now two answers: "Not waiting now" closes that conversation only, and "Not a person" keeps the address out. Tested with an invented Gmail. Not tried on real mail.
+
 ## Link preview, Dec 27
 
 The front page now has a title, a description and a picture for when its link is shared. The picture is the invented cast, taken from the local stage. Its address is `/share.jpg`, without the site's name, because the public address is not known yet. Some sites want the full address: put it in `web/index.html` after the first deploy. No preview was checked on a real site.
