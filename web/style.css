@@ -52,7 +52,7 @@ button.plain { background: none; color: var(--coal); box-shadow: inset 0 0 0 1.5
 #bell, #again { background: var(--lamp); color: var(--coal); } #bell:disabled { background: #7d86a3; color: var(--night); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px var(--coal); border-radius: 10px; }
 a { color: #7a0a1c; font-weight: 600; }
-a.button { color: var(--cream); }
+a.button, #next a { color: var(--cream); } #next { margin: 0 0 12px; font-size: 18px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; align-items: center; }
 
 /* The door */
