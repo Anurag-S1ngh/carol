@@ -2,9 +2,9 @@
 
 **Every voice in this choir is someone you haven't answered. The longer you leave them, the worse they sing.**
 
-Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply, gives each a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and you press Send. When code finds the sent reply, that singer goes home.
+Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply. You say yes or no to each at an audition. Then it gives them a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and you press Send. When code finds the sent reply, that singer goes home.
 
-**Status: built and tested on a laptop only.** It has not yet run on a Sprite, with real mail or with real voices. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+**Status: built and tested on a laptop and a Linux cloud machine only.** It has not yet run on a Sprite, with real mail, with a real model or with Deepgram. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
 
 ## Try it on a Mac or Linux, with no account
 
@@ -28,17 +28,20 @@ export CAROL_LOCAL=1
 
 | Question | Who decides | Where |
 |---|---|---|
-| Who is waiting | Code. The model fills in five fields and code checks its quote | [app/waiting.py](app/waiting.py) |
+| Who may audition | Code. The model gives its opinion in five fields, and code checks its quote | [app/waiting.py](app/waiting.py) |
+| Who joins the choir | You, at the audition | [web/stage-door.html](web/stage-door.html) |
 | How badly they sing | Days waited, nothing else | [music/pitch.py](music/pitch.py) |
-| When they leave | Code, from your sent mail | [app/waiting.py](app/waiting.py) |
+| When they leave as "answered" | Code, from your sent mail. You can also let someone go, but that never counts as answered | [app/waiting.py](app/waiting.py) |
 
-More in [docs/waiting-list.md](docs/waiting-list.md).
+The stage door page shows who decided what, how many were waiting on day one and how many are left. If the model is down, the choir still sings, with stock verses. More in [docs/waiting-list.md](docs/waiting-list.md).
 
 ## Why this needs Sprites
 
-- It works at 04:30 and sleeps the rest of the time.
+This is the design. None of it has run on a Sprite yet.
+
+- It works at 04:30 and can sleep the rest of the time.
 - Connectors hold the keys for Gmail, Deepgram and the model, so no key is on the machine.
-- Your mail stays on one Sprite. The public demo is a different one, copied before mail was connected.
+- Your mail stays on one Sprite. The public demo is a different one, copied before mail is connected.
 
 [bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. They are tested against a pretend `fly`, not a real Sprite yet.
 
