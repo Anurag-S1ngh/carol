@@ -96,6 +96,14 @@ class Door(Base):
 
     def test_before_any_rehearsal(self):
         self.assertEqual(self.door(), (None, [], 0))
+        self.assertEqual(call(self.base + "/api/programme")[1]["answered"], 0)
+
+    def test_the_ending_counts_only_replies_code_found(self):
+        waiting.find(self.db, self.gmail, self.ask, NOW)
+        waiting.confirm(self.db, 1, NOW)
+        self.gmail.put("t0", [{**msg(ME, 0, "Found!", [friend("meera")]), "date": waiting.text_time(NOW)}])
+        waiting.close_answered(self.db, self.gmail, NOW)
+        self.assertEqual(call(self.base + "/api/programme")[1]["answered"], 1)
 
     def test_a_good_night_with_nobody(self):
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))

@@ -98,6 +98,13 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## The ending, Dec 27
+
+- The pretend Sent folder covered the doorstep and the footprints. It now sits under the picture. Measured in Chrome at 1280 x 720, 390 x 844 and 360 x 640.
+- On the public stage the ending asks "Who did you think of?" and offers a blank email in your own mail app, and a share button. Carol still sends nothing. The share button was not pressed on a real phone.
+- At home the ending counts the replies code found.
+- When someone leaves, the others watch them go, and there is a short pause before Aunt Marzipan speaks. Nobody has judged whether it is touching.
+
 ## The door tells the truth, Dec 27
 
 The door used to say "Nobody is waiting for you" after a failed rehearsal, on the first run before any audition, and when only quiet letters were waiting. It now says which of those it is and links to the stage door. Eight cases were tried in Chrome with a made-up programme. Only the server's part has an automatic test.

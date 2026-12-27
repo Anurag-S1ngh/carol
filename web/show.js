@@ -203,11 +203,14 @@ async function bow(leaver) {
   await wait(1700);
   item.classList.remove('bowing');
   item.classList.add('leaving');
+  const seat = singers.indexOf(leaver);  // the others watch their friend go
+  singers.forEach((s, i) => s !== leaver && node(s).style.setProperty('--gaze', `${Math.sign(seat - i) * 4}px`));
   song.fade(leaver.id, 3.6);  // the music goes on without them
   await song.ended;
   singers = singers.filter(s => s !== leaver);
   closeRanks(item);
   pose('nobody');
+  await wait(calm ? 0 : 900);  // a moment with the gap before she speaks
   await speak(leaver.farewell);
   if (mine !== turn) return;
   if (!singers.length && !show.wings) return silence(true);
@@ -231,7 +234,11 @@ async function silence(justNow) {
   $('count').textContent = more ? 'Nobody is left singing.' : 'Nobody is waiting for you.';
   if (more) pointTo(show.auditions ? `${people(show.auditions)} to audition` : `${show.quiet} waiting quietly`);
   $('bell').hidden = true;
-  $('again').hidden = !show.invented;
+  $('after-show').hidden = false;
+  $('again').hidden = $('share').hidden = $('write').hidden = !show.invented;
+  // On the stage it was pretend, so point at the real thing. At home, count what code found
+  $('thought').textContent = show.invented ? 'That was pretend. Who did you think of?'
+    : show.answered ? `${people(show.answered)} answered so far. Code found every reply in your sent mail.` : '';
   $('encore').disabled = $('skip').disabled = true;
   if (justNow) $('count').focus();
 }
@@ -481,6 +488,13 @@ document.fonts.ready.then(paint);
 $('bell').addEventListener('click', openDoor);
 $('doorway').addEventListener('click', () => $('bell').hidden || $('bell').click());  // people click the door too
 $('again').addEventListener('click', () => location.reload());
+$('share').addEventListener('click', async () => {
+  const link = {title: 'Carol', text: "Every voice in this choir is someone you haven't answered.", url: location.origin + '/'};
+  try {
+    if (navigator.share) await navigator.share(link);
+    else { await navigator.clipboard.writeText(link.url); $('share').textContent = 'Link copied'; }
+  } catch { /* you changed your mind */ }
+});
 $('encore').addEventListener('click', () => { sound.unlock(); perform(); });
 $('skip').addEventListener('click', () => { turn++; sound.stop(); $('aunt').classList.remove('speaking'); rest(); });
 $('mute').addEventListener('click', () => {
