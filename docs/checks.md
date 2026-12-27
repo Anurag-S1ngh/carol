@@ -1,6 +1,6 @@
 # Step 0 checks
 
-Checked again Dec 27: still 402. `bin/deploy` now holds the service, nightly schedule and public link steps, tested only against a pretend `fly`.
+Checked again Dec 27: still 402. `bin/deploy` now holds the service, nightly schedule and public link steps, tested only against a pretend `fly`. By Fly.io's documentation and the source of `flyctl`, a second deploy changes the nightly schedule and doesn't add one. It can't move it to another time zone, so `bin/deploy` checks that first.
 
 Gate 0 is **not passed**. It needs all three checks below.
 

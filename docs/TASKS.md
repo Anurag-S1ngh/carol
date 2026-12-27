@@ -1,22 +1,22 @@
 # What is left
 
-Checked on December 27, 2026 by reading the code against `docs/plan` and running it on Linux. The show, the waiting list, replies, the public stage and the deploy scripts are written and their tests pass. Two kinds of work remain.
+Checked on December 27, 2026 by reading the code against `docs/plan` and running it on Linux. The show, the waiting list, replies, the public stage and the deploy scripts are written and their tests pass. What remains needs the owner: part B and the decisions at the end.
 
-## A. Can be done now, without any account
+## A. Done without any account
 
-In order. One pull request each, tests first. Nothing here may send mail, need a key or reach a real service.
+Merged on December 27, one pull request each, tests first. None of it has met a Sprite, real mail, Deepgram or a real model.
 
-| # | Task | Done when |
+| # | Task | Now |
 |---|---|---|
-| 1 | **A model outage must not cancel the night.** `verses.write` and `waiting.find` let an error from `ask` end the whole rehearsal. Confirmed: with the model down, `night.rehearse` returns `False` | With `ask` always failing, people already confirmed still sing, using stock verses. No new people are added, and the event log records the failure by type only. A Gmail failure still keeps last night's show |
-| 2 | **Rehearse straight after the audition.** File 02 says the first rehearsal runs at once. Today, the stage door page says "at the next rehearsal", so a new owner waits until 04:30 | A "Rehearse now" button on the stage door page, home only. It uses the same lock, says so when a rehearsal is already running, and shows when it finishes. A test proves the public stage has no such route |
-| 3 | **Finish the evidence page.** `/api/stage-door` returns `counts`, but the page never shows them. File 08 also asks who decided and which notes were sung | The page shows how many were waiting on day one and how many now, counting only replies found in Sent as answered. Each person shows who decided. Notes sung are shown, or left out with a reason in the pull request |
-| 4 | **Make `bin/deploy` safe to run twice.** Fly.io documents that registering a service replaces the old one. It doesn't say the same for `fly sprites automations create`; it documents `automations update` | A second `bin/deploy stage` against the pretend `fly` succeeds when the automation exists, with no duplicate. Mark what still needs a real Sprite |
-| 5 | **Keep the page checks.** They were done by hand and are only described in `docs/local-results.md` | One script plays the whole public show in headless Chrome at 1280 x 720 and 390 x 844, using only the keyboard and reduced motion: door, four typed replies, silence, no page errors. It is a development tool, not in `requirements.txt`, and runs in the GitHub check, whose machine has Chrome. If your session has no browser, let that check run it and say so |
-| 6 | **Review security and access.** Mail text, uploads, visitor limits, keyboard, captions and contrast | Findings are fixed with a test, or listed in Known limits |
-| 7 | **Bring the documents up to date.** README, JUDGES.md, `docs/local-results.md` | Every number matches a result in `docs/`. No claim about Sprites, Gmail or Deepgram that wasn't tried |
+| 1 | A model outage must not cancel the night | People already confirmed sing stock verses. Nobody new is added. A Gmail failure still keeps last night's show |
+| 2 | Rehearse straight after the audition | "Rehearse now" on the stage door page, at home only |
+| 3 | Finish the evidence page | Day one against now, who decided, and each solo's notes. Refrain notes are left out: they change when someone leaves |
+| 4 | Make `bin/deploy` safe to run twice | It keeps the schedule and its time zone, or stops before sending anything. **Still needs a real Sprite** |
+| 5 | Keep the page checks | `bin/check_page.py`, run by GitHub on every pull request |
+| 6 | Review security and access | Findings and fixes are in [local-results.md](local-results.md) |
+| 7 | Bring the documents up to date | This file, README, JUDGES.md and the results |
 
-**Only if all of that is merged:** the printable programme, then the season recording. File 07 lists both as the first things to cut.
+Then, if there is time: the printable programme, and the season recording.
 
 ## B. Needs the owner
 

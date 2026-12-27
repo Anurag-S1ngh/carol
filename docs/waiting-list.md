@@ -12,6 +12,8 @@ Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate
 - If the model says "no" to either question, that beats "unsure", and the person is left out.
 - One singer per person, for the thread they have waited on longest.
 - Two extra statuses: `quiet` (never sung) and `elsewhere` (answered by phone and so on).
+- When the model says "no", that thread isn't asked about again until they write again. After an answer that makes no sense, others go first the next night.
+- A thread that can't be read is skipped, and logged without its text. It doesn't end the night.
 - Signal points only rank people. They never reject anyone.
 
 ## Known limits

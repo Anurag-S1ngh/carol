@@ -1,8 +1,8 @@
-# What was tried on a laptop, Dec 26
+# What was tried without a Sprite, Dec 26 and 27
 
-Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No gate has passed.** Nothing here ran on a Sprite, with real Gmail, with Deepgram or with a model. Voices were macOS stand-ins.
+Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No gate has passed.** Nothing here ran on a Sprite, with real Gmail, with Deepgram or with a model. Voices were macOS stand-ins on the laptop and `espeak-ng` on Linux.
 
-| Acceptance test | On a laptop | Still needed |
+| Acceptance test | Without a Sprite | Still needed |
 |---|---|---|
 | A1 waiting friend appears | Yes, invented mail | Real Gmail |
 | A2 newsletter stays out | Yes, invented mail | Real Gmail |
@@ -12,12 +12,12 @@ Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No g
 | A6 four sing, two in the wings | Yes | |
 | A7 nobody waiting | Yes | |
 | A8 stage can't reach mail | The stage has no mail routes, and refuses to start if given mail | The connector's refusal, saved from the real stage |
-| A9 speech service down | The last programme stays up in tests | A real outage or a blocked connector |
-| A10 keyboard only, sound off | Yes, one full run in headless Chrome at 390 x 844 with reduced motion | A person using a screen reader |
+| A9 speech service down | The last programme stays up in tests. With the model down, people already confirmed still sing | A real outage or a blocked connector |
+| A10 keyboard only, sound off | Yes, in headless Chrome at 1280 x 720 and 390 x 844 with reduced motion. GitHub repeats it on every pull request | A person using a screen reader |
 
 Also tried: Chrome at eight window sizes from 320 x 568 to 1920 x 1080 (at 320 x 568 you must scroll to reach the bell), and a fake microphone as far as the point where Deepgram would be called.
 
-A rehearsal for the four invented singers took 28 seconds with new speech and 9 to 17 seconds when some or all of it was saved.
+A rehearsal for the four invented singers took 28 seconds with new speech and 9 to 17 seconds when some or all of it was saved. That was on the laptop, before their singing was recorded ahead. With the recorded singing it took about 2 seconds on a Linux cloud machine.
 
 ## Singing, reworked Dec 27
 
@@ -56,6 +56,8 @@ The owner said it was still very bad. The cause was the method: speech stretched
 In the finished show, with the music on, the speech recogniser got three of the four solos fully right. "Outside, and you still have my keys" was heard as "beside them, you still have my kiss". The four-part chorus was heard as "Answer, bus, answer, bus, we are still waiting for you". With two or three singers "answer us" was often heard as "dance to us", and sung alone "answer me" was mostly misheard. The owner has not yet judged this finished version.
 
 ## Page checks, Dec 27
+
+`bin/check_page.py` now does the first of these by itself, for every pull request: the whole show by keyboard, at two sizes. It took 127 seconds on a Linux cloud machine. Two copies were broken on purpose, one with no focus ring and one with a missing caption, and it failed on both. It can't hear, so it says nothing about the sound. The rest were done by hand:
 
 - Keyboard only, reduced motion, headless Chrome at 390 x 844 and 1280 x 720: door to silence, no page errors. Run again at 1280 x 720 after the redesign, with the same result, and again with the new singing clips.
 - A demo recording showed the caption scrolling out of view on laptops while people sang. Fixed. The caption is now in view during every solo at eight window sizes.
