@@ -23,6 +23,7 @@ const node = singer => $(singer.id);
 function caption(who, words) {
   $('who').textContent = who;
   $('caption').textContent = words;
+  $('words').classList.toggle('aunt-says', who === 'Aunt Marzipan');
 }
 
 function pose(active) {  // null: everyone together. A singer: they step forward
@@ -43,6 +44,14 @@ function setScene(scene) {
   $('doorway').classList.remove('open');
 }
 
+// How they sound, in words. Code picked the number from how long they have waited
+const tuning = cents => !cents ? 'in tune' : `${{25: 'a bit ', 50: '', 90: 'very '}[Math.abs(cents)] ?? ''}${cents < 0 ? 'flat' : 'sharp'}`;
+
+function layFloor() {  // the floorboards start just above their boots
+  const first = document.querySelector('.singer > svg');
+  if (first) document.body.style.setProperty('--floor', `${$('choir').getBoundingClientRect().top + scrollY + first.clientHeight * .9}px`);
+}
+
 function drawChoir() {
   $('choir').replaceChildren(...singers.map(s => {
     const item = document.createElement('li'), card = document.createElement('div');
@@ -51,16 +60,22 @@ function drawChoir() {
     item.className = 'singer';
     card.className = 'panel';
     name.textContent = s.name;
-    days.textContent = `${s.days} days`;
+    days.textContent = `${s.days} days, ${tuning(s.cents_off)}`;
     answer.textContent = 'Answer them';
     answer.setAttribute('aria-label', `Answer ${s.name}, waiting ${s.days} days`);
     answer.addEventListener('click', () => openReply(s));
     card.append(name, days, answer);
-    item.append(drawSinger(s), card);
+    const notes = document.createElement('div');
+    notes.className = 'notes';
+    notes.setAttribute('aria-hidden', 'true');
+    notes.style.setProperty('--bend', `${s.cents_off * .6}deg`);  // off-key notes come out crooked
+    notes.append(...['♪', '♫', '♪'].map(note => Object.assign(document.createElement('i'), {textContent: note})));
+    item.append(drawSinger(s), notes, card);
     return item;
   }));
   $('wings').hidden = !show.wings;
   $('wings').textContent = `${show.wings} in the wings`;
+  layFloor();
 }
 
 function tracksNow() {
@@ -184,7 +199,11 @@ function openReply(singer) {
   rest();
   clearInterval(watching);
   $('reply-title').textContent = `Answer ${singer.name}`;
+  $('reply-when').textContent = `They wrote ${singer.days} days ago`;
   $('reply-quote').textContent = singer.quote;
+  const face = drawSinger(singer);
+  face.setAttribute('viewBox', '38 -12 124 124');
+  $('stamp').replaceChildren(face);
   $('typed').value = $('draft').value = '';
   $('save').textContent = show.invented ? 'Send it (pretend)' : 'Put this draft in Gmail';
   $('after').hidden = true;
@@ -321,6 +340,7 @@ async function start() {
   $('bell').disabled = false;
 }
 
+addEventListener('resize', layFloor);
 $('bell').addEventListener('click', openDoor);
 $('again').addEventListener('click', () => location.reload());
 $('encore').addEventListener('click', () => { sound.unlock(); perform(); });

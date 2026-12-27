@@ -362,9 +362,9 @@ function drawFront() {
     line(`M40 ${y + h}V${y}H200`, '#4fb274', 3, {opacity: .7}), line(`M200 ${y}V${y + h}H40`, '#031a0e', 4, {opacity: .8}));
   // The window. Somebody is in there
   put(shape('M50 92V66a70 50 0 0 1 140 0v26z', 'url(#brass)', 3), shape('M58 85V67a62 43 0 0 1 124 0v18z', 'url(#glow)', 2.4));
-  const crowd = el('g', {fill: '#5b2608', opacity: .82});
+  const crowd = el('g', {fill: '#5b2608', opacity: .82, class: 'crowd'}), letters = el('g', {class: 'letters'});
   for (const [x, y, r] of [[80, 74, 10], [106, 68, 12], [135, 70, 11], [161, 75, 9]]) crowd.append(el('circle', {cx: x, cy: y, r}), el('path', {d: `M${x - r - 5} 85q2-9 ${r + 5}-9t${r + 5} 9zM${x - r} ${y - 3}q${r}-${r * 2.2} ${r * 2} 0z`}), el('circle', {cx: x, cy: y - r * 1.25, r: 3.6}));
-  put(crowd, line('M120 25v60M61 62h118', '#E9A820', 4.5), line('M70 50q10-15 28-18', '#fff', 3.5, {opacity: .8}));
+  put(crowd, el('path', {d: 'M58 85V67a62 43 0 0 1 124 0v18z', fill: '#1b2a4a', class: 'lights-out'}), line('M120 25v60M61 62h118', '#E9A820', 4.5), line('M70 50q10-15 28-18', '#fff', 3.5, {opacity: .8}));
 
   const cx = 120, cy = 172, ring = 47;
   put(el('circle', {cx, cy: cy + 5, r: ring, fill: 'none', stroke: '#000', 'stroke-width': 30, opacity: .28}),
@@ -384,11 +384,11 @@ function drawFront() {
   put(bow(cx, cy + ring + 2, .92));
 
   // Everything you haven't opened, jammed in the letterbox
-  for (const [x, y, turn, colour] of [[78, 268, -17, '#FFF1CF'], [104, 262, 6, '#FFD9E8'], [128, 266, -5, '#fff'], [152, 269, 15, '#CFEFFF']]) put(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`},
+  for (const [x, y, turn, colour] of [[78, 268, -17, '#FFF1CF'], [104, 262, 6, '#FFD9E8'], [128, 266, -5, '#fff'], [152, 269, 15, '#CFEFFF']]) letters.append(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`},
     shape('M-17 0h34v32h-34z', colour, 2), line('M-17 0L0 13 17 0', COAL, 1.7), dot(0, 13, 4.2, '#C8102E', 1.3)));
-  put(el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 3}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
+  put(letters, el('rect', {x: 58, y: 286, width: 124, height: 27, rx: 6, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 3}), el('rect', {x: 68, y: 288, width: 104, height: 9, rx: 3, fill: COAL}),
     line('M80 306h80', '#8B5905', 2.4), dot(64, 306, 2, COAL), dot(176, 306, 2, COAL));
-  for (const [x, y, turn, colour] of [[92, 291, -9, '#FFF1CF'], [146, 291, 8, '#FFD9E8']]) put(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`}, shape('M-15-22h30v23h-30z', colour, 2), line('M-15-22L0-10 15-22', COAL, 1.7)));
+  for (const [x, y, turn, colour] of [[92, 291, -9, '#FFF1CF'], [146, 291, 8, '#FFD9E8']]) put(el('g', {class: 'letters', transform: `translate(${x} ${y}) rotate(${turn})`}, shape('M-15-22h30v23h-30z', colour, 2), line('M-15-22L0-10 15-22', COAL, 1.7)));
   put(el('ellipse', {cx: 220, cy: 212, rx: 12, ry: 21, fill: '#000', opacity: .4}));
   for (const y of [44, 170, 296]) put(el('rect', {x: -1, y: y - 15, width: 9, height: 30, rx: 2, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2}), line(`M0 ${y - 5}h7M0 ${y + 5}h7`, COAL, 1.4));
   put(el('ellipse', {cx: 217, cy: 204, rx: 10, ry: 20, fill: 'url(#brass)', stroke: COAL, 'stroke-width': 2.6}), dot(217, 198, 9, 'url(#brass)', 2.6), dot(214, 195, 2.4, '#fff'), el('path', {d: 'M217 211l3 8h-6z', fill: COAL}));

@@ -3,9 +3,9 @@ const NAMES = {audition: 'Audition', singing: 'On stage', wings: 'In the wings',
   elsewhere: 'Answered elsewhere', let_go: 'Let go', not_a_person: 'Not a person'};
 const clock = text => text ? text.replace('T', ' ').replace(/:\d\dZ$/, '') : '';
 
-function row(...cells) {
-  const line = document.createElement('tr');
-  cells.forEach(text => { const cell = document.createElement('td'); cell.textContent = text; line.append(cell); });
+function row(table, ...cells) {
+  const line = document.createElement('tr'), heads = $(table).tHead.rows[0].cells;
+  cells.forEach((text, i) => { const cell = document.createElement('td'); cell.textContent = text; cell.dataset.head = heads[i].textContent; line.append(cell); });
   return line;
 }
 
@@ -37,11 +37,11 @@ async function load() {
   const waiting = door.people.filter(p => p.status === 'audition');
   $('auditions').hidden = !waiting.length;
   $('auditions').querySelector('div').replaceChildren(...waiting.map(audition));
-  $('people').tBodies[0].replaceChildren(...door.people.filter(p => p.status !== 'audition').map(p => row(
+  $('people').tBodies[0].replaceChildren(...door.people.filter(p => p.status !== 'audition').map(p => row('people',
     p.name, NAMES[p.status], p.days, p.status === 'quiet' ? 'Not sung' : `${p.cents} cents`, p.quote,
-    `Waiting since ${p.since.slice(0, 10)}. ${p.signals}`,
+    `Waiting since ${p.since.slice(0, 10)}. ${p.signals.charAt(0).toUpperCase()}${p.signals.slice(1)}`,
     p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting')));
-  $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row(
+  $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row('nights',
     clock(n.started_at), n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
     Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));
 }

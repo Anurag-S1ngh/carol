@@ -62,6 +62,8 @@
 
 <dialog id="reply" aria-labelledby="reply-title">
   <h2 id="reply-title"></h2>
+  <p id="reply-when"></p>
+  <div id="stamp" aria-hidden="true"></div>
   <blockquote id="reply-quote"></blockquote>
   <div id="step-say">
     <button id="hold" class="big">Hold to talk</button>
@@ -76,7 +78,7 @@
     <textarea id="draft" rows="6" maxlength="3000"></textarea>
     <div class="row">
       <button id="save" class="big"></button>
-      <button id="redo">Say it again</button>
+      <button id="redo" class="plain">Say it again</button>
     </div>
     <div id="after" hidden>
       <p>Carol can't send mail. Open the draft, read it, and press Send yourself.</p>
@@ -95,7 +97,7 @@
       <button data-end="not-a-person">Not a person</button>
     </div>
   </details>
-  <button id="close-reply">Close</button>
+  <button id="close-reply" class="plain">Close</button>
 </dialog>
 <noscript><p class="panel">The choir needs JavaScript to sing.</p></noscript>
 </body>

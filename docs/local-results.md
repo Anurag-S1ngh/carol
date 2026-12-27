@@ -59,7 +59,8 @@ In the finished show, with the music on, the speech recogniser got three of the 
 
 - Keyboard only, reduced motion, headless Chrome at 390 x 844 and 1280 x 720: door to silence, no page errors. Run again at 1280 x 720 after the redesign, with the same result, and again with the new singing clips.
 - A demo recording showed the caption scrolling out of view on laptops while people sang. Fixed. The caption is now in view during every solo at eight window sizes.
-- On very short windows (390 x 640 and a phone on its side, 844 x 390) the button bar covers part of a singer's card, so you must scroll to answer.
+- The button bar used to cover the answer buttons on short windows. Fixed: while a singer performs, every answer button is clear of the bar at 1280 x 720, 1728 x 1000, 844 x 390, 390 x 844, 390 x 800, 390 x 640 and 360 x 740. On the shortest phones the reply letter still scrolls.
+- After the hall, spotlight and letter were added, the keyboard-only run at 1280 x 720 reached the ending with no page errors.
 
 ## Not measured
 
