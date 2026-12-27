@@ -17,6 +17,7 @@ export CAROL_LOCAL=1
 .venv/bin/python -m uvicorn app.main:app --port 8080       # http://localhost:8080
 .venv/bin/python -m tests.local_home                       # the private side, pretend inbox, port 8081
 .venv/bin/python -m unittest                               # every test
+.venv/bin/python bin/check_page.py                         # the whole show in Chrome, by keyboard. See the top of the file
 ```
 
 ## What it can't do: send mail
