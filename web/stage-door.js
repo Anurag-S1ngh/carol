@@ -3,6 +3,10 @@ const NAMES = {audition: 'Audition', singing: 'On stage', wings: 'In the wings',
   elsewhere: 'Answered elsewhere', let_go: 'Let go', not_a_person: 'Not a person'};
 const clock = text => text ? text.replace('T', ' ').replace(/:\d\dZ$/, '') : '';
 
+const PITCHES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const pitch = note => PITCHES[note % 12] + (Math.floor(note / 12) - 1);
+const singers = n => `${n} ${n === 1 ? 'singer' : 'singers'}`;
+
 function row(table, ...cells) {
   const line = document.createElement('tr'), heads = $(table).tHead.rows[0].cells;
   cells.forEach((text, i) => { const cell = document.createElement('td'); cell.textContent = text; cell.dataset.head = heads[i].textContent; line.append(cell); });
@@ -66,13 +70,19 @@ async function load() {
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
   $('tonight').hidden = door.mode !== 'home';
   if (door.nights[0]?.running) follow();
+  const sums = door.tally;
+  $('tally').hidden = !sums;
+  if (sums) {
+    $('headline').textContent = `${singers(sums.then)} on day one. ${sums.now} today.`;
+    $('sums').textContent = `Day one was ${sums.day_one}, when the first singers joined. Since then: ${sums.answered} answered, with the reply found in Sent. ${sums.closed_by_you} closed by you, which doesn't count as answered. ${sums.joined} joined later.`;
+  }
   const waiting = door.people.filter(p => p.status === 'audition');
   $('auditions').hidden = !waiting.length;
   $('auditions').querySelector('div').replaceChildren(...waiting.map(audition));
   $('people').tBodies[0].replaceChildren(...door.people.filter(p => p.status !== 'audition').map(p => row('people',
-    p.name, NAMES[p.status], p.days, p.status === 'quiet' ? 'Not sung' : `${p.cents} cents`, p.quote,
+    p.name, NAMES[p.status], p.days, p.status === 'quiet' ? 'Not sung' : `${p.cents} cents`, p.notes.map(pitch).join(' ') || (p.status === 'quiet' ? 'Not sung' : 'Not sung yet'), p.quote,
     `Waiting since ${p.since.slice(0, 10)}. ${p.signals.charAt(0).toUpperCase()}${p.signals.slice(1)}`,
-    p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting')));
+    p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting', p.decided)));
   $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row('nights',
     clock(n.started_at), n.running ? 'Rehearsing' : n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
     Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));

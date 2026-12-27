@@ -67,6 +67,12 @@ class Songs(unittest.TestCase):
                 self.assertGreaterEqual(min(n[1] for n in notes if n[0]), songs.LOWEST)
                 self.assertGreater(min(n[2] for n in notes), 0)
 
+    def test_a_recorded_solo_has_one_note_for_each_syllable(self):
+        line = "I only asked you for the wedding photos"
+        notes = songs.notes(line)
+        self.assertEqual(len(notes), syllables.count(line))
+        self.assertLessEqual(set(notes), set(melody.PARTS["soprano"]))
+
     def test_out_of_tune_but_on_the_beat(self):
         """A note sung for the slow score comes back at the right pitch and the right moment."""
         for cents in (-90, 0, 50):
@@ -158,6 +164,13 @@ class Night(unittest.TestCase):
         self.assertEqual(len(lengths), 1)
         for path in files + [self.show["finale"]["audio"], self.show["band"]]:
             self.assertGreater((self.data / path.lstrip("/")).stat().st_size, 1000)
+
+    def test_the_programme_keeps_the_notes_of_each_solo(self):
+        """A bent voice follows the whole tune, moved by octaves to where it speaks."""
+        tune = melody.PARTS["soprano"]
+        for singer in self.show["singers"]:
+            self.assertEqual(len({n - t for n, t in zip(singer["notes"], tune, strict=True)}), 1)
+            self.assertEqual((singer["notes"][0] - tune[0]) % 12, 0)
 
     def test_the_caption_knows_when_each_word_is_sung(self):
         lines = [(s["verse"], s["verse_times"], 7.5) for s in self.show["singers"]]

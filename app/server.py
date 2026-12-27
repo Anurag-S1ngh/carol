@@ -23,6 +23,10 @@ HEADERS = {
 }
 
 
+DECIDED = {"answered": "Code, from your sent mail", "quiet": "Code, because the model called it sensitive",
+           "audition": "Nobody yet", "singing": "You, at the audition", "wings": "You, at the audition"}
+
+
 def utc():
     return datetime.datetime.now(datetime.timezone.utc)
 
@@ -136,11 +140,14 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     @app.get("/api/stage-door")
     def stage_door():
         base, now = db(), utc()
+        notes = night.notes_sung(base)
         people = [{
             "id": r["id"], "name": night.first_name(r["display_name"]), "status": r["status"],
             "status_reason": r["status_reason"], "since": r["waiting_since"],
             "days": waiting.days(r, waiting.when({"date": r["closed_at"]}) if r["closed_at"] else now),
             "quote": r["quote"], "topic": r["topic"], "signals": r["signals"], "closed_at": r["closed_at"],
+            "notes": notes.get(r["id"], []),
+            "decided": "Nobody: this cast is invented" if mode == "stage" else DECIDED.get(r["status"], "You"),
         } for r in base.execute("select w.*, p.display_name from waiting w join person p"
                                 " on p.id = w.person_id order by w.closed_at is not null, w.waiting_since")]
         for entry in people:
@@ -148,8 +155,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         nights = [{**dict(r), "calls": json.loads(r["calls"]), "running": night.running(r, now)} for r in base.execute(
             "select id, night, started_at, seconds, ok, error, calls from programme"
             " order by id desc limit 14")]
-        counts = dict(base.execute("select status, count(*) from waiting group by status").fetchall())
-        return {"mode": mode, "people": people, "nights": nights, "counts": counts}
+        return {"mode": mode, "people": people, "nights": nights, "tally": waiting.tally(base)}
 
     if mode == "stage":
         @app.post("/api/stage/{session}/send")

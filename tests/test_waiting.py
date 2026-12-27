@@ -175,6 +175,43 @@ class Leaving(unittest.TestCase):
         self.assertIn("answered", log)
 
 
+class Tally(unittest.TestCase):
+    """The headline number: how many on day one, how many now."""
+
+    def setUp(self):
+        self.cases = [c for c in ALL if c["want"] == "audition"][:7]
+        self.gmail, ask, _ = world(self.cases)
+        self.db = store.connect(":memory:")
+        waiting.find(self.db, self.gmail, ask, NOW)
+        self.ids = [r["id"] for r in rows(self.db).values()]
+
+    def test_nobody_yet(self):
+        self.assertIsNone(waiting.tally(self.db))
+
+    def test_only_replies_found_in_sent_count_as_answered(self):
+        later = NOW + datetime.timedelta(days=2)
+        for waiting_id in self.ids[:5]:
+            waiting.confirm(self.db, waiting_id, NOW)
+        waiting.confirm(self.db, self.ids[5], later)
+        self.gmail.put("t0", [msg(ME, 0, "Sorry!", [self.cases[0]["messages"][0]["sender"]])])
+        waiting.close_answered(self.db, self.gmail, later)
+        waiting.close(self.db, self.ids[1], "let_go", later)
+        waiting.close(self.db, self.ids[2], "elsewhere", later)
+        found = waiting.tally(self.db)
+        self.assertEqual(found, {"day_one": NOW.date().isoformat(), "then": 5, "joined": 1,
+                                 "answered": 1, "closed_by_you": 2, "now": 3})
+        self.assertEqual(found["then"] + found["joined"] - found["answered"] - found["closed_by_you"],
+                         found["now"])
+
+    def test_someone_who_never_joined_the_choir_is_not_counted(self):
+        waiting.confirm(self.db, self.ids[0], NOW)
+        self.gmail.put("t1", [msg(ME, 0, "Sorry!", [self.cases[1]["messages"][0]["sender"]])])
+        waiting.close_answered(self.db, self.gmail, NOW)
+        waiting.close(self.db, self.ids[2], "not_a_person", NOW)
+        found = waiting.tally(self.db)
+        self.assertEqual((found["then"], found["answered"], found["closed_by_you"]), (1, 0, 0))
+
+
 class Stage(unittest.TestCase):
     def test_four_longest_sing_and_two_wait_in_the_wings(self):
         cases = [c for c in ALL if c["want"] == "audition"][:6]

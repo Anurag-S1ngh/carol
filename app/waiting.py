@@ -301,6 +301,23 @@ def open_rows(db):
                       " join person p on p.id = w.person_id where w.closed_at is null").fetchall()
 
 
+def tally(db):
+    """Day one against now, for people you said yes to. None before anyone joined.
+
+    Only a reply found in your sent mail is `answered`. The rest who left are your own choice.
+    """
+    joined = db.execute("select w.status, substr(min(e.at), 1, 10) as day from event e"
+                        " join waiting w on w.id = e.waiting_id where e.kind = 'confirmed'"
+                        " group by w.id").fetchall()
+    if not joined:
+        return None
+    first = min(r["day"] for r in joined)
+    left = [r["status"] for r in joined if r["status"] not in ("singing", "wings")]
+    then, answered = sum(r["day"] == first for r in joined), left.count("answered")
+    return {"day_one": first, "then": then, "joined": len(joined) - then, "answered": answered,
+            "closed_by_you": len(left) - answered, "now": len(joined) - len(left)}
+
+
 def check(db, gmail, row, now):
     """Rule R2: close this one person if your sent mail holds a real reply."""
     since = when({"date": row["waiting_since"]})

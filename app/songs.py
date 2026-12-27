@@ -79,6 +79,11 @@ def score(text, part, seconds, cents=0):
     return 60 / beat / 2 ** (cents / 1200), out
 
 
+def notes(text):
+    """The solo as it was sung: one note for each syllable."""
+    return [note for lyric, note, _ in score(text, "soprano", SOLO)[1] if lyric]
+
+
 def finish(audio, first_ms, seconds, cents):
     """Cut a raw take to length, put it out of tune, and line it up with the band."""
     speed = 2 ** (cents / 1200)

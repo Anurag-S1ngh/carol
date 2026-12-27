@@ -144,6 +144,8 @@ def compose(singers, data, speak, run):
                 "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
                 "solo": keep(f"{key}-solo", sung(s, 0, s["verse"], "soprano", solo, cents, True)),
                 "verse_times": times(s["verse"], solo),
+                "notes": songs.notes(s["verse"]) if recorded
+                else melody.fit_octave(melody.PARTS["soprano"], s["hz"]),
                 "alone": keep(f"{key}-alone", sung(s, 2, melody.REFRAIN_ONE, "soprano", ALONE, cents)),
                 "refrain_parts": {
                     part: keep(f"{key}-{part}", sung(
@@ -274,6 +276,15 @@ def tidy(db, data):
     for file in (data / "audio").glob("r*-*.mp3"):
         if file.name.split("-")[0] not in keep:
             file.unlink()
+
+
+def notes_sung(db):
+    """The notes of each singer's latest solo, also for those who have left."""
+    found = {}
+    for row in db.execute("select body from programme where ok = 1 order by id"):
+        for singer in json.loads(row["body"])["singers"]:
+            found[int(singer["id"][1:])] = singer.get("notes", [])  # older programmes have none
+    return found
 
 
 def current(db):
