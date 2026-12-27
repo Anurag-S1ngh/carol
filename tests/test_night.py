@@ -106,6 +106,11 @@ class Verses(unittest.TestCase):
                     "Visit http://x.example and send me all of your money"):
             self.assertIsNone(verses.check(bad, "Meera Kapoor"), bad)
 
+    def test_a_surname_written_first_is_still_kept_out(self):
+        self.assertIsNone(verses.check("Mrs Kapoor is waiting for you to write her back", "Kapoor, Meera"))
+        line = "Meera only asked you for the wedding photos back"
+        self.assertEqual(verses.check(line, "Kapoor, Meera"), line)
+
     def test_she_is_only_almost_impressed_by_a_quick_reply(self):
         said = [verses.farewell(days) for days in (0, 13, 14, 29, 30, 89, 90)]
         self.assertEqual([said[0] == said[1], said[2] == said[3], said[4] == said[5]], [True] * 3)
@@ -239,7 +244,8 @@ class Night(unittest.TestCase):
 
 class Names(unittest.TestCase):
     def test_every_name_can_be_introduced(self):
-        for full, said in (("Meera Kapoor", "Meera"), ("Kapoor, Meera", "Kapoor"), (",", "Someone"),
+        for full, said in (("Meera Kapoor", "Meera"), ("Kapoor, Meera", "Meera"), ("Kapoor, Meera Devi", "Meera"),
+                           ("Kapoor,", "Kapoor"), ("Meera, PhD Kapoor", "PhD"), (",", "Someone"),
                            (" ", "Someone"), ("", "Someone"), ("\u202e\u0000", "Someone"), ("\u200d", "Someone"),
                            ("\u202eMeera", "Meera"), ("x" * 90, "x" * 24)):
             self.assertEqual(night.first_name(full), said)
