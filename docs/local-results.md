@@ -120,6 +120,16 @@ Two optional record keepers for the private choir, in `app/partners.py`. Each ru
 - Tests use a pretend Box and a pretend WorkOS. They check that no name or mail text is in anything sent, that a refusal is logged by the kind of error only, and that the night still succeeds.
 - How to call a connector was read from Fly's own docs on GitHub (`superfly/sprites-docs`). The Box and WorkOS request shapes were read from their API references. **Nothing was sent to either service**, and I did not confirm that Sprites offers a Box or a WorkOS connector.
 
+## Pinecone, Dec 27
+
+A third optional record keeper in `app/partners.py`, with the same rules as Box and WorkOS: only after a good night at home, only if its connector is there, never from the public stage.
+
+- **What is sent:** one vector a night, with the night's date as its id. It has eight numbers: the share of singers who have waited under 7 days, 7 to 29, 30 to 89, and 90 or more; how far off the note they sing on average; the longest wait; how many sing; and a 1 if nobody sings. The eight are scaled to length 1. With it go two counts: how many sing and the longest wait in days. No name, topic, verse or address is sent. The only text is the date.
+- **What comes back:** Carol asks for the two nearest nights, skips tonight, and logs "Pinecone remembered" with the other night's date and its score. Only a date and a number can reach the log, whatever Pinecone answers.
+- The same night run twice writes over itself, because the id is the date.
+- Tests use a pretend Pinecone. They check that nothing is called unless it is connected, that the stage never calls it, that every string sent is the date, that the vector has eight numbers, that a refusal is logged as "Pinecone failed" with the kind of error only, and that the night still succeeds.
+- The request shapes (`/vectors/upsert`, `/query` and the `X-Pinecone-Api-Version: 2026-07` header) were read from Pinecone's docs. **Nothing was sent to Pinecone**, and I did not confirm that Sprites offers a Pinecone connector. Fly's connector docs on GitHub do not name one.
+
 ## Depth and play, Dec 27
 
 - The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc, and the hall leans with your mouse or a tilted phone. Phone tilt was not tried on a real phone.
@@ -169,6 +179,9 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 
 - The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite. So is the Box one: Carol asks for `/2.0/folders`, and the connector's address may already end in `/2.0`.
 - Box and WorkOS have never been called. WorkOS will refuse events until their six actions exist in its dashboard. The event's place is given as 127.0.0.1, because there is no visitor.
+- Pinecone has never been called. Each index has its own host, so whether a Sprites connector reaches your index at `/vectors/upsert` and `/query` is a guess. Pinecone's docs call this vector API "legacy". It still works under version 2026-07.
+- "Tonight sounds most like" is only written to the event log. No page shows it. Eight numbers are a rough sketch of a night, and two nights with the same waits score the same whoever sang.
+- Pinecone may not have tonight ready when Carol asks straight after writing it. That is fine: Carol skips tonight anyway.
 - Box gets folders, not files. The season recording is not uploaded.
 - Nobody has listened to the Dec 27 sound changes: voices placed left to right, the leaver stepping forward, the tuba, the sleigh bells and the "Amen". They were measured, not heard.
 - A programme made before the "Amen" existed is skipped past it by a check in the page. That path has no test.

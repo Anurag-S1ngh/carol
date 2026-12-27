@@ -1,4 +1,4 @@
-"""Box and WorkOS keep records for the private choir. Neither is ever given a name or a word of mail."""
+"""Box, WorkOS and Pinecone keep records for the private choir. None is ever given a name or a word of mail."""
 import io
 import json
 import pathlib
@@ -12,6 +12,10 @@ from tests.test_waiting import world
 from tests.threads import ALL, NOW
 
 SHOW = {"night": "2026-12-27", "singers": [{"name": "Meera"}, {"name": "Tomas"}]}
+NIGHT = {"night": "2026-12-27", "singers": [
+    {"name": "Meera", "days": 3, "cents_off": 0, "verse": "Meera sent the photos"},
+    {"name": "Tomas", "days": 40, "cents_off": -50, "verse": "Tomas asked twice"},
+    {"name": "Ines", "days": 120, "cents_off": 90, "verse": "Ines is still waiting"}]}
 
 
 class Keepers(unittest.TestCase):
@@ -23,7 +27,8 @@ class Keepers(unittest.TestCase):
         gmail, ask, _ = world([ALL[0]])
         waiting.find(self.db, gmail, ask, NOW)
         waiting.confirm(self.db, 1, NOW)
-        self.connected, self.box, self.workos = set(), [], []
+        self.connected, self.box, self.workos, self.pinecone = set(), [], [], []
+        self.pinecone_says = lambda path, body: (200, {"upsertedCount": 1} if "upsert" in path else {"matches": []})
         self.box_says = lambda method, path, body: (201, {"id": f"f{len(self.box)}"})
         self.workos_says = lambda method, path, body: (
             (200, {"data": [{"id": "org_1"}]}) if method == "GET" else (201, {"success": True}))
@@ -36,32 +41,39 @@ class Keepers(unittest.TestCase):
             self.workos.append((method, path, body, key))
             return self.workos_says(method, path, body)
 
-        for name, fake in (("has", lambda provider: provider in self.connected), ("box", box), ("workos", workos)):
+        def pinecone(path, body):
+            self.pinecone.append((path, body))
+            return self.pinecone_says(path, body)
+
+        for name, fake in (("has", lambda provider: provider in self.connected), ("box", box), ("workos", workos),
+                           ("pinecone", pinecone)):
             patch = mock.patch.object(gateway, name, fake)
             patch.start()
             self.addCleanup(patch.stop)
 
-    def keep(self):
-        partners.keep(self.db, self.data, SHOW, waiting.text_time(NOW))
+    def keep(self, show=SHOW):
+        partners.keep(self.db, self.data, show, waiting.text_time(NOW))
 
     def logged(self):
         return [(r["kind"], r["detail"]) for r in self.db.execute(
-            "select kind, detail from event where kind like 'Box%' or kind like 'WorkOS%'")]
+            "select kind, detail from event where kind like 'Box%' or kind like 'WorkOS%' or kind like 'Pinecone%'")]
 
     def test_a_night_at_home_files_itself_and_the_public_stage_never_does(self):
         from app import night
         from tests.test_night import voice
-        self.connected = {"box", "workos"}
+        self.connected = {"box", "workos", "pinecone"}
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, None, NOW))  # no Gmail: the stage
-        self.assertEqual((self.box, self.workos), ([], []))
+        self.assertEqual((self.box, self.workos, self.pinecone), ([], [], []))
         gmail, _, _ = world([ALL[0]])
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, gmail, NOW))
         self.assertEqual(self.box[-1][2]["name"], f"{NOW.date().isoformat()} - 1 singing - 0 answered")
         self.assertIn("carol.choir.rehearsed", [b["event"]["action"] for m, _, b, _ in self.workos if m == "POST"])
+        self.assertEqual(self.pinecone[0][1]["vectors"][0]["id"], NOW.date().isoformat())
+        self.assertEqual(self.pinecone[0][1]["vectors"][0]["metadata"]["singing"], 1)
 
     def test_nothing_is_called_unless_you_connected_it(self):
         self.keep()
-        self.assertEqual((self.box, self.workos, self.logged()), ([], [], []))
+        self.assertEqual((self.box, self.workos, self.pinecone, self.logged()), ([], [], [], []))
 
     def test_box_gets_one_folder_a_night_with_counts_and_no_names(self):
         self.connected = {"box"}
@@ -117,6 +129,63 @@ class Keepers(unittest.TestCase):
         actions = [body["event"]["action"] for method, _, body, _ in self.workos if method == "POST"]
         self.assertEqual(actions, ["carol.singer.confirmed", "carol.singer.let_go", "carol.singer.let_go"])
 
+    def test_pinecone_gets_eight_numbers_a_night_and_not_one_word(self):
+        self.connected = {"pinecone"}
+        self.pinecone_says = lambda path, body: (200, {"matches": [
+            {"id": "2026-12-27", "score": 1.0}, {"id": "2026-12-20", "score": 0.93217}]})
+        self.keep(NIGHT)
+        (up, sent), (ask, query) = self.pinecone
+        self.assertEqual((up, ask), ("/vectors/upsert", "/query"))
+        vector, = sent["vectors"]
+        self.assertEqual(vector["id"], "2026-12-27")
+        self.assertEqual((len(vector["values"]), partners.SOUND), (8, 8))
+        self.assertAlmostEqual(sum(v * v for v in vector["values"]), 1, places=4)
+        self.assertEqual(vector["metadata"], {"singing": 3, "longest_days": 120})
+        self.assertEqual(query, {"vector": vector["values"], "topK": 2, "includeValues": False,
+                                 "includeMetadata": False})
+
+        def words(thing):  # every string anywhere in what was sent, keys left out
+            if isinstance(thing, dict):
+                return [w for v in thing.values() for w in words(v)]
+            if isinstance(thing, list):
+                return [w for v in thing for w in words(v)]
+            return [thing] if isinstance(thing, str) else []
+        self.assertEqual(words([body for _, body in self.pinecone]), ["2026-12-27"])  # the date, and only numbers
+        for word in ("meera", "tomas", "ines", "photos", "example", "@"):
+            self.assertNotIn(word, json.dumps(self.pinecone).lower())
+        self.assertEqual(self.logged(), [("Pinecone remembered", "2026-12-20 0.932")])  # it skipped tonight itself
+
+    def test_the_sound_of_a_night_is_its_waits_and_how_far_off_it_sings(self):
+        sound = partners.sound(NIGHT)
+        self.assertEqual((sound[0], sound[1], sound[2]), (sound[3], 0, sound[3]))  # a third each, none at 7 to 29 days
+        self.assertGreater(sound[4], 0)  # two of the three are off the note
+        self.assertEqual(sound[7], 0)
+        self.assertNotEqual(sound, partners.sound({**NIGHT, "singers": NIGHT["singers"][:1]}))
+        self.assertEqual(partners.sound({"night": "2026-12-27", "singers": []}), [0, 0, 0, 0, 0, 0, 0, 1])  # silence
+
+    def test_the_same_night_twice_is_one_night_in_pinecone(self):
+        self.connected = {"pinecone"}
+        self.keep(NIGHT)
+        self.keep(NIGHT)
+        ups = [body["vectors"] for path, body in self.pinecone if path == "/vectors/upsert"]
+        self.assertEqual(ups[0], ups[1])  # the same id and the same numbers: Pinecone writes over it
+        self.assertEqual(self.logged(), [("Pinecone remembered", "")] * 2)  # no earlier night yet
+
+    def test_a_pinecone_refusal_is_logged_by_its_kind_and_the_night_goes_on(self):
+        from app import night
+        from tests.test_night import voice
+        self.connected = {"pinecone"}
+        self.pinecone_says = lambda path, body: (403, {"message": "something private"})
+        gmail, _, _ = world([ALL[0]])
+        self.assertTrue(night.rehearse(self.db, self.data, voice, None, gmail, NOW))
+        self.assertEqual(self.logged(), [("Pinecone failed", "RuntimeError")])
+
+    def test_what_pinecone_answers_is_never_trusted_into_the_log(self):
+        self.connected = {"pinecone"}
+        self.pinecone_says = lambda path, body: (200, {"matches": [{"id": "Meera said hello", "score": "x"}]})
+        self.keep(NIGHT)
+        self.assertEqual(self.logged(), [("Pinecone remembered", "")])
+
 
 class Wire(unittest.TestCase):
     def setUp(self):
@@ -142,6 +211,14 @@ class Wire(unittest.TestCase):
         self.assertEqual(workos.get_header("Idempotency-key"), "k1")
         for request in self.sent:
             self.assertIsNone(request.get_header("Authorization"))
+
+    def test_pinecone_is_told_which_api_it_speaks_and_sent_no_key(self):
+        self.assertEqual(gateway.pinecone("/query", {"topK": 2}), (200, {"id": "9"}))
+        request, = self.sent
+        self.assertEqual((request.full_url, request.get_method()), ("http://gate/pinecone/c1/query", "POST"))
+        self.assertEqual(request.get_header("X-pinecone-api-version"), "2026-07")
+        self.assertIsNone(request.get_header("Api-key"))
+        self.assertIsNone(request.get_header("Authorization"))
 
     def test_a_refusal_comes_back_as_its_number(self):
         self.fail = 409
