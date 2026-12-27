@@ -105,6 +105,16 @@ class Door(Base):
         waiting.close_answered(self.db, self.gmail, NOW)
         self.assertEqual(call(self.base + "/api/programme")[1]["answered"], 1)
 
+    def test_not_waiting_now_is_kinder_than_not_a_person(self):
+        """A real friend who needs no answer must be able to come back with a new letter."""
+        waiting.find(self.db, self.gmail, self.ask, NOW)
+        say = lambda answer: call(self.base + "/api/audition/1", answer)
+        self.assertEqual(say({"yes": False, "person": "maybe"})[0], 400)
+        self.assertEqual(say({"yes": False, "person": True})[:2], (200, {"ok": True}))
+        row = self.db.execute("select status from waiting where id = 1").fetchone()
+        self.assertEqual(row["status"], "let_go")
+        self.assertEqual(say({"yes": False})[0], 404)  # already decided
+
     def test_a_good_night_with_nobody(self):
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))
         self.assertEqual(self.door(), ({"ok": True, "model": True}, [], 0))

@@ -269,12 +269,16 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         @app.post("/api/audition/{waiting_id}")
         async def audition(waiting_id: int, request: Request):
             try:
-                yes = json.loads(await body_of(request, 1000))["yes"]
+                answer = json.loads(await body_of(request, 1000))
+                yes, person = answer["yes"], answer.get("person", False)
             except NONSENSE:
                 raise HTTPException(400, "Yes or no?") from None
+            if not isinstance(person, bool):
+                raise HTTPException(400, "Yes or no?")
             if yes is True:
                 return {"ok": waiting.confirm(db(), waiting_id, utc())}
-            return {"ok": choose(waiting_id, "not_a_person")["left"]}
+            # A person who needs no answer may write again. Something that is not a person never sings.
+            return {"ok": choose(waiting_id, "let_go" if person else "not_a_person")["left"]}
 
     @app.get("/stage-door")
     def door_page():
