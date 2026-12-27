@@ -2,6 +2,7 @@ import io
 import json
 import pathlib
 import unittest
+import urllib.error
 from unittest import mock
 
 from app import gateway
@@ -60,6 +61,15 @@ class Mail(unittest.TestCase):
             with self.assertRaises(RuntimeError) as caught:
                 gateway.mail("get_thread", threadId="t1")
             self.assertNotIn("secret", str(caught.exception))
+
+    def test_an_http_error_is_a_refusal_too(self):
+        """However the connector says "no such thread", one thread must not look like an outage."""
+        def refuse(request, timeout):
+            raise urllib.error.HTTPError(request.full_url, 404, "secret words", {}, io.BytesIO(b"secret words"))
+        with mock.patch("urllib.request.urlopen", refuse), self.assertRaises(RuntimeError) as caught:
+            gateway.mail("get_thread", threadId="t1")
+        self.assertEqual(str(caught.exception), "Gmail refused get_thread")
+        self.assertTrue(caught.exception.__suppress_context__)
 
     def test_the_standard_address_is_nowhere_in_the_code(self):
         root = pathlib.Path(gateway.__file__).parent.parent
