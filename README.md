@@ -33,7 +33,7 @@ export CAROL_LOCAL=1
 | How badly they sing | Days waited, nothing else | [music/pitch.py](music/pitch.py) |
 | When they leave as "answered" | Code, from your sent mail. You can also let someone go, but that never counts as answered | [app/waiting.py](app/waiting.py) |
 
-The stage door page shows who decided what, how many were waiting on day one and how many are left. If the model is down, the choir still sings, with stock verses. More in [docs/waiting-list.md](docs/waiting-list.md).
+The stage door page shows who decided what, how many were waiting on day one and how many are left. If the model is down, the choir still sings, with stock verses. From there you can print the morning's programme and, at home, hear the season so far: the same chorus as the choir grew and shrank. More in [docs/waiting-list.md](docs/waiting-list.md).
 
 ## Why this needs Sprites
 

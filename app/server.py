@@ -9,7 +9,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import night, reply, stage, store, waiting
+from app import night, reply, season, stage, store, waiting
+from music import melody
 from music.pitch import cents_off
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
@@ -161,7 +162,12 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         nights = [{**dict(r), "calls": json.loads(r["calls"]), "running": night.running(r, now)} for r in base.execute(
             "select id, night, started_at, seconds, ok, error, calls from programme"
             " order by id desc limit 14")]
-        return {"mode": mode, "people": people, "nights": nights, "tally": waiting.tally(base)}
+        names = {p["id"]: p["name"] for p in people}
+        dates = {r["id"]: r["night"] for r in base.execute("select id, night from programme")}
+        choirs = [{"night": dates.get(run, "Earlier"), "names": [names.get(n, "Someone") for n in who]}
+                  for run, who in season.choirs(data)]
+        return {"mode": mode, "people": people, "nights": nights, "tally": waiting.tally(base),
+                "season": choirs, "refrain": [melody.REFRAIN_ALL, melody.REFRAIN_ONE]}
 
     if mode == "stage":
         @app.post("/api/stage/{session}/send")
@@ -184,6 +190,13 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
             return found
 
     if mode == "home":
+        @app.get("/season.mp3")
+        def whole_season():
+            if not season.whole(data).is_file():
+                raise HTTPException(404)
+            return FileResponse(season.whole(data), media_type="audio/mpeg",
+                                headers={"Cache-Control": "private, no-cache"})
+
         @app.post("/api/rehearse", status_code=202)
         def rehearse():
             try:

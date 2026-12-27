@@ -10,6 +10,7 @@ th { font-weight: 600; white-space: nowrap; border-bottom: 2px solid #1b1410; } 
 td:nth-child(3) { font-variant-numeric: tabular-nums; }
 button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 16px; border: 0; border-radius: 10px; background: #0F5132; color: #FFF6E3; cursor: pointer; margin-right: 8px; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px #1b1410; border-radius: 10px; }
+audio { display: block; width: 100%; max-width: 480px; } ol { margin: 10px 0; padding-left: 24px; }
 article { border-bottom: 1px solid #e3d9c6; padding: 10px 0; }
 @media (max-width: 700px) {  /* each row becomes a card, so nothing hides off the side */
   table { min-width: 0; } thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

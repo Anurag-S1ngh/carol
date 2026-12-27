@@ -77,6 +77,13 @@ async function load() {
     $('headline').textContent = `${singers(sums.then)} on day one. ${sums.now} today.`;
     $('sums').textContent = `Day one was ${sums.day_one}, when the first singers joined. Since then: ${sums.answered} answered, with the reply found in Sent. ${sums.closed_by_you} closed by you, which doesn't count as answered. ${sums.joined} joined later.`;
   }
+  $('season').hidden = !door.season.length;
+  $('words').textContent = `They sing “${door.refrain[0]}” Someone alone sings “${door.refrain[1]}”`;
+  $('season').querySelector('ol').replaceChildren(...door.season.map(choir => {
+    const line = document.createElement('li');
+    line.textContent = `${choir.night}: ${choir.names.join(', ') || 'nobody. The band played alone.'}`;
+    return line;
+  }));
   const waiting = door.people.filter(p => p.status === 'audition');
   $('auditions').hidden = !waiting.length;
   $('auditions').querySelector('div').replaceChildren(...waiting.map(audition));
