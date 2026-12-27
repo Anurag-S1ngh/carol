@@ -88,6 +88,10 @@ All of this ran against a pretend Gmail and pretend voices. Fixed, each with a t
 
 axe-core 4.14.1 found no other WCAG 2.2 A or AA problems on the door, a solo, the reply letter and the stage door page, at 1280 x 720 and 390 x 844. It couldn't judge text over pictures, so contrast was measured from the pixels behind each line on the same screens.
 
+## The door tells the truth, Dec 27
+
+The door used to say "Nobody is waiting for you" after a failed rehearsal, on the first run before any audition, and when only quiet letters were waiting. It now says which of those it is and links to the stage door. Eight cases were tried in Chrome with a made-up programme. Only the server's part has an automatic test.
+
 ## The printed programme, Dec 27
 
 The stage door page links to a leaflet of this morning's show: who sings, their verse, how long they have waited, and a box to tick. Chrome made it into a one-page PDF on A4 and on US Letter, with the invented cast and with the pretend inbox. axe-core found no WCAG A or AA problems. It has not been through a real printer, and it was only tried in Chrome.

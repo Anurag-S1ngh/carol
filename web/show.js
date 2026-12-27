@@ -227,7 +227,9 @@ async function silence(justNow) {
   if (justNow) await speak(show.finale);
   sound.stop();
   setScene('silence');
-  $('count').textContent = 'Nobody is waiting for you.';
+  const more = show.auditions || show.quiet;  // not on stage, but still waiting
+  $('count').textContent = more ? 'Nobody is left singing.' : 'Nobody is waiting for you.';
+  if (more) pointTo(show.auditions ? `${people(show.auditions)} to audition` : `${show.quiet} waiting quietly`);
   $('bell').hidden = true;
   $('again').hidden = !show.invented;
   $('encore').disabled = $('skip').disabled = true;
@@ -384,6 +386,24 @@ function leave(singer) {
   bow(singer);
 }
 
+const people = n => n === 1 ? '1 person' : `${n} people`;
+
+function pointTo(words) {
+  $('next').hidden = false;
+  $('next').firstChild.textContent = words;
+}
+
+// What the door says when nobody can sing. Never "nobody is waiting" unless Carol looked and found nobody
+function closedDoor(failed) {
+  if (!show.last && !show.auditions) return ['The choir has not rehearsed yet.', 'Go to the stage door'];
+  if (show.auditions) return [`Nobody sings until you say so. ${people(show.auditions)} to audition.`, 'Hold the auditions'];
+  if (failed) return ['Last night\'s rehearsal failed, so Carol doesn\'t know who is waiting.', 'See what went wrong'];
+  if (show.wings) return [`${voices(show.wings)} warming up. They sing after the next rehearsal.`, 'Rehearse now'];
+  if (!show.last.model) return ['Carol couldn\'t look for new people last night. Nobody you chose is waiting.', 'See what went wrong'];
+  if (show.quiet) return [`Nobody is singing. ${people(show.quiet)} waiting quietly.`, 'See them at the stage door'];
+  return [];
+}
+
 async function start() {
   decorate($('snow'), $('lights'));
   $('aunt').append(drawAunt());
@@ -397,13 +417,17 @@ async function start() {
   $('credit').textContent = show.credit || '';
   $('credit').hidden = !show.credit;
   $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
+  const failed = show.last && !show.last.ok;
   if (!singers.length) {
-    if (show.wings || show.auditions) $('count').textContent = 'They are still rehearsing. Come back in the morning.';
-    else silence(false);
+    const [says, link] = closedDoor(failed);
+    if (!says) return silence(false);
+    $('count').textContent = says;
+    pointTo(link);
+    $('bell').hidden = true;
     return;
   }
   const all = singers.length + show.wings;
-  $('count').textContent = `${voices(all)} behind this door.`;
+  $('count').textContent = `${voices(all)} behind this door.` + (failed ? ' Last night\'s rehearsal failed, so this is the show from before.' : '');
   $('bell').disabled = false;
 }
 
