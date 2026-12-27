@@ -120,6 +120,9 @@ class Home(Base):
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))
         show = call(self.base + "/api/programme")[1]
         singer = show["singers"][0]
+        self.assertEqual(call(self.base + "/season.mp3")[2]["Content-Type"], "audio/mpeg")
+        self.assertEqual(call(self.base + "/api/stage-door")[1]["season"][-1],
+                         {"night": NOW.date().isoformat(), "names": ["<img"]})
         self.assertEqual(singer["name"], "<img")  # as data; the page may only set it as text
         self.assertEqual(call(self.base + singer["solo"])[2]["Content-Type"], "audio/mpeg")
         at = f"{self.base}/api/waiting/{singer['id'][1:]}"
@@ -339,6 +342,8 @@ class Stage(Base):
     def test_audio_path_cannot_wander(self):
         for path in ("/audio/..%2fcarol.db", "/audio/carol.db", "/audio/%2e%2e/carol.db"):
             self.assertEqual(call(self.base + path)[0], 404)
+        self.assertEqual(call(self.base + "/season.mp3")[0], 404)
+        self.assertEqual(call(self.base + "/api/stage-door")[1]["season"], [])
 
     def test_page_headers(self):
         for path in ("/", "/stage-door", "/leaflet"):

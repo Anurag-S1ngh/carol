@@ -92,6 +92,10 @@ axe-core 4.14.1 found no other WCAG 2.2 A or AA problems on the door, a solo, th
 
 The stage door page links to a leaflet of this morning's show: who sings, their verse, how long they have waited, and a box to tick. Chrome made it into a one-page PDF on A4 and on US Letter, with the invented cast and with the pretend inbox. axe-core found no WCAG A or AA problems. It has not been through a real printer, and it was only tried in Chrome.
 
+## The season recording, Dec 27
+
+At home, the chorus is kept each time the choir changes, and joined into one recording on the stage door page. Tested with a different hum for each singer: the right voices are heard in each part, and the last part is the band alone. In Chrome, with the pretend inbox, four choirs made 40 seconds. It has not been tried over real nights. The recordings hold no names, but they stay in the data folder until you delete `data/season`.
+
 ## Not measured
 
 - Whether anyone laughs, understands the words or notices a voice leaving

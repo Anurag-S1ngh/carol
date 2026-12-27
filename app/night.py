@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-from app import songs, store, sweater, verses, waiting
+from app import season, songs, store, sweater, verses, waiting
 from music import band, bend, melody, syllables
 from music.pitch import cents_off
 
@@ -256,6 +256,12 @@ def perform(db, data, speak, ask, gmail, now, verse_for=None):
                 "quote": row["quote"],
                 "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
         show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
+        if gmail:  # the invented cast never changes, so it has no season
+            try:
+                season.keep(data, run, show)
+            except Exception as error:  # nice to have, so it never costs you the show
+                with db:
+                    store.log(db, at, "season recording failed", detail=type(error).__name__)
         with db:  # last of all: the page only reads finished programmes
             db.execute("update programme set ok = 1, body = ?, finished_at = ?, seconds = ?,"
                        " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
