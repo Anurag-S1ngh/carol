@@ -57,11 +57,14 @@ def check(line, full_name):
 
 
 def write(ask, full_name, topic, quote, seat):
-    """Two tries with the model, then a stock verse."""
+    """Two tries with the model, then a stock verse. A dead model must not cancel the night."""
     if ask:
         prompt = PROMPT + json.dumps({"topic": topic, "message": quote}, ensure_ascii=False)
         for _ in range(2):
-            line = check(ask(prompt), full_name)
+            try:
+                line = check(ask(prompt), full_name)
+            except Exception:
+                break
             if line:
                 return line
     return STOCK[seat % len(STOCK)]

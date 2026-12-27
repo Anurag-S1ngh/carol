@@ -214,7 +214,7 @@ def decide(opinion):
 
 
 def find(db, gmail, ask, now, limit=10):
-    """Propose new people for the audition, best signals first."""
+    """Propose new people for the audition, best signals first. If the model fails, stop there."""
     me, names = owner(gmail)
     people = {}
     for thread in search(gmail, SEARCH):
@@ -230,8 +230,13 @@ def find(db, gmail, ask, now, limit=10):
             break
         opinion = None
         for _ in range(2):
-            opinion = opinion or read_opinion(ask(prompt_for(person), person["thread_id"]),
-                                              person["words"])
+            if opinion:
+                break
+            try:  # only the model: a Gmail failure must still end the night
+                answer = ask(prompt_for(person), person["thread_id"])
+            except Exception:
+                return
+            opinion = read_opinion(answer, person["words"])
         verdict = decide(opinion) if opinion else None
         with db:
             if not verdict:

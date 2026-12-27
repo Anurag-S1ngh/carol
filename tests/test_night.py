@@ -11,7 +11,7 @@ from app import local, night, songs, stage, store, sweater, verses, waiting
 from music import bend, melody, syllables
 from tests.test_music import buzz
 from tests.test_waiting import world
-from tests.threads import ALL, ME, NOW, friend, msg
+from tests.threads import ALL, NOW, says
 
 
 def voice(text, name):
@@ -210,6 +210,71 @@ class Night(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertTrue(night.rehearse(db, pathlib.Path(folder), self.speak, None, gmail, NOW))
         self.assertEqual(night.current(db)["singers"], [])
+
+
+class ModelOutage(unittest.TestCase):
+    """The model is down. People you already confirmed still sing."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = pathlib.Path(folder.name)
+        self.db = store.connect(":memory:")
+        cases = [c for c in ALL if c["want"] == "audition"][:6]
+        first, ask, _ = world(cases[:2])
+        waiting.find(self.db, first, ask, NOW)
+        for row in self.db.execute("select id from waiting").fetchall():
+            waiting.confirm(self.db, row["id"], NOW)
+        self.gmail, self.answer, _ = world(cases)
+        self.asked = []
+
+    def dead(self, prompt):
+        self.asked.append(prompt)
+        raise OSError("the model repeated: Did you ever find the wedding photos?")
+
+    def rehearse(self, ask, gmail=None):
+        return night.rehearse(self.db, self.data, voice, ask, gmail or self.gmail, NOW)
+
+    def log(self):
+        return [tuple(r) for r in self.db.execute("select kind, detail from event")]
+
+    def test_the_confirmed_sing_stock_verses_and_nobody_is_added(self):
+        self.assertTrue(self.rehearse(self.dead))
+        show = night.current(self.db)
+        self.assertEqual(len(show["singers"]), 2)
+        for singer in show["singers"]:
+            self.assertIn(singer["verse"], verses.STOCK)
+        self.assertEqual(self.db.execute("select count(*) from waiting").fetchone()[0], 2)
+
+    def test_the_failure_is_logged_once_by_type_only(self):
+        self.rehearse(self.dead)
+        self.assertEqual([e for e in self.log() if e[0] == "model failed"], [("model failed", "OSError")])
+        self.assertNotIn("wedding", str(self.log()))
+
+    def test_a_dead_model_is_not_asked_again_that_night(self):
+        """Each try can hang for a minute, and the scheduled run is stopped after fifteen."""
+        self.rehearse(self.dead)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_model_that_dies_after_the_auditions_costs_only_the_verses(self):
+        def ask(prompt):
+            if prompt.startswith(verses.PROMPT):
+                raise TimeoutError
+            return json.dumps(says("nothing like the message", person="no"))
+        self.assertTrue(self.rehearse(ask))
+        self.assertIn(("model failed", "TimeoutError"), self.log())
+
+    def test_gmail_failing_while_looking_for_people_keeps_the_last_show(self):
+        self.assertTrue(self.rehearse(None))
+        before = night.current(self.db)
+
+        def gmail(tool, **asked):
+            if asked.get("query") == waiting.SEARCH:
+                raise RuntimeError("Gmail refused")
+            return self.gmail(tool, **asked)
+        self.assertFalse(self.rehearse(self.dead, gmail))
+        self.assertEqual(night.current(self.db), before)
+        self.assertIn(("rehearsal failed", "RuntimeError"), self.log())
 
 
 if __name__ == "__main__":
