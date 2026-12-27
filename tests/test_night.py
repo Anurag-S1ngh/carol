@@ -8,7 +8,7 @@ import unittest
 import numpy as np
 
 from app import local, night, songs, stage, store, sweater, verses, waiting
-from music import bend, melody
+from music import bend, melody, syllables
 from tests.test_music import buzz
 from tests.test_waiting import world
 from tests.threads import ALL, ME, NOW, friend, msg
@@ -158,6 +158,16 @@ class Night(unittest.TestCase):
         self.assertEqual(len(lengths), 1)
         for path in files + [self.show["finale"]["audio"], self.show["band"]]:
             self.assertGreater((self.data / path.lstrip("/")).stat().st_size, 1000)
+
+    def test_the_caption_knows_when_each_word_is_sung(self):
+        lines = [(s["verse"], s["verse_times"], 7.5) for s in self.show["singers"]]
+        lines += [(self.show["refrain"], self.show["refrain_times"], 10),
+                  (self.show["refrain_alone"], self.show["alone_times"], 10)]
+        for text, times, seconds in lines:
+            self.assertEqual(len(times), len(syllables.words(text)), text)
+            self.assertEqual(times, sorted(set(times)))
+            self.assertAlmostEqual(times[0], 0.2)
+            self.assertLess(times[-1], seconds)
 
     def test_failed_night_keeps_last_programme(self):
         def dead(text, name):

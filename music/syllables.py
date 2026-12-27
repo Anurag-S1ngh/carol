@@ -177,6 +177,15 @@ def starts(notes, beats, syllables):
     return [s[0] for s in slots]
 
 
+def word_times(text, notes, beats, seconds, lead, tail):
+    """When each word starts, in seconds, so the caption can follow the singing."""
+    total = sum(beats)
+    beat = (seconds - lead - tail) / total
+    onsets = swing(text, starts(notes, beats, count(text)), total)
+    firsts = np.cumsum([0] + [count_word(w) for w in words(text)])[:-1]
+    return [round(float(lead + onsets[n] * beat), 2) for n in firsts]
+
+
 def warp(found, onsets, end, frames, length):
     """For each output frame, the spoken frame to use. Vowels stretch a lot, consonants a little."""
     slower = np.clip(((end - onsets[0]) / length) ** 0.5, 1, 1.8)

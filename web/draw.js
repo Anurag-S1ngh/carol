@@ -283,7 +283,7 @@ export function drawAunt() {
     put(el('ellipse', {cx: x + side * 14, cy: 113, rx: 9, ry: 5.5, fill: '#FF5FA2', opacity: .75}));
   }
   put(line('M57 92a17 17 0 1 0 34 0a17 17 0 1 0-34 0M109 92a17 17 0 1 0 34 0a17 17 0 1 0-34 0M91 90q9-6 18 0', '#E9A820', 3.4), dot(134, 109, 2, '#3a1c0a'));
-  put(shape('M78 119q11-10 22-3 11-7 22 3-8 17-22 17t-22-17z', '#D81E5B', 3), line('M82 120q18 6 36 0', COAL, 2.4), line('M88 116q5-3 8-1', '#fff', 2));
+  put(el('g', {class: 'lips'}, shape('M78 119q11-10 22-3 11-7 22 3-8 17-22 17t-22-17z', '#D81E5B', 3), line('M82 120q18 6 36 0', COAL, 2.4), line('M88 116q5-3 8-1', '#fff', 2)));
   [['#FF5FA2', 34, 44], ['#7CE0FF', 60, 37], ['#7DDB5B', 140, 37], ['#FF4336', 166, 44]].forEach(([fill, x, y]) =>
     put(shape(`M${x - 9} ${y}l5-8h8l5 8-9 11z`, fill, 2), line(`M${x - 9} ${y}h18M${x - 3} ${y}l3 10 3-10`, '#fff', 1, {opacity: .7})));
   // Holly and a cherry, worn like a hat
@@ -465,6 +465,11 @@ export function decorate(snow, lights) {
   for (const name of ['left', 'right']) wire(name, '0 0 24 100', 'M12 0' + down.map((y, i) => `Q${i % 2 ? 18 : 4} ${y - 5} 11 ${y}`).join('') + 'V100');
   across.forEach(([x, y], i) => bulb(i, {left: `calc(${x / 10}% - 7px)`, top: `${y - 1}px`}, i % 2 ? 7 : -8));
   down.forEach((y, i) => { bulb(i + 2, {left: '4px', top: `${y}%`}, -38); bulb(i + 5, {right: '4px', top: `${y}%`}, 38); });
+}
+
+export function drawLetter() {
+  return el('svg', {viewBox: '0 0 72 50'}, shape('M3 3h66v44H3z', '#FFFAF0', 3), line('M3 46L28 24M69 46L44 24', COAL, 2), shape('M3 3L36 31 69 3z', '#FFF1CF', 3),
+    shape('M36 36q-12-8-8-15 5-5 8 1 3-6 8-1 4 7-8 15z', '#E0263C', 2));
 }
 
 export function drawFootprints() {

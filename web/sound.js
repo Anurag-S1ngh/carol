@@ -26,20 +26,23 @@ export function load(url) {
   return saved.get(url);
 }
 
-export function doorbell() {
+function ring(notes, loud) {
   if (!context) return;
-  [[659, 0], [523, .55]].forEach(([pitch, wait]) => {
+  notes.forEach(([pitch, wait]) => {
     const bell = context.createOscillator(), gain = context.createGain(), at = context.currentTime + wait;
     bell.type = 'triangle';
     bell.frequency.value = pitch;
     gain.gain.setValueAtTime(.0001, at);
-    gain.gain.exponentialRampToValueAtTime(.32, at + .015);
+    gain.gain.exponentialRampToValueAtTime(loud, at + .015);
     gain.gain.exponentialRampToValueAtTime(.0001, at + 1.3);
     bell.connect(gain).connect(master);
     bell.start(at);
     bell.stop(at + 1.4);
   });
 }
+
+export const doorbell = () => ring([[659, 0], [523, .55]], .32);
+export const chime = () => ring([[784, .9], [988, 1.02], [1175, 1.14], [1568, 1.28]], .1);  // as the letter lands
 
 // Start tracks together. `ended` settles when they finish, or when stop() is called.
 export async function play(tracks, silentSeconds) {

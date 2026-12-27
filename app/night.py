@@ -10,7 +10,7 @@ import time
 import numpy as np
 
 from app import songs, store, sweater, verses, waiting
-from music import band, bend, melody
+from music import band, bend, melody, syllables
 from music.pitch import cents_off
 
 VOICES = [f"aura-2-{name}-en" for name in
@@ -127,14 +127,20 @@ def compose(singers, data, speak, run):
                 return voice + band.play(seconds) if backed else voice
             return make
 
+        def times(text, seconds):
+            """The caption follows the top line. Lower parts may move a word by a fraction of a beat."""
+            return syllables.word_times(text, melody.PARTS["soprano"], melody.REFRAIN_BEATS, seconds,
+                                        bend.LEAD * bend.FRAME_MS / 1000, bend.TAIL * bend.FRAME_MS / 1000)
+
+        solo = songs.SOLO if recorded else SOLO
         for seat, s in enumerate(singers):
             cents = cents_off(s["days"], seat)
             key = f"w{s['id']}"
             shown.append({
                 "id": key, "name": s["name"], "days": s["days"], "cents_off": cents,
                 "verse": s["verse"], "quote": s["quote"], "sweater": s["sweater"],
-                "solo": keep(f"{key}-solo", sung(s, 0, s["verse"], "soprano",
-                                              songs.SOLO if recorded else SOLO, cents, True)),
+                "solo": keep(f"{key}-solo", sung(s, 0, s["verse"], "soprano", solo, cents, True)),
+                "verse_times": times(s["verse"], solo),
                 "alone": keep(f"{key}-alone", sung(s, 2, melody.REFRAIN_ONE, "soprano", ALONE, cents)),
                 "refrain_parts": {
                     part: keep(f"{key}-{part}", sung(
@@ -147,6 +153,7 @@ def compose(singers, data, speak, run):
         music = keep("band", lambda: band.play(REFRAIN))  # its own track: it plays on when a singer leaves
         list(pool.map(lambda job: save(job[1](), job[0]), jobs))
     return {"refrain": melody.REFRAIN_ALL, "refrain_alone": melody.REFRAIN_ONE,
+            "refrain_times": times(melody.REFRAIN_ALL, REFRAIN), "alone_times": times(melody.REFRAIN_ONE, ALONE),
             "parts": {n: melody.parts_for(n) for n in (2, 3, 4)},
             "finale": finale, "band": music, "singers": shown,
             "credit": songs.CREDIT if recorded else ""}

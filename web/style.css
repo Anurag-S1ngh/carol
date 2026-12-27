@@ -99,11 +99,13 @@ body[data-scene=silence] #lights { display: none; }
 /* The choir */
 #talk { position: sticky; top: 28px; z-index: 4; display: flex; align-items: flex-end; gap: 14px; max-width: 760px; margin: 18px auto 0; }
 #aunt { flex: 0 0 clamp(104px, 18vw, 158px); }
+.lips { transform-box: fill-box; transform-origin: center; } #aunt.speaking .lips { animation: sing .19s infinite alternate; }
 #aunt.speaking svg { animation: wobble .5s infinite alternate; }
 #words { flex: 1; min-height: 98px; position: relative; border: 3px solid var(--coal); border-radius: 20px; box-shadow: 0 5px 0 #0007; background: #fffaf0; }
 #words.aunt-says::before { content: ""; position: absolute; left: -17px; bottom: 22px; border: 9px solid transparent; border-right-color: var(--coal); border-left: 0; border-right-width: 15px; }
 #words.aunt-says::after { content: ""; position: absolute; left: -11px; bottom: 25px; border: 6px solid transparent; border-right-color: #fffaf0; border-left: 0; border-right-width: 11px; }
 #who { margin: 0; font-weight: 700; font-size: 15px; }
+.word { color: #75614f; border-radius: 6px; padding: 0 3px; margin: 0 -3px; transition: background .12s, color .12s; } .word.sung { color: var(--coal); } .word.now { background: #ffc2dc; }
 #caption { margin: 2px 0 0; font-size: clamp(19px, 3.4vw, 26px); font-weight: 700; line-height: 1.25; }
 /* The hall behind the door. --floor is set by show.js */
 body[data-scene=show] { background: #6e3910; }
@@ -158,10 +160,15 @@ body[data-scene=show] #snow { display: none; }  /* you are indoors */
 @keyframes walk { from { transform: rotate(-6deg) translateY(0); } to { transform: rotate(6deg) translateY(-9px); } }
 .bowing, .leaving { position: relative; z-index: 3; }
 .leaving { transform: translate(var(--away, 60vw), -30px) scale(.42); opacity: 0; transition: transform 4.2s ease-in, opacity 1.6s ease-in 2.6s; }
+.letter { position: absolute; z-index: 5; left: 50%; top: calc(var(--fig) * .47); width: calc(var(--fig) * .2); margin-left: calc(var(--fig) * -.1); }
+.letter svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 3px 0 #0005); }
+.glad { z-index: 6; } .glad .figure { animation: jump .42s 2 cubic-bezier(.3, 0, .4, 1); transform-origin: 50% 100%; }
+@keyframes jump { 0%, 100% { transform: scale(1.06, .93); } 45% { transform: translateY(-24px) scale(.97, 1.05); } }
 .leaving .arm-wave { animation: wave .3s infinite alternate; transform-box: fill-box; transform-origin: 10% 0; }
 @keyframes wave { from { transform: rotate(-95deg); } to { transform: rotate(-135deg); } }
 #wings { width: fit-content; margin: 26px auto 0; font-weight: 700; }
 #sent { max-width: 620px; width: 100%; margin: 30px auto 0; }
+body[data-scene=show] #sent { margin-top: 110px; }  /* below the button bar until you scroll */
 #sent ul { list-style: none; padding: 0; margin: 6px 0 0; } #sent li { padding: 6px 0; border-top: 1px solid #1b141033; }
 #sent h2 { margin: 0; font-size: 20px; }
 #sent li { white-space: pre-wrap; overflow-wrap: anywhere; }

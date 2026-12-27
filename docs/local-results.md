@@ -76,4 +76,4 @@ In the finished show, with the music on, the speech recogniser got three of the 
 - Singers with similar voices may cross over each other in the harmony.
 - "Answer us" and "answer me" are hard to make out with one, two or three singers. The caption is always shown.
 - Syllables are counted from English spelling and found by loudness. An unusual word can put a line slightly off its notes.
-- Captions show a whole line at a time, not word by word.
+- Sung captions light up word by word, timed from the score. Lower parts may be a fraction of a beat off. Aunt Marzipan's spoken captions still show a whole line at a time.

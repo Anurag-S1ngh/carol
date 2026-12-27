@@ -1,4 +1,4 @@
-import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, drawSinger} from './draw.js';
+import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, drawLetter, drawSinger} from './draw.js';
 import * as sound from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -20,10 +20,25 @@ async function api(path, body) {
 const voices = n => `${n} ${n === 1 ? 'voice' : 'voices'}`;
 const node = singer => $(singer.id);
 
+let following = [];  // timers that move the caption along
+
 function caption(who, words) {
+  following.forEach(clearTimeout);
   $('who').textContent = who;
   $('caption').textContent = words;
   $('words').classList.toggle('aunt-says', who === 'Aunt Marzipan');
+}
+
+function follow(times) {  // light up each word as it is sung
+  const pieces = $('caption').textContent.split(/(\p{L}+(?:['’]\p{L}+)*)/u);  // every second piece is a word
+  if (times?.length !== (pieces.length - 1) / 2) return;
+  const spans = pieces.map((piece, i) => i % 2 ? Object.assign(document.createElement('span'), {textContent: piece, className: 'word'}) : piece);
+  $('caption').replaceChildren(...spans);
+  const sung = spans.filter((_, i) => i % 2);
+  following = times.map((at, i) => setTimeout(() => {
+    sung[i - 1]?.classList.remove('now');
+    sung[i].classList.add('sung', 'now');
+  }, at * 1000));
 }
 
 function pose(active) {  // null: everyone together. A singer: they step forward
@@ -95,11 +110,13 @@ async function speak(line) {
   $('aunt').classList.remove('speaking');
 }
 
-function refrain() {
+async function refrain() {
   pose(null);
   const alone = singers.length === 1;
   caption(alone ? singers[0].name : 'Everyone', alone ? show.refrain_alone : show.refrain);
-  return sound.play(tracksNow(), 10);
+  const mine = turn, song = await sound.play(tracksNow(), 10);
+  if (mine === turn) follow(alone ? show.alone_times : show.refrain_times);
+  return song;
 }
 
 function rest() {
@@ -121,11 +138,43 @@ async function perform() {
     pose(s);
     node(s).scrollIntoView({block: 'nearest', behavior: calm ? 'auto' : 'smooth'});
     caption(s.name, s.verse);
-    await (await sound.play({solo: s.solo}, 6)).ended;
+    const solo = await sound.play({solo: s.solo}, 7.5);
+    if (mine === turn) follow(s.verse_times);
+    await solo.ended;
     if (mine !== turn) return;
   }
   await (await refrain()).ended;
   if (mine === turn) rest();
+}
+
+// Your letter goes from your hands to theirs
+async function deliver(leaver) {
+  const item = node(leaver), letter = document.createElement('div');
+  caption('Aunt Marzipan', `Post for ${leaver.name}!`);
+  pose('nobody');
+  item.scrollIntoView({block: 'center', behavior: 'instant'});
+  letter.className = 'letter';
+  letter.setAttribute('aria-hidden', 'true');
+  letter.append(drawLetter());
+  item.append(letter);
+  sound.chime();
+  if (!calm) {
+    const to = letter.getBoundingClientRect(), x = innerWidth / 2 - to.x - to.width / 2, y = innerHeight - to.y;
+    await letter.animate([{transform: `translate(${x}px, ${y}px) rotate(-30deg) scale(2.6)`}, {transform: `translate(${x * .55}px, ${y * .2 - 130}px) rotate(14deg) scale(1.9)`, offset: .5}, {transform: 'none'}],
+      {duration: 1300, easing: 'cubic-bezier(.35, .1, .3, 1)'}).finished;
+  }
+  item.classList.add('glad');
+  await wait(1100);
+}
+
+function closeRanks(gone) {  // the others shuffle up instead of jumping
+  const before = new Map(singers.map(s => [s, node(s).getBoundingClientRect()]));
+  gone.remove();
+  layFloor();
+  if (!calm) singers.forEach(s => {
+    const was = before.get(s), now = node(s).getBoundingClientRect();
+    node(s).animate([{transform: `translate(${was.x - now.x}px, ${was.y - now.y}px)`}, {transform: 'none'}], {duration: 650, easing: 'cubic-bezier(.3, 1.3, .5, 1)'});
+  });
 }
 
 async function bow(leaver) {
@@ -133,8 +182,8 @@ async function bow(leaver) {
   sound.stop();
   $('skip').disabled = $('encore').disabled = true;
   document.querySelectorAll('.singer button').forEach(b => { b.disabled = true; });
+  await deliver(leaver);
   const item = node(leaver), song = await refrain();
-  item.scrollIntoView({block: 'center', behavior: calm ? 'auto' : 'smooth'});
   await wait(1800);
   item.classList.add('bowing');
   await wait(1700);
@@ -143,7 +192,7 @@ async function bow(leaver) {
   song.fade(leaver.id, 3.6);  // the music goes on without them
   await song.ended;
   singers = singers.filter(s => s !== leaver);
-  item.remove();
+  closeRanks(item);
   pose('nobody');
   await speak(leaver.farewell);
   if (mine !== turn) return;
