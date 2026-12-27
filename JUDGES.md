@@ -1,6 +1,6 @@
 # For judges
 
-**Status, Dec 27: not on a Sprite yet.** Until it is, follow "Try it on a Mac" in the [README](README.md).
+**Status, Dec 27: not on a Sprite yet.** Until it is, follow "Try it on a Mac or Linux" in the [README](README.md).
 
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
