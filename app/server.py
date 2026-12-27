@@ -240,6 +240,8 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         @app.post("/api/waiting/{waiting_id}/check")
         def check(waiting_id: int):
             base = db()
+            if base.execute("select 1 from waiting where id = ? and status = 'answered'", (waiting_id,)).fetchone():
+                return {"left": True}  # found already, by the night run or another tab
             who = person(base, waiting_id)
             try:
                 return {"left": waiting.check(base, gmail, who, utc())}

@@ -151,7 +151,9 @@ class Night(unittest.TestCase):
     def test_programme(self):
         self.assertTrue(self.ok)
         self.assertEqual((len(self.show["singers"]), self.show["wings"]), (4, 2))
+        self.assertIn("You have written to them before.", [why for s in self.show["singers"] for why in s["why"]])
         for singer in self.show["singers"]:
+            self.assertTrue(all(why[0].isupper() and why.endswith(".") for why in singer["why"]))
             size = {0: 0, 7: 25, 30: 50, 90: 90}[max(d for d in (0, 7, 30, 90) if d <= singer["days"])]
             self.assertEqual(abs(singer["cents_off"]), size)
             self.assertEqual(singer["sweater"]["bulbs"], singer["days"] // 7)
