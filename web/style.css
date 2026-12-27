@@ -17,6 +17,10 @@ body {
 }
 #scenery { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 body[data-scene=show] #scenery { animation: lights-up 1.1s; }
+/* hall.js draws the same scenery with depth, on its own canvas. These rules hold only while it is running */
+#hall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.hall3d #scenery { visibility: hidden; } .hall3d #snow { display: none; } .hall3d .singing::before { opacity: 0; }
+.hall3d h1 { text-shadow: .008em .01em 0 #f3d9a4, .016em .02em 0 #e3bd76, .024em .03em 0 #cf9f4f, .032em .04em 0 #b07d33, .04em .05em 0 #7d5420, .05em .075em .02em #2a1608cc, 0 .12em .3em #0b1430b3; }  /* cut from thick card, gilt on the edge */
 @keyframes lights-up { from { opacity: 0; } }
 main { max-width: 1060px; margin: 0 auto; position: relative; z-index: 2; }  /* above the snow */
 .panel, dialog {

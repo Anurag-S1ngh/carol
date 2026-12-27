@@ -159,6 +159,41 @@ async def play(chrome, url, size):
         return False
 
 
+async def depth(chrome, url):
+    """The WebGL hall, for a visitor who has not asked for less motion. Decoration: with it or without, the page must work."""
+    context = await chrome.new_context(viewport={"width": 1280, "height": 720})
+    visitor = Visitor(await context.new_page(), (1280, 720))
+    page = visitor.page
+    try:
+        await page.goto(url)
+        await visitor.until("the bell is ready", "!document.getElementById('bell').disabled")
+        for _ in range(50):  # hall.js loads late. A machine without WebGL never gets it, and that is fine
+            if await page.evaluate("document.body.classList.contains('hall3d')"):
+                break
+            await asyncio.sleep(0.2)
+        drawn = await page.evaluate("""() => { const hall = document.getElementById('hall'); return hall && [hall.getAttribute('aria-hidden'),
+            hall.tabIndex, getComputedStyle(hall).pointerEvents, getComputedStyle(document.getElementById('scenery')).visibility].join(); }""")
+        assert drawn in (None, "true,-1,none,hidden"), f"the WebGL canvas is in the way: {drawn}"
+        visitor.say("the hall is drawn in WebGL" if drawn else "no WebGL here: the flat picture stays")
+        await visitor.tab_to("#bell")
+        await page.keyboard.press("Enter")
+        await visitor.until("the door opened", "document.body.dataset.scene === 'show'")
+        await visitor.until("the first button has the focus", "document.activeElement.matches('.singer button')")
+        await page.keyboard.press("2")
+        await visitor.tab_to("#skip")
+        await page.keyboard.press("Enter")
+        await visitor.until("Skip stopped the song", "!document.getElementById('encore').disabled")
+        for button in await page.locator(".singer button").all():
+            await button.click(trial=True, timeout=3000)
+        wide = await page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        assert wide <= 0, f"the page is {wide} px wider than the window"
+        assert not visitor.troubles, visitor.troubles
+        return True
+    except Exception as error:
+        visitor.say(f"FAILED: {error}")
+        return False
+
+
 async def main():
     found = next(filter(None, map(shutil.which, ("google-chrome", "chromium", "chromium-browser"))), None)
     if not found:
@@ -166,7 +201,7 @@ async def main():
     with stage() as url:
         async with async_playwright() as tools:
             chrome = await tools.chromium.launch(executable_path=found)
-            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES))
+            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url))
             await chrome.close()
     print("ok" if all(good) else "FAILED")
     return all(good)

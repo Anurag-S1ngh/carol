@@ -319,6 +319,23 @@ class Stage(Base):
         self.assertNotIn("//cdn", page)
         self.assertIn(b"GSAP", urllib.request.urlopen(self.base + "/vendor/gsap.min.js").read(300))
 
+    def test_the_3d_library_is_served_from_here_and_no_script_comes_from_another_site(self):
+        page = urllib.request.urlopen(self.base + "/").read().decode()
+        scripts = re.findall(r"<script[^>]*\bsrc=\"([^\"]+)\"", page)
+        self.assertTrue(scripts)
+        for src in scripts:
+            self.assertNotRegex(src, r"^(https?:)?//")
+        self.assertNotIn("three", page)  # it is loaded late, by hall.js, never by the page itself
+        hall = urllib.request.urlopen(self.base + "/hall.js").read().decode()
+        imports = re.findall(r"from '([^']+)'", hall)
+        self.assertEqual(imports, ["./vendor/three.min.js"])
+        self.assertNotRegex(hall, r"https?://")
+        with urllib.request.urlopen(self.base + "/vendor/three.min.js") as reply:
+            self.assertIn("javascript", reply.headers["Content-Type"])
+            start = reply.read(300)
+        self.assertIn(b"three.js", start)
+        self.assertIn(b"MIT License", start)
+
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
         try:  # the stage may hang up before the whole upload has left. That is a refusal too

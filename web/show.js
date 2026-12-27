@@ -8,6 +8,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const session = sessionStorage.carol ||= crypto.randomUUID();
 let show, singers = [], turn = 0;  // `turn` changes whenever a new act takes over
+let hall = null;  // the WebGL scenery, once it has loaded and if this machine can draw it
 
 async function api(path, body) {
   const audio = body instanceof Blob;
@@ -75,7 +76,8 @@ function paint() {  // only when something has moved
   const key = [scene, canvas.clientWidth, canvas.clientHeight, ...(scene === 'show' ? [floor] : Object.values(door))].map(v => +v ? Math.round(v) : v).join();
   if (key === painted || (scene === 'show' ? !floor : !door.w)) return;
   painted = key;
-  if (scene === 'show') paintHall(canvas, floor); else paintNight(canvas, door, scene === 'silence');
+  if (scene === 'show') paintHall(canvas, floor, hall?.layers[1]); else paintNight(canvas, door, scene === 'silence', hall?.layers);
+  hall?.painted(scene, scene === 'show' ? {floor} : {door});
 }
 
 // How they sound, in words. Code picked the number from how long they have waited
@@ -518,6 +520,16 @@ async function sentSince() {
   else { await silence(false); $('count').textContent = `${gone} Nobody is waiting for you.`; }
 }
 
+async function buildHall() {  // late, so the first picture is never kept waiting. Not for reduced motion
+  const flat = () => { hall = null; depth.stage(null); painted = ''; paint(); };
+  try { hall = depth.on ? (await import('./hall.js')).start({scenery: $('scenery'), gsap: window.gsap, gone: flat}) : null; } catch { hall = null; }
+  if (!hall) return;
+  depth.stage(hall);
+  painted = '';
+  paint();
+}
+
+addEventListener('load', () => setTimeout(buildHall, 60));
 addEventListener('resize', layFloor);
 const settled = new ResizeObserver(paint);  // the house has to stand where the door is
 [$('scenery'), $('doorstep'), $('doorway'), $('tagline'), $('invented')].forEach(part => settled.observe(part));
