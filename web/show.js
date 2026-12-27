@@ -142,7 +142,11 @@ function rest() {
   pose('nobody');
   $('skip').disabled = true;
   $('encore').disabled = !singers.length;
-  caption('Aunt Marzipan', singers.length ? 'Well? Pick one. Answer them.' : '');
+  // The shortest wait is the easiest to answer, and one answer makes the next one easier.
+  const easy = singers.length > 1 && singers.reduce((a, b) => (b.days < a.days ? b : a));
+  singers.forEach(s => node(s)?.toggleAttribute('data-easy', s === easy));
+  caption('Aunt Marzipan', easy ? `Well? Pick one. ${easy.name} has waited least. Start there.`
+    : singers.length ? 'Well? Answer them.' : '');
 }
 
 async function perform() {

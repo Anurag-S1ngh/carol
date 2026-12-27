@@ -111,6 +111,10 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## Start with the easiest, Dec 27
+
+When more than one singer is left, Aunt Marzipan names the one who has waited least and that singer's button gets a gold ring. The reason: in one study (Aknin and Sandstrom, 2024), people who first practised by messaging current friends were more likely to then write to an old friend, 53% against 31%. Using that for overdue replies is our guess. Nobody has tested whether it helps here. Seen in Chrome at 1280 x 720 and 390 x 844.
+
 ## A kinder no at the audition, Dec 27
 
 "No" at the audition used to mean "not a person", which keeps that address out for ever. A friend whose note needed no answer could never sing again. There are now two answers: "Not waiting now" closes that conversation only, and "Not a person" keeps the address out. Tested with an invented Gmail. Not tried on real mail.

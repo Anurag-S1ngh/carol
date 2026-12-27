@@ -50,6 +50,7 @@ button:disabled { background: #ddd3bd; color: #5b5142; cursor: default; }
 button.plain { background: none; color: var(--coal); box-shadow: inset 0 0 0 1.5px #1b141066; }
 .big { font-size: 18px; padding: 14px 28px; }
 #bell, #share { background: var(--lamp); color: var(--coal); } #again { background: none; color: var(--cream); box-shadow: inset 0 0 0 1.5px #fff9ec99; }
+.singer[data-easy] button { box-shadow: 0 0 0 3px var(--lamp); }
 #after-show .row { justify-content: center; } #thought { margin: 0 0 4px; font-size: 18px; } #thought:empty { display: none; } #bell:disabled { background: #7d86a3; color: var(--night); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px var(--coal); border-radius: 10px; }
 a { color: #7a0a1c; font-weight: 600; }
