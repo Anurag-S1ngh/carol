@@ -125,6 +125,18 @@ function pompom(into, x, y, r, colour, next) {
   into.append(line(dark, COAL, 1.3, {opacity: .5}), line(light, '#fff', 1.8, {opacity: .55}));
 }
 
+// Fairy lights: a dull bulb, and on top of it the same bulb lit. Only the lit one fades, which is cheap to draw
+const halos = name => BULBS.map((c, i) => gradient(`${name}${i}`, [['0', '#fff', 0], ['.18', c], ['.45', c], ['1', c]], {cx: '50%', cy: '50%', r: '50%'}));
+function fadeOut(svg, name) {
+  svg.querySelectorAll(`[id^="${name}"]`).forEach(g => [...g.children].forEach((stop, i) => stop.setAttribute('stop-opacity', [.95, .75, .28, 0][i])));
+}
+function lit(delay, ...nodes) {
+  const g = el('g', {class: 'lit'}, ...nodes);
+  g.style.animationDelay = `${-delay}s`;
+  return g;
+}
+const speck = (name, i, x, y) => el('g', {}, dot(x, y, 2.7, BULBS[i % 6], 1.2), lit((i * 7 % 13) / 5, dot(x, y, 15, `url(#${name}${i % 6})`), dot(x, y, 2.6, '#fffdf0')));
+
 export function drawSinger(singer) {
   const {motif, bulbs, threads, pattern, colours, fit} = singer.sweater;
   const wool = YARN[colours], [body, trim, picture] = wool;
@@ -145,9 +157,10 @@ export function drawSinger(singer) {
   };
   const figure = el('g', {class: 'figure'}), felt = `felt-${singer.id}`, shade = `shade-${singer.id}`;
   const svg = el('svg', {viewBox: '0 -14 200 314', 'aria-hidden': 'true'},
-    el('defs', {}, gradient(felt, [['0', look.skin[0]], ['.62', look.skin[0]], ['1', look.skin[1]]]),
+    el('defs', {}, ...halos(`halo-${singer.id}-`), gradient(felt, [['0', look.skin[0]], ['.62', look.skin[0]], ['1', look.skin[1]]]),
       gradient(shade, [['0', '#000', 0], ['.3', '#000'], ['.7', '#000'], ['1', '#000']], {x1: 0, x2: 1}, 'linearGradient')), figure);
   svg.querySelectorAll(`#${shade} stop`).forEach((stop, i) => stop.setAttribute('stop-opacity', [.34, 0, 0, .34][i]));
+  fadeOut(svg, `halo-${singer.id}-`);
   const put = (...nodes) => figure.append(...nodes);
 
   // Striped stockings and boots with fluffy tops
@@ -181,11 +194,10 @@ export function drawSinger(singer) {
     sweater.append(line(`M2 ${y - 5}` + spots.map(([x, at]) => `L${x} ${at - 3}`).join('') + `L${columns * 6 - 2} ${y - 5}`, '#173a25', 2.4));
     spots.forEach(([x, at], i) => {
       const colour = BULBS[(i + row) % BULBS.length];
-      const bulb = el('g', {class: 'bulb'}, el('circle', {cx: x, cy: at + 4, r: 9, fill: colour, opacity: .3}),
-        el('path', {d: `M${x} ${at + 12}q-6-6-4-12h8q2 6-4 12z`, fill: colour, stroke: COAL, 'stroke-width': 1.3}),
-        el('rect', {x: x - 3, y: at - 4, width: 6, height: 4, fill: '#E9A820', stroke: COAL, 'stroke-width': 1}), dot(x - 1.4, at + 3, 1.2, '#fff'));
-      bulb.style.animationDelay = `${-((i * 7 + row * 3 + id) % 13) / 5}s`;
-      sweater.append(bulb);
+      const glass = `M${x} ${at + 12}q-6-6-4-12h8q2 6-4 12z`;
+      sweater.append(el('path', {d: glass, fill: colour, stroke: COAL, 'stroke-width': 1.3}), el('path', {d: glass, fill: '#1b1410', opacity: .45}),
+        lit(((i * 7 + row * 3 + id) % 13) / 5, dot(x, at + 5, 19, `url(#halo-${singer.id}-${(i + row) % BULBS.length})`), el('path', {d: glass, fill: colour, stroke: COAL, 'stroke-width': 1}), el('ellipse', {cx: x, cy: at + 5, rx: 1.9, ry: 3.4, fill: '#fff'})),
+        el('rect', {x: x - 3, y: at - 4, width: 6, height: 4, fill: '#E9A820', stroke: COAL, 'stroke-width': 1}));
     });
   }
   // A loose thread for every time they wrote again
@@ -220,6 +232,9 @@ export function drawSinger(singer) {
     put(el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: '#fff', stroke: COAL, 'stroke-width': 2.6}),
       el('g', {class: 'pupil'}, dot(x - side * 2.5, 72, 6.6, COAL), dot(x - side * 2.5 - 2, 69.5, 2.2, '#fff')));
     put(shape(`M${x - 14} 70a14 15 0 0 1 28 0q-14 ${lid} -28 0z`, look.skin[1], 2.2));
+    const shut = el('g', {class: 'wink'}, el('ellipse', {cx: x, cy: 70, rx: 14, ry: 15, fill: look.skin[0], stroke: COAL, 'stroke-width': 2.6}), line(`M${x - 11} 74q11 7 22 0`, COAL, 2.6));
+    shut.style.animationDelay = `${-id * 1.7}s`;
+    put(shut);
     if (look.hair === 'waves' || look.hair === 'plaits' || look.hair === 'bob') put(line(`M${x + side * 11} 62l${side * 6}-5M${x + side * 13} 67l${side * 7}-2`, COAL, 2.6));
     put(line(`M${x + side * 13} ${53 + worry}q${side * -10}-${6 - worry / 3} ${side * -23} ${-worry * .9}`, look.colour === '#E9E2D4' ? '#CFC6B4' : look.colour, 5.5));
   }
@@ -230,7 +245,7 @@ export function drawSinger(singer) {
   else if (look.nose === 'long') put(shape('M95 74q-8 16-1 19 8 4 14-1 3-6-4-18z', red, 2.4));
   else put(dot(100, 84, 8, red, 2.4));
   put(dot(97, 81.5, 2.4, '#fff'));
-  if (look.extra === 'earrings') for (const side of [-1, 1]) put(el('g', {class: 'bulb'}, dot(100 + side * (wide + 3), 95, 6.5, '#E9A820', 2.2), dot(100 + side * (wide + 3) - 2, 93, 1.7, '#fff')));
+  if (look.extra === 'earrings') for (const side of [-1, 1]) put(el('g', {}, dot(100 + side * (wide + 3), 95, 6.5, '#E9A820', 2.2), dot(100 + side * (wide + 3) - 2, 93, 1.7, '#fff')));
   if (look.hair === 'curls') for (const x of [70, 84, 100, 116, 130]) put(dot(x, 47 + (x % 4 ? 2 : 0), 8.5, look.colour, 2.4));
   if (look.hair === 'waves') put(shape('M60 56q4-16 22-15 20-1 36-1 18 0 22 16-14-8-25-7-10 10-28 6-14-3-27 1z', look.colour, 2.4));
   if (look.hair === 'bob') put(shape('M59 58V42h82v16q-6 3-10-2-8 5-14 0-9 5-17 0-9 5-17 0-7 5-14 0-4 4-10 2z', look.colour, 2.4));
@@ -347,7 +362,7 @@ export function drawInside() {
 
 function drawFront() {
   const next = shuffler(5);
-  const svg = el('svg', {viewBox: '0 0 240 340'}, el('defs', {}, ...shine('ball'),
+  const svg = el('svg', {viewBox: '0 0 240 340'}, el('defs', {}, ...shine('ball'), ...halos('wreath'),
     gradient('glow', [['0', '#FFFBE0'], ['.55', '#FFD35C'], ['1', '#E58A12']], {cx: '50%', cy: '85%', r: '95%'}),
     gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient'),
     gradient('brass', [['0', '#FFF0B0'], ['.45', '#E9A820'], ['1', '#8B5905']])));
@@ -377,10 +392,10 @@ function drawFront() {
     const turn = i / 13 * 6.283 - 1.2;
     if (Math.sin(turn) > .86) continue;
     const far = ring + [-5, 6, 0][i % 3], ball = bauble('ball', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far, [9.5, 7, 11.5][i % 3]);
-    ball.setAttribute('class', 'bulb');
-    ball.style.animationDelay = `${-i * .37}s`;
     put(ball);
   }
+  for (let i = 0; i < 14; i++) { const turn = i / 14 * 6.283 + .2, far = ring + [11, -12][i % 2]; put(speck('wreath', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far)); }
+  fadeOut(svg, 'wreath');
   put(bow(cx, cy + ring + 2, .92));
 
   // Everything you haven't opened, jammed in the letterbox
@@ -398,7 +413,7 @@ function drawFront() {
 // Round the doorway: a garland, more baubles, a step and a mat
 export function drawFrame() {
   const next = shuffler(8);
-  const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
+  const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), ...halos('twig'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
   const put = (...nodes) => svg.append(...nodes);
   put(shape('M22 432h316l14 30H8z', '#F7F3EA', 3), line('M30 438h300', '#fff', 5), shape('M84 436h192l12 19H72z', '#8A5636', 2.6), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
   const along = at => {  // up the left side, over the top, down the right
@@ -410,28 +425,46 @@ export function drawFrame() {
   put(pine(along, 420, 25, next));
   for (let i = 0; i < 25; i++) {
     const [x, y] = along((i + .5) / 25), ball = bauble('hung', i * 5 + (i > 12), x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
-    ball.setAttribute('class', 'bulb');
-    ball.style.animationDelay = `${-i * .41}s`;
     put(ball);
+    if (i % 4 === 1) {  // now and then one catches the light
+      const star = el('path', {class: 'glint', d: `M${x - 3} ${y - 14}l2.200 6.800 6.800 2.200-6.800 2.200-2.200 6.800-2.200-6.800-6.800-2.200 6.800-2.200z`, fill: '#fff'});
+      star.style.animationDelay = `${-i * 1.3}s`;
+      put(star);
+    }
   }
+  for (let i = 0; i < 44; i++) { const [x, y] = along((i + .15) / 44); put(speck('twig', i, x + [9, -10, 1][i % 3], y + [2, -3, 6][i % 3])); }
+  fadeOut(svg, 'twig');
   put(bow(180, 30, 1.05));
   return svg;
 }
 
 export function decorate(snow, lights) {
-  for (let i = 0; i < 22; i++) {
-    const flake = document.createElement('i'), size = 12 + (i * 13) % 20;
-    Object.assign(flake.style, {left: `${(i * 37) % 100}%`, width: `${size}px`, height: `${size}px`,
-      animationDuration: `${13 + (i * 5) % 11}s`, animationDelay: `${-(i * 3.7) % 20}s`});
+  for (let i = 0; i < 40; i++) {  // small and faint far away, big and quick up close
+    const flake = document.createElement('i'), near = (i * 7 % 10) / 10, size = 4 + near * near * 13;
+    Object.assign(flake.style, {left: `${(i * 37 + i % 3 * 5) % 100}%`, width: `${size}px`, height: `${size}px`, opacity: .55 + near * .4,
+      animationDuration: `${22 - near * 11}s`, animationDelay: `${-(i * 3.7) % 22}s`});
+    flake.style.setProperty('--sway', `${(i % 2 ? 1 : -1) * (20 + i * 11 % 50)}px`);
     snow.append(flake);
   }
-  for (let i = 0; i < 34; i++) {
-    const bulb = document.createElement('i');
-    const spot = i < 18 ? {left: `${i * 5.7 + 1}%`, top: `${i % 2 * 8 + 2}px`}
-      : {[i % 2 ? 'left' : 'right']: '3px', top: `${7 + (i - 18) * 5.6}%`};
-    Object.assign(bulb.style, spot, {background: BULBS[i % 6], animationDelay: `${-(i * 7 % 13) / 5}s`});
-    lights.append(bulb);
-  }
+  const wire = (name, box, d) => {
+    const svg = el('svg', {viewBox: box, preserveAspectRatio: 'none', class: `wire ${name}`});
+    svg.append(...[['#06150c', 4], ['#1C7A40', 1.8]].map(([stroke, width]) => line(d, stroke, width, {'vector-effect': 'non-scaling-stroke'})));
+    lights.append(svg);
+  };
+  const bulb = (i, spot, turn) => {
+    const light = document.createElement('i');
+    Object.assign(light.style, spot);
+    light.style.setProperty('--c', BULBS[i % 6]);
+    light.style.setProperty('--wait', `${-(i * 7 % 13) / 5}s`);
+    light.style.transform = `rotate(${turn}deg)`;
+    lights.append(light);
+  };
+  const across = Array.from({length: 18}, (_, i) => [i * 57 + 16, i % 2 ? 13 : 6]);
+  wire('top', '0 0 1000 40', 'M-20 0' + across.map(([x, y], i) => `Q${x - 28} ${i % 2 ? 19 : 17} ${x} ${y}`).join('') + 'L1020 0');
+  const down = Array.from({length: 9}, (_, i) => 8 + i * 11);
+  for (const name of ['left', 'right']) wire(name, '0 0 24 100', 'M12 0' + down.map((y, i) => `Q${i % 2 ? 18 : 4} ${y - 5} 11 ${y}`).join('') + 'V100');
+  across.forEach(([x, y], i) => bulb(i, {left: `calc(${x / 10}% - 7px)`, top: `${y - 1}px`}, i % 2 ? 7 : -8));
+  down.forEach((y, i) => { bulb(i + 2, {left: '4px', top: `${y}%`}, -38); bulb(i + 5, {right: '4px', top: `${y}%`}, 38); });
 }
 
 export function drawFootprints() {

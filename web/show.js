@@ -27,8 +27,12 @@ function caption(who, words) {
 }
 
 function pose(active) {  // null: everyone together. A singer: they step forward
-  singers.forEach(s => {
+  const at = singers.indexOf(active);
+  singers.forEach((s, i) => {
     const item = node(s);
+    // Eyes go to whoever is performing: the soloist, or Aunt Marzipan up on the left
+    item.style.setProperty('--gaze', at >= 0 ? `${Math.sign(at - i) * 4}px` : active === 'nobody' ? '-2.5px' : '0px');
+    item.style.setProperty('--tilt', at >= 0 ? (at === i ? '0px' : '1px') : active === 'nobody' ? '-3px' : '0px');
     item.classList.toggle('singing', s === active);
     item.classList.toggle('hushed', !!active && active !== 'nobody' && s !== active);
     item.classList.toggle('together', active === null);
@@ -342,6 +346,7 @@ async function start() {
 
 addEventListener('resize', layFloor);
 $('bell').addEventListener('click', openDoor);
+$('doorway').addEventListener('click', () => $('bell').hidden || $('bell').click());  // people click the door too
 $('again').addEventListener('click', () => location.reload());
 $('encore').addEventListener('click', () => { sound.unlock(); perform(); });
 $('skip').addEventListener('click', () => { turn++; sound.stop(); $('aunt').classList.remove('speaking'); rest(); });
