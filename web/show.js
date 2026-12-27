@@ -117,6 +117,11 @@ function tracksNow() {
   return {...Object.fromEntries(singers.map((s, i) => [s.id, s.refrain_parts[parts[i]]])), band: show.band};
 }
 
+function places() {  // each voice comes from where its singer stands
+  const last = singers.length - 1;
+  return last ? Object.fromEntries(singers.map((s, i) => [s.id, 1.2 * i / last - .6])) : {};
+}
+
 async function speak(line) {
   caption('Aunt Marzipan', line.caption);
   $('aunt').classList.add('speaking');
@@ -128,7 +133,7 @@ async function refrain() {
   pose(null);
   const alone = singers.length === 1;
   caption(alone ? singers[0].name : 'Everyone', alone ? show.refrain_alone : show.refrain);
-  const mine = turn, song = await sound.play(tracksNow(), 10);
+  const mine = turn, song = await sound.play(tracksNow(), 10, places());
   if (mine === turn) follow(alone ? show.alone_times : show.refrain_times);
   return song;
 }
@@ -198,6 +203,7 @@ async function bow(leaver) {
   document.querySelectorAll('.singer button').forEach(b => { b.disabled = true; });
   await deliver(leaver);
   const item = node(leaver), song = await refrain();
+  song.fade(leaver.id, .4, singers.length > 1 ? 2 : 1.3);  // they step forward for one last line
   await wait(1800);
   item.classList.add('bowing');
   await wait(1700);
@@ -206,6 +212,7 @@ async function bow(leaver) {
   const seat = singers.indexOf(leaver);  // the others watch their friend go
   singers.forEach((s, i) => s !== leaver && node(s).style.setProperty('--gaze', `${Math.sign(seat - i) * 4}px`));
   song.fade(leaver.id, 3.6);  // the music goes on without them
+  if (singers.length === 1) song.fade('band', 3.6, 1.8);  // and fills the room when nobody is left
   await song.ended;
   singers = singers.filter(s => s !== leaver);
   closeRanks(item);

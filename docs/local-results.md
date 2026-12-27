@@ -55,6 +55,17 @@ The owner said it was still very bad. The cause was the method: speech stretched
 
 In the finished show, with the music on, the speech recogniser got three of the four solos fully right. "Outside, and you still have my keys" was heard as "beside them, you still have my kiss". The four-part chorus was heard as "Answer, bus, answer, bus, we are still waiting for you". With two or three singers "answer us" was often heard as "dance to us", and sung alone "answer me" was mostly misheard. The owner has not yet judged this finished version.
 
+### Fourth round, Dec 27: measured, not heard
+
+Loudness was measured with ffmpeg on a Linux cloud machine. **Nobody has listened to these changes**, and no speech recogniser was run on them.
+
+| | Before | After |
+|---|---|---|
+| Solos, in LUFS. Aunt Marzipan's stand-in voice is about -21.3 | -23.8 to -24.4 | -21.1 to -21.7 |
+| Loudness drop when one of four leaves: Ines, Meera, Gus, Tomas | 0.5, -0.7, -0.5, -0.1 LU | 3.3, 1.1, 1.6, 2.3 LU |
+
+Before, the chorus got slightly louder as three of the four singers left, because its later notes are louder. Now each voice comes from where its singer stands, the leaver steps forward for a moment and then fades, and the band swells a little when the last one goes. Skip fades out, where it used to cut. The exit figures are simulated from the files; only the left to right placing was checked in Chrome. Meera's exit is still the weakest.
+
 ## Page checks, Dec 27
 
 `bin/check_page.py` now does the first of these by itself, for every pull request: the whole show by keyboard, at two sizes. It took 127 seconds on a Linux cloud machine. Two copies were broken on purpose, one with no focus ring and one with a missing caption, and it failed on both. It can't hear, so it says nothing about the sound. The rest were done by hand:
