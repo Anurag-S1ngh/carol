@@ -124,8 +124,8 @@ function vignette(c, w, h, rgb, strength) {
   c.restore();
 }
 
-function ready(canvas) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)));
+function ready(canvas, like = canvas) {  // `like` lends its size to a canvas that is not on the page
+  const w = like.clientWidth, h = like.clientHeight, sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)));
   canvas.width = Math.round(w * sharp);
   canvas.height = Math.round(h * sharp);
   const c = canvas.getContext('2d');
@@ -316,8 +316,10 @@ function house(c, w, h, door, ground, narrow, asleep, next) {
   snowOn(c, door.x - d * .46, beam - d * .13, d * 1.92, d * .055, next);
 }
 
-export function paintNight(canvas, door, asleep) {
-  const [c, w, h] = ready(canvas), next = chance(3), narrow = w < 900 && w < innerHeight * 1.2;
+// With `apart`, two more canvases, the picture comes in three sheets for hall.js: sky here, then the village, then the house
+export function paintNight(canvas, door, asleep, apart) {
+  let [c, w, h] = ready(canvas);
+  const [mid, near] = apart ? apart.map(sheet => ready(sheet, canvas)[0]) : [c, c], next = chance(3), narrow = w < 900 && w < innerHeight * 1.2;
   const ground = door.y + door.h, horizon = ground - Math.min(door.h * .2, 90);
   sky(c, w, horizon, asleep, next);
   const edge = narrow ? w : door.x - door.w * .7, size = Math.min(w, innerHeight) * .055;
@@ -327,11 +329,14 @@ export function paintNight(canvas, door, asleep) {
   mountains(c, w, horizon + 4, Math.min(horizon * .27, 170), [[0, '#6f83c0'], [.5, '#43549a'], [1, '#4b558f']], next);
   glow(c, w * .3, horizon, w * .5, asleep ? '90,120,200' : '255,150,130', .3, .22);
   for (let x = -10; x < edge + 30; x += next(6, 15)) fir(c, x, horizon + 5, next(20, 48), next, {colours: ['#1c2a55', '#2a3b6b'], snow: .5});
+  if (apart) glow(c, ...high, size * 2.4, '255,250,232', .6);  // the moon's halo stays with the moon
+  c = mid;
   drift(c, w, h, horizon - 2, 5, [[0, '#8fa3d6'], [1, '#aebfe6']], next);
   village(c, edge * .08, edge * .93, horizon + 13, Math.max(13, innerHeight * .026), asleep, next);
   drift(c, w, h, horizon + 26, 7, [[0, '#a4b6e2'], [1, '#c3d1f0']], next);
   for (let x = 0; x < edge; x += next(26, 78)) if (Math.abs(x - edge * .5) > edge * .16) fir(c, x, horizon + next(28, 48), next(46, 104), next, {colours: ['#0a1c2e', '#12304a', '#1d4257'], snow: .8});
   if (!narrow) box(c, 0, 0, edge, horizon, fade(c, [0, 0, edge, 0], [[0, 'rgba(5,10,32,.5)'], [.75, 'rgba(5,10,32,.3)'], [1, 'rgba(5,10,32,0)']]));  // so the words are easy to read
+  c = near;
   house(c, w, h, door, ground, narrow, asleep, next);
   drift(c, w, h, ground + door.h * .03, 8, [[0, '#bccbee'], [.5, '#d9e4fb'], [1, '#a9bae4']], next);
 
@@ -364,7 +369,7 @@ export function paintNight(canvas, door, asleep) {
   }
   c.globalAlpha = 1;
   vignette(c, w, h, '3,6,24', asleep ? .7 : .55);
-  glow(c, ...high, size * 2.4, '255,250,232', .6);
+  if (!apart) glow(c, ...high, size * 2.4, '255,250,232', .6);
 }
 
 // ---- Inside
@@ -584,8 +589,10 @@ function floorboards(c, w, h, top, sharp, canvas, next) {
   box(c, 0, top, w, deep, fade(c, [0, top, 0, top + Math.min(deep, 380)], [[0, 'rgba(60,26,8,0)'], [1, 'rgba(48,20,6,.86)']]));
 }
 
-export function paintHall(canvas, floor) {
-  const [c, w, h, sharp] = ready(canvas), next = chance(11), small = floor < 300 || w < 700;
+// With `front`, one more canvas, the trees and the dark corners are painted on it, so hall.js can stand them nearer
+export function paintHall(canvas, floor, front) {
+  let [c, w, h, sharp] = ready(canvas);
+  const next = chance(11), small = floor < 300 || w < 700;
   const dado = floor * .15, rail = small ? 26 : 34, bays = Math.max(2, Math.round(w / (small ? 210 : 330))) | 1, bay = w / bays;
   box(c, 0, 0, w, floor, fade(c, [0, 0, 0, floor], [[0, '#4a0a18'], [.45, '#8c1a2c'], [1, '#6a1021']]));
   damask(c, w, floor);
@@ -626,6 +633,7 @@ export function paintHall(canvas, floor) {
   }
   c.restore();
   glow(c, w / 2, floor + 40, w * .55, '255,170,80', .34, .3);
+  if (front) c = ready(front, canvas)[0];
   const trees = w >= 900 && floor > 230, tall = Math.min(floor * .84, 620), x = Math.max(50, (w - 1060) / 4 + 14);
   if (trees) {
     christmasTree(c, x, floor + 34, tall, next);
