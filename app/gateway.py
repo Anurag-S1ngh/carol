@@ -136,3 +136,9 @@ def box(method, path, body=None):
 
 def workos(method, path, body=None, key=None):
     return _records("workos", method, path, body, {"Idempotency-Key": key} if key else {})
+
+
+def pinecone(path, body):
+    # [CHECK] on a Sprite: a Pinecone index has its own host, so the connector's address must already point at
+    # your index for /vectors/upsert and /query to land. Read its usage_snippet. Send no Api-Key: the gateway adds it.
+    return _records("pinecone", "POST", path, body, {"X-Pinecone-Api-Version": "2026-07"})

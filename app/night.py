@@ -276,7 +276,7 @@ def perform(db, data, speak, ask, gmail, now, verse_for=None):
                        " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
                                                    time.monotonic() - began, json.dumps(calls), run))
             store.log(db, at, "rehearsed", detail=f"{len(singers)} singers")
-        if gmail:  # Box and WorkOS, if you connected them. They get counts and numbers, never a name
+        if gmail:  # Box, WorkOS and Pinecone, if you connected them. They get counts and numbers, never a name
             partners.keep(db, data, show, at)
     except Exception as error:  # any failure at all must leave last night's show up
         with db:  # the kind of error only: its text could hold mail

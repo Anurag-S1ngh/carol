@@ -1,9 +1,11 @@
-"""Two optional record keepers for the private choir: Box and WorkOS.
+"""Three optional record keepers for the private choir: Box, WorkOS and Pinecone.
 
-Each runs only if you connected it to carol-home. Neither is given a name, an address or a word of mail:
-Box gets counts, and WorkOS gets who decided what about singer number so-and-so.
+Each runs only if you connected it to carol-home. None is given a name, an address or a word of mail:
+Box gets counts, WorkOS gets who decided what about singer number so-and-so, and Pinecone gets eight numbers a night.
 """
 import json
+import math
+import re
 
 from app import gateway, store, waiting
 
@@ -70,16 +72,65 @@ def tell_workos(db, data):
     return len(new)
 
 
+# What Pinecone holds for a night: eight numbers, then scaled so they have length 1. Make the index with
+# dimension 8 and the cosine metric.
+#   0-3  the share of singers who have waited under 7 days, 7 to 29, 30 to 89, and 90 or more
+#   4    how far off the note they sing on average, where 1 is the full 90 cents
+#   5    the longest wait, where 1 is a year or more
+#   6    how many sing, where 1 is twelve or more
+#   7    1 if nobody sings. Without it a silent night is all zeros, which Pinecone will not take
+SOUND = 8
+BANDS = (7, 30, 90)  # the same steps as music/pitch.py
+
+
+def sound(show):
+    singers = show["singers"]
+    if not singers:
+        return [0.0] * 7 + [1.0]
+    days = [s["days"] for s in singers]
+    shares = [sum(1 for d in days if sum(d >= b for b in BANDS) == band) / len(days) for band in range(4)]
+    raw = shares + [sum(abs(s["cents_off"]) for s in singers) / len(singers) / 90,
+                    min(max(days) / 365, 1), min(len(singers) / 12, 1), 0.0]
+    length = math.sqrt(sum(v * v for v in raw))
+    return [round(v / length, 6) for v in raw]
+
+
+def remember_in_pinecone(show):
+    """Tonight's eight numbers go in under tonight's date, so a second run writes over the first.
+
+    Returns the earlier night that sounded most like it, as "date score", or "" if there is none yet.
+    """
+    values, days = sound(show), [s["days"] for s in show["singers"]]
+    status, _ = gateway.pinecone("/vectors/upsert", {"vectors": [{
+        "id": show["night"], "values": values,
+        "metadata": {"singing": len(days), "longest_days": max(days, default=0)}}]})
+    if status >= 300:
+        raise RuntimeError(f"Pinecone refused tonight: {status}")
+    status, found = gateway.pinecone("/query", {"vector": values, "topK": 2, "includeValues": False,
+                                                "includeMetadata": False})
+    if status >= 300:
+        raise RuntimeError(f"Pinecone refused to look: {status}")
+    for match in found.get("matches") or []:
+        night, score = match.get("id"), match.get("score")
+        # Only a date and a number may reach the log, whatever Pinecone answers
+        if (isinstance(night, str) and re.fullmatch(r"\d{4}-\d\d-\d\d", night) and night != show["night"]
+                and isinstance(score, (int, float)) and not isinstance(score, bool) and math.isfinite(score)):
+            return f"{night} {score:.3f}"
+    return ""
+
+
 def keep(db, data, show, at):
     """After a good night at home. A record keeper that fails is logged by the kind of error, and the show goes on."""
-    for provider, name, work in (("box", "Box", lambda: file_in_box(db, data, show) or ""),
-                                 ("workos", "WorkOS", lambda: f"{tell_workos(db, data)} events")):
+    for provider, name, done, work in (
+            ("box", "Box", "filed", lambda: file_in_box(db, data, show) or ""),
+            ("workos", "WorkOS", "told", lambda: f"{tell_workos(db, data)} events"),
+            ("pinecone", "Pinecone", "remembered", lambda: remember_in_pinecone(show))):
         if not gateway.has(provider):
             continue
         try:
             detail = work()
             with db:
-                store.log(db, at, f"{name} {'filed' if provider == 'box' else 'told'}", detail=detail)
+                store.log(db, at, f"{name} {done}", detail=detail)
         except Exception as error:
             with db:
                 store.log(db, at, f"{name} failed", detail=type(error).__name__)
