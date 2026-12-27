@@ -66,6 +66,8 @@ Loudness was measured with ffmpeg on a Linux cloud machine. **Nobody has listene
 
 Before, the chorus got slightly louder as three of the four singers left, because its later notes are louder. Now each voice comes from where its singer stands, the leaver steps forward for a moment and then fades, and the band swells a little when the last one goes. Skip fades out, where it used to cut. The exit figures are simulated from the files; only the left to right placing was checked in Chrome. Meera's exit is still the weakest.
 
+The band gained what a measurement showed was missing: the note that makes its D chord a happy one (it was absent, at -61 dB, and is now at -11 dB), a tuba, sleigh bells in the chorus only, and a last chord that rings for one second. When the last singer leaves, the band plays a two-chord "Amen", captioned, and then there is silence. The tuba and bells keep under 1% of their power between 1 and 4 kHz, where the words are. Nobody has listened to this either.
+
 ## Page checks, Dec 27
 
 `bin/check_page.py` now does the first of these by itself, for every pull request: the whole show by keyboard, at two sizes. It took 127 seconds on a Linux cloud machine. Two copies were broken on purpose, one with no focus ring and one with a missing caption, and it failed on both. It can't hear, so it says nothing about the sound. The rest were done by hand:

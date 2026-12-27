@@ -141,6 +141,7 @@ def compose(singers, data, speak, run):
             return syllables.word_times(text, melody.PARTS["soprano"], melody.REFRAIN_BEATS, seconds,
                                         bend.LEAD * bend.FRAME_MS / 1000, bend.TAIL * bend.FRAME_MS / 1000)
 
+        amen = keep("amen", band.amen)
         solo = songs.SOLO if recorded else SOLO
         for seat, s in enumerate(singers):
             cents = cents_off(s["days"], seat)
@@ -161,12 +162,12 @@ def compose(singers, data, speak, run):
                 "farewell": spoken(f"{key}-farewell", verses.farewell(s["days"])),
             })
         finale = spoken("finale", verses.FINALE)
-        music = keep("band", lambda: band.play(REFRAIN))  # its own track: it plays on when a singer leaves
+        music = keep("band", lambda: band.play(REFRAIN, ring=1))  # its own track: it plays on when a singer leaves
         list(pool.map(lambda job: save(job[1](), job[0]), jobs))
     return {"refrain": melody.REFRAIN_ALL, "refrain_alone": melody.REFRAIN_ONE,
             "refrain_times": times(melody.REFRAIN_ALL, REFRAIN), "alone_times": times(melody.REFRAIN_ONE, ALONE),
             "parts": {n: melody.parts_for(n) for n in (2, 3, 4)},
-            "finale": finale, "band": music, "singers": shown,
+            "finale": finale, "amen": amen, "band": music, "singers": shown,
             "credit": songs.CREDIT if recorded else ""}
 
 

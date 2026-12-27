@@ -234,6 +234,10 @@ async function bow(leaver) {
 }
 
 async function silence(justNow) {
+  if (justNow && show.amen) {  // older programmes have none
+    caption('The band', 'Amen.');
+    await (await sound.play({amen: show.amen}, 3)).ended;
+  }
   if (justNow) await speak(show.finale);
   sound.stop();
   setScene('silence');
