@@ -19,6 +19,7 @@ VOICES = [f"aura-2-{name}-en" for name in
           "draco cora zeus juno orpheus pandora mars helena".split()]
 AUNT = "aura-2-athena-en"
 SOLO, REFRAIN, ALONE = 6, 10, 10  # seconds. At 8, "answer us" was hard to make out
+FORWARD = 1.35  # whoever sings alone steps forward, to stand level with Aunt Marzipan
 WORKERS = 4
 LONGEST = datetime.timedelta(minutes=15)  # bin/deploy stops the nightly run after this
 
@@ -117,17 +118,22 @@ def compose(singers, data, speak, run):
             return {"caption": text, "audio": keep(name, make)}
 
         def sung(s, n, text, part, seconds, cents, backed=False):
+            lone = text != melody.REFRAIN_ALL
+
             def make():
                 if recorded:
                     voice = songs.load(songs.path(s["voice"], text, part, cents))
-                    if backed:  # one clean voice, so the band and the echo step back
-                        return band.hall(voice, wet=0.1) + 0.6 * band.play(seconds)
+                    if lone:  # one clean voice, so the band and the echo step back
+                        voice = band.hall(voice, wet=0.1)
+                        return FORWARD * (voice + 0.6 * band.play(seconds) if backed else voice)
                 else:
                     notes = (in_reach(melody.PARTS[part], s["hz"]) if text == melody.REFRAIN_ALL
                              else melody.fit_octave(melody.PARTS[part], s["hz"]))
                     voice = bend.perform(s["lines"][n], notes, melody.REFRAIN_BEATS, seconds, cents, text)
                 voice = band.hall(voice)
-                return voice + band.play(seconds) if backed else voice
+                if backed:
+                    voice = voice + band.play(seconds)
+                return FORWARD * voice if lone else voice
             return make
 
         def times(text, seconds):
