@@ -166,6 +166,11 @@ class Singing(unittest.TestCase):
 
 
 class Band(unittest.TestCase):
+    def test_the_amen_ends_in_silence(self):
+        music = band.amen()
+        self.assertLess(np.abs(music).max(), 0.5)
+        self.assertLess(np.abs(music[-RATE // 20:]).max(), 0.001)
+
     def test_band_is_exact_in_length_and_sits_under_the_voices(self):
         music = band.play(6)
         self.assertEqual(len(music), 6 * RATE)
@@ -174,6 +179,20 @@ class Band(unittest.TestCase):
     def test_four_voices_and_the_band_do_not_distort(self):
         voices = [band.hall(sing(buzz(), notes, REFRAIN_BEATS, 4.0)) for notes in PARTS.values()]
         self.assertLess(np.abs(mix(voices + [band.play(4)])).max(), 0.95)
+
+    def test_the_last_chord_has_its_third(self):
+        music = band.play(10, ring=1)
+        self.assertEqual(len(music), 11 * RATE)
+        last = np.abs(np.fft.rfft(music[int(8.7 * RATE): int(9.7 * RATE)] * np.hanning(RATE)))  # one bin is 1 Hz
+        root, note, gap = (last[int(at) - 3: int(at) + 4].max() for at in (146.8, 185, 165))
+        self.assertGreater(note, root / 10)
+        self.assertGreater(note, gap * 10)
+
+    def test_tuba_and_bells_keep_out_of_the_words(self):
+        for sound in (band.tuba(38, RATE // 2), band.sleigh(RATE // 4)):
+            power = np.abs(np.fft.rfft(sound)) ** 2
+            at = np.fft.rfftfreq(len(sound), 1 / RATE)
+            self.assertLess(power[(at > 1000) & (at < 4000)].sum(), 0.01 * power.sum())
 
     def test_the_hall_keeps_the_length(self):
         dry = sing(buzz(), [57], [1], 2.0)

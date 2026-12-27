@@ -174,7 +174,7 @@ class Night(unittest.TestCase):
                                      capture_output=True, check=True).stdout
                 lengths.add(len(raw))
         self.assertEqual(len(lengths), 1)
-        for path in files + [self.show["finale"]["audio"], self.show["band"]]:
+        for path in files + [self.show["finale"]["audio"], self.show["band"], self.show["amen"]]:
             self.assertGreater((self.data / path.lstrip("/")).stat().st_size, 1000)
 
     def test_the_programme_keeps_the_notes_of_each_solo(self):
