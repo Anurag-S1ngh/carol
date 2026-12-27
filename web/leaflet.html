@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carol: this morning's programme</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="leaflet.css">
+<script type="module" src="leaflet.js"></script>
+</head>
+<body>
+<nav aria-label="Leaflet">
+  <a href="/stage-door">Back to the stage door</a>
+  <button id="print" disabled>Print this</button>
+  <p id="status" role="status">Folding the programme…</p>
+</nav>
+<main hidden>
+  <header>
+    <p id="date"></p>
+    <h1>Carol</h1>
+    <p id="billing"></p>
+  </header>
+  <ol id="singers"></ol>
+  <section aria-labelledby="together">
+    <h2 id="together">Everyone, badly</h2>
+    <p id="refrain"></p>
+  </section>
+  <footer>
+    <p id="wings" hidden></p>
+    <p id="owner"></p>
+    <p id="credit"></p>
+  </footer>
+</main>
+<noscript><p>The programme needs JavaScript to fold itself.</p></noscript>
+</body>
+</html>

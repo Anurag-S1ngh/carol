@@ -262,5 +262,9 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     def door_page():
         return FileResponse(WEB / "stage-door.html")
 
+    @app.get("/leaflet")
+    def leaflet():
+        return FileResponse(WEB / "leaflet.html")
+
     app.mount("/", StaticFiles(directory=WEB, html=True))
     return app
