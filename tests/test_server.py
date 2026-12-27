@@ -144,7 +144,28 @@ class Home(Base):
         self.assertEqual(call(at + "/check", {})[1], {"left": True})  # A5
         self.assertEqual(call(self.base + "/api/programme")[1]["singers"], [])
         door = call(self.base + "/api/stage-door")[1]
-        self.assertEqual(door["people"][0]["status"], "answered")
+        gone = next(p for p in door["people"] if p["id"] == person["id"])
+        self.assertEqual((gone["status"], gone["decided"]), ("answered", "Code, from your sent mail"))
+        self.assertEqual(len(gone["notes"]), 13)  # still there after they left
+        self.assertEqual((door["tally"]["answered"], door["tally"]["now"]), (1, 0))
+
+    def test_who_decided(self):
+        with self.db:
+            for n, status in enumerate(("quiet", "let_go", "wings"), 70):
+                self.db.execute("insert into person values (?, ?, 'Bo', '')", (n, f"bo{n}@friends.example"))
+                self.db.execute("insert into waiting (person_id, thread_id, message_id, waiting_since, quote,"
+                                " topic, status, closed_at) values (?, 'x', 'm', ?, 'q', 't', ?, ?)",
+                                (n, waiting.text_time(NOW), status,
+                                 waiting.text_time(NOW) if status == "let_go" else None))
+        self.addCleanup(self.forget)
+        said = {p["status"]: p["decided"] for p in call(self.base + "/api/stage-door")[1]["people"]
+                if p["name"] == "Bo"}
+        self.assertEqual(said, {"quiet": "Code, because the model called it sensitive",
+                                "let_go": "You", "wings": "You, at the audition"})
+
+    def forget(self):
+        with self.db:
+            self.db.execute("delete from waiting where person_id between 70 and 79")
 
     def finished(self, after):
         for _ in range(400):
@@ -216,6 +237,12 @@ class Stage(Base):
     def test_four_sing_so_a_visitor_can_reach_the_silence(self):
         show = call(self.base + "/api/programme")[1]
         self.assertEqual((len(show["singers"]), show["wings"], show["invented"]), (4, 0, True))
+
+    def test_the_stage_says_its_cast_is_invented_not_auditioned(self):
+        door = call(self.base + "/api/stage-door")[1]
+        self.assertEqual({p["decided"] for p in door["people"]}, {"Nobody: this cast is invented"})
+        self.assertEqual((door["tally"]["then"], door["tally"]["now"]), (4, 4))
+        self.assertTrue(all(p["notes"] for p in door["people"]))
 
     def test_limits(self):
         self.assertEqual(self.say("session-long", clip(21), "audio/webm")[0], 413)
