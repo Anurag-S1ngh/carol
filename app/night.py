@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-from app import season, songs, store, sweater, verses, waiting
+from app import partners, season, songs, store, sweater, verses, waiting
 from music import band, bend, melody, syllables
 from music.pitch import cents_off
 
@@ -276,6 +276,8 @@ def perform(db, data, speak, ask, gmail, now, verse_for=None):
                        " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
                                                    time.monotonic() - began, json.dumps(calls), run))
             store.log(db, at, "rehearsed", detail=f"{len(singers)} singers")
+        if gmail:  # Box and WorkOS, if you connected them. They get counts and numbers, never a name
+            partners.keep(db, data, show, at)
     except Exception as error:  # any failure at all must leave last night's show up
         with db:  # the kind of error only: its text could hold mail
             db.execute("update programme set error = ?, seconds = ?, calls = ? where id = ?",

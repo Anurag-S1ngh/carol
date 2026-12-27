@@ -6,6 +6,7 @@ One minute: ring the bell, answer Meera, and listen for the missing voice.
 
 | Claim | Where | Check it |
 |---|---|---|
+| Box and WorkOS never get a name or a word of mail | [app/partners.py](app/partners.py) | `python -m unittest tests.test_partners` |
 | It can't send mail | [app/gateway.py](app/gateway.py) | `python -m unittest tests.test_gateway` |
 | Singers leave only after a real reply | [app/waiting.py](app/waiting.py) | `python -m unittest tests.test_waiting` |
 | The public stage has no mail routes | [app/server.py](app/server.py) | `python -m unittest tests.test_server` |
@@ -33,6 +34,8 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 | Grand and second | One idea you get in a sentence, that works end to end, with the safety rules tested |
 | Ugliest Sweater: "the most gloriously tacky agent anyone builds: interface, design, concept" | A choir in ugly sweaters that sings worse the longer you ignore someone. A talking cake conducts. You can poke the singers |
 | Deepgram | Every spoken and sung voice starts as Deepgram speech, and a visitor's spoken reply is written down by Deepgram |
-| Box, Pinecone, WorkOS | **Not entered.** Carol uses none of them |
+| Box | The private choir keeps a "box office": one folder a night in your Box, named with the date and two counts. **Written, never run.** It is small: files can't be uploaded, because Box takes uploads on a second address that a connector may not reach |
+| WorkOS | Every decision goes to WorkOS Audit Logs: who decided (you or code) about which singer number. It backs the claim that only code marks someone "answered". **Written, never run** |
+| Pinecone | **Not entered.** Carol does not use it |
 
 Built between Dec 26 and Jan 1: see the commit history. Before the event there was the idea, a written plan and one throwaway sound test. None of that test's code is used here.

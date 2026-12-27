@@ -43,7 +43,7 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 3. Run `bin/step0 home`, connect Deepgram, then `bin/step0 voice` and `bin/step0 stage`
 4. Only then connect Google, for `carol-home` alone. See `docs/plan/10-SETUP.md`, part 5
 5. Run `bin/step0 mail`, connect OpenRouter, then follow the order in `docs/submission.md`
-6. Check the two addresses marked as guesses in `docs/local-results.md`: OpenRouter and Google
+6. Check the addresses marked as guesses in `docs/local-results.md`: OpenRouter, Google and, if you connect it, Box
 7. Leave both Sprites alone for one real night and save the log
 8. Ask a few people to listen. The sheet is in `docs/submission.md`
 9. Choose a licence, decide about the email address in the commits, and make the repo public
@@ -52,7 +52,11 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 ## Decisions for the owner
 
 - **Listen to the new sound** (pull requests 17 and 18) on speakers and on a phone. If the tuba or bells are too much, they come out in one line each
-- **More prizes.** Box, Pinecone and WorkOS each give one. Carol uses none of them. Ideas, none built, because their connectors could not be read from here: file each season recording in your own Box, or put a WorkOS sign-in in front of the private choir. Each would send private data somewhere new, so it is your call
+- **Box and WorkOS, to enter their prizes.** The code is written and has never run. To turn each on:
+  - Connect Box to `carol-home` only. After the next night, look in your Box for a folder called "Carol box office"
+  - Connect WorkOS to `carol-home` only. In the WorkOS dashboard, first create these six audit log actions: `carol.singer.confirmed`, `carol.singer.answered`, `carol.singer.let_go`, `carol.singer.elsewhere`, `carol.singer.not_a_person` and `carol.choir.rehearsed`, with targets `singer` and `choir`. Carol files under the first organization WorkOS lists
+  - If either fails, the stage door log says "Box failed" or "WorkOS failed" and the show still goes on
+- **Pinecone** is not entered
 - **GSAP and Remotion** are free to use but not open source. That matters for the licence you choose
 - **Private choir's voice.** It still bends speech, which the owner called very bad on the public stage. CHiAKi has a Linux version that hasn't been tried on a Sprite, and one line took up to four minutes on a laptop
 - **The small "Carol" title on phones** is hard to read over the hall. The fix is in `web/style.css`, which is yours
