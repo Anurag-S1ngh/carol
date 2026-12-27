@@ -111,6 +111,10 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## Link preview, Dec 27
+
+The front page now has a title, a description and a picture for when its link is shared. The picture is the invented cast, taken from the local stage. Its address is `/share.jpg`, without the site's name, because the public address is not known yet. Some sites want the full address: put it in `web/index.html` after the first deploy. No preview was checked on a real site.
+
 ## The ending, Dec 27
 
 - The pretend Sent folder covered the doorstep and the footprints. It now sits under the picture. Measured in Chrome at 1280 x 720, 390 x 844 and 360 x 640.
