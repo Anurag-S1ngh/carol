@@ -13,7 +13,7 @@ async function decide(id, yes) {
   const reply = await fetch(`/api/audition/${id}`, {method: 'POST', body: JSON.stringify({yes}),
     headers: {'X-Carol': '1', 'Content-Type': 'application/json'}});
   await load();
-  $('status').textContent = reply.ok ? (yes ? 'They join the choir at the next rehearsal.' : 'Removed. They won\'t come back.') : 'That went wrong. Try again.';
+  $('status').textContent = reply.ok ? (yes ? 'They sing after the next rehearsal, tonight or when you press Rehearse now.' : 'Removed. They won\'t come back.') : 'That went wrong. Try again.';
 }
 
 function audition(person) {
@@ -30,10 +30,42 @@ function audition(person) {
   return card;
 }
 
+const look = async () => { const reply = await fetch('/api/stage-door'); if (!reply.ok) throw 0; return reply.json(); };
+const RUNNING = 'Rehearsing. This can take a few minutes. Keep this page open.';
+let following = false;
+
+async function follow(after, words = RUNNING) {  // until the newest rehearsal, later than `after`, has ended
+  $('rehearsing').textContent = words;
+  if (following) return;
+  following = true;
+  for (let tries = 0; tries < 320; tries++) {  // sixteen minutes
+    await new Promise(done => setTimeout(done, 3000));
+    const newest = await look().then(door => door.nights[0], () => null);
+    if (!newest || newest.id === after || newest.running) continue;
+    await load();
+    $('rehearsing').textContent = newest.ok ? 'Finished. The choir is ready at the front of house.' : 'That rehearsal failed. The last good show stays up.';
+    break;
+  }
+  following = false;
+}
+
+async function rehearse() {
+  let before, reply;
+  try {
+    before = (await look()).nights[0];
+    reply = await fetch('/api/rehearse', {method: 'POST', headers: {'X-Carol': '1'}});
+  } catch { $('rehearsing').textContent = 'That went wrong. Try again.'; return; }
+  const busy = reply.status === 409;
+  if (!reply.ok && !busy) { $('rehearsing').textContent = 'That went wrong. Try again.'; return; }
+  follow(before?.running ? undefined : before?.id, busy ? 'They are already rehearsing. Keep this page open.' : RUNNING);
+}
+
 async function load() {
   let door;
-  try { const reply = await fetch('/api/stage-door'); if (!reply.ok) throw 0; door = await reply.json(); } catch { $('status').textContent = 'The log could not be read.'; return; }
+  try { door = await look(); } catch { $('status').textContent = 'The log could not be read.'; return; }
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
+  $('tonight').hidden = door.mode !== 'home';
+  if (door.nights[0]?.running) follow();
   const waiting = door.people.filter(p => p.status === 'audition');
   $('auditions').hidden = !waiting.length;
   $('auditions').querySelector('div').replaceChildren(...waiting.map(audition));
@@ -42,7 +74,8 @@ async function load() {
     `Waiting since ${p.since.slice(0, 10)}. ${p.signals.charAt(0).toUpperCase()}${p.signals.slice(1)}`,
     p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting')));
   $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row('nights',
-    clock(n.started_at), n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
+    clock(n.started_at), n.running ? 'Rehearsing' : n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
     Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));
 }
+$('rehearse').addEventListener('click', rehearse);
 load();

@@ -100,7 +100,13 @@ class Home(Base):
             if tool == "get_message":
                 return {"subject": "Photos"}
             return cls.gmail(tool, **ask)
-        cls.serve(mode="home", gmail=gmail, ask=lambda prompt: "Meera, I found them. Sorry it took so long.")
+        cls.gate = threading.Event()  # shut it, and a rehearsal waits at the first spoken line
+        cls.gate.set()
+
+        def speak(text, name):
+            cls.gate.wait(20)
+            return voice(text, name)
+        cls.serve(mode="home", gmail=gmail, speak=speak, ask=lambda prompt: "Meera, I found them. Sorry it took so long.")
         waiting.find(cls.db, cls.gmail, lambda p, t: json.dumps(cls.case["answers"][0]), NOW)
 
     def test_whole_loop(self):
@@ -139,6 +145,53 @@ class Home(Base):
         self.assertEqual(call(self.base + "/api/programme")[1]["singers"], [])
         door = call(self.base + "/api/stage-door")[1]
         self.assertEqual(door["people"][0]["status"], "answered")
+
+    def finished(self, after):
+        for _ in range(400):
+            newest = call(self.base + "/api/stage-door")[1]["nights"][0]
+            if newest["id"] != after and not newest["running"]:
+                return newest
+            time.sleep(0.05)
+        self.fail("the rehearsal never finished")
+
+    def test_rehearse_now(self):
+        at = self.base + "/api/rehearse"
+        nights = call(self.base + "/api/stage-door")[1]["nights"]
+        before = nights[0]["id"] if nights else None
+        self.gate.clear()
+        self.addCleanup(self.gate.set)
+        with self.db:  # someone to sing for, whatever the other tests did
+            self.db.execute("insert or ignore into person values (90, 'ada@friends.example', 'Ada', '')")
+            self.db.execute("insert into waiting (person_id, thread_id, message_id, waiting_since, quote,"
+                            " topic, status) values (90, 'sent-0', 'm', ?, 'Tea?', 'tea', 'wings')",
+                            (waiting.text_time(NOW),))
+        self.assertEqual(call(at, {})[0], 202)
+        self.assertEqual(call(at, {})[0], 409)  # a double click
+        with self.assertRaises(night.Busy):  # the nightly run uses the same lock
+            night.rehearse(self.db, self.data, voice, None, self.gmail, NOW)
+        for _ in range(100):
+            newest = call(self.base + "/api/stage-door")[1]["nights"][:1]
+            if newest and newest[0]["id"] != before:
+                break
+            time.sleep(0.05)
+        self.assertTrue(newest[0]["running"])
+        self.gate.set()
+        self.assertEqual(self.finished(before)["ok"], 1)
+        self.assertIn("Ada", [s["name"] for s in call(self.base + "/api/programme")[1]["singers"]])
+        with self.db:
+            self.db.execute("update waiting set status = 'let_go', closed_at = '' where person_id = 90")
+
+    def test_a_rehearsal_that_died_is_not_shown_as_running(self):
+        long_ago = waiting.text_time(NOW - datetime.timedelta(hours=1))
+        with self.db:
+            dead = self.db.execute("insert into programme (night, started_at) values ('x', ?)",
+                                   (long_ago,)).lastrowid
+        nights = {n["id"]: n for n in call(self.base + "/api/stage-door")[1]["nights"]}
+        self.assertFalse(nights[dead]["running"])
+
+    def test_home_needs_a_voice(self):
+        with self.assertRaises(ValueError):
+            server.create_app(mode="home", data=self.data, gmail=self.gmail)
 
     def test_other_sites_cannot_press_buttons(self):
         code, _, _ = call(self.base + "/api/audition/1", {"yes": True}, **{"X-Carol": ""})
@@ -190,7 +243,7 @@ class Stage(Base):
         self.assertEqual(call(self.base + "/api/stage/session-aaaa/send", {"id": 1, "body": "x" * 5000})[0], 413)
 
     def test_a8_no_mail_can_be_reached(self):
-        for path in ("waiting/1/draft", "waiting/1/check", "waiting/1/let-go", "audition/1"):
+        for path in ("waiting/1/draft", "waiting/1/check", "waiting/1/let-go", "audition/1", "rehearse"):
             self.assertIn(call(f"{self.base}/api/{path}", {"yes": False, "body": "x"})[0], (404, 405), path)
         with self.assertRaises(ValueError):
             server.create_app(mode="stage", data=self.data, gmail=lambda *a: None)

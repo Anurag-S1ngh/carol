@@ -1,10 +1,12 @@
 """The night run: close, find, cast, write, sing, publish. In that order."""
 import concurrent.futures
 import contextlib
+import datetime
 import fcntl
 import hashlib
 import json
 import subprocess
+import threading
 import time
 
 import numpy as np
@@ -18,6 +20,7 @@ VOICES = [f"aura-2-{name}-en" for name in
 AUNT = "aura-2-athena-en"
 SOLO, REFRAIN, ALONE = 6, 10, 10  # seconds. At 8, "answer us" was hard to make out
 WORKERS = 4
+LONGEST = datetime.timedelta(minutes=15)  # bin/deploy stops the nightly run after this
 
 
 class Busy(Exception):
@@ -185,9 +188,34 @@ def until_it_fails(db, ask, at):
     return ask and asked
 
 
-def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
-    """One night. Returns False, and keeps the last programme, if anything but the model fails."""
+def rehearse(db, data, *night):
+    """One night, unless another rehearsal is running. The rest is what perform() takes."""
     data.mkdir(parents=True, exist_ok=True)
+    with lock(data):
+        return perform(db, data, *night)
+
+
+def begin(data, work):
+    """Do `work` in the background, under the lock. Raises Busy at once if someone has it."""
+    held = lock(data)
+    held.__enter__()
+
+    def run():
+        try:
+            work()
+        finally:
+            held.__exit__(None, None, None)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def running(row, now):
+    """Is this programme still being made? One that was cut off never finishes."""
+    young = now - waiting.when({"date": row["started_at"]}) < LONGEST
+    return row["seconds"] is None and young
+
+
+def perform(db, data, speak, ask, gmail, now, verse_for=None):
+    """Returns False, and keeps the last programme, if anything but the model fails."""
     voice = getattr(speak, "label", "deepgram")  # never credit Deepgram for a stand-in
     calls = {"gmail": 0, "model": 0, voice: 0}
 
@@ -199,44 +227,43 @@ def rehearse(db, data, speak, ask, gmail, now, verse_for=None):
         return call and wrapped
     speak, ask, gmail = counted(voice, speak), counted("model", ask), counted("gmail", gmail)
 
-    with lock(data):
-        began, at = time.monotonic(), waiting.text_time(now)
-        ask = until_it_fails(db, ask, at)
+    began, at = time.monotonic(), waiting.text_time(now)
+    ask = until_it_fails(db, ask, at)
+    with db:
+        run = db.execute("insert into programme (night, started_at) values (?, ?)",
+                         (now.date().isoformat(), at)).lastrowid
+    try:
+        if gmail:
+            waiting.close_answered(db, gmail, now)
+            if ask:
+                waiting.find(db, gmail, lambda prompt, _: ask(prompt), now)
         with db:
-            run = db.execute("insert into programme (night, started_at) values (?, ?)",
-                             (now.date().isoformat(), at)).lastrowid
-        try:
-            if gmail:
-                waiting.close_answered(db, gmail, now)
-                if ask:
-                    waiting.find(db, gmail, lambda prompt, _: ask(prompt), now)
-            with db:
-                waiting.cast(db)
-            singers = []
-            for seat, row in enumerate(sorted(
-                    (r for r in waiting.open_rows(db) if r["status"] == "singing"),
-                    key=lambda r: (r["waiting_since"], r["id"]))):
-                days = waiting.days(row, now)
-                singers.append({
-                    "id": row["id"], "name": first_name(row["display_name"]), "days": days,
-                    "voice": VOICES[row["person_id"] % len(VOICES)],
-                    "verse": (verse_for or {}).get(row["id"]) or verses.write(
-                        ask, row["display_name"], row["topic"], row["quote"], row["id"]),
-                    "quote": row["quote"],
-                    "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
-            show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
-            with db:  # last of all: the page only reads finished programmes
-                db.execute("update programme set ok = 1, body = ?, finished_at = ?, seconds = ?,"
-                           " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
-                                                       time.monotonic() - began, json.dumps(calls), run))
-                store.log(db, at, "rehearsed", detail=f"{len(singers)} singers")
-        except Exception as error:  # any failure at all must leave last night's show up
-            with db:  # the kind of error only: its text could hold mail
-                db.execute("update programme set error = ?, seconds = ?, calls = ? where id = ?",
-                           (type(error).__name__, time.monotonic() - began, json.dumps(calls), run))
-                store.log(db, at, "rehearsal failed", detail=type(error).__name__)
-            return False
-        tidy(db, data)
+            waiting.cast(db)
+        singers = []
+        for seat, row in enumerate(sorted(
+                (r for r in waiting.open_rows(db) if r["status"] == "singing"),
+                key=lambda r: (r["waiting_since"], r["id"]))):
+            days = waiting.days(row, now)
+            singers.append({
+                "id": row["id"], "name": first_name(row["display_name"]), "days": days,
+                "voice": VOICES[row["person_id"] % len(VOICES)],
+                "verse": (verse_for or {}).get(row["id"]) or verses.write(
+                    ask, row["display_name"], row["topic"], row["quote"], row["id"]),
+                "quote": row["quote"],
+                "sweater": sweater.knit(row["person_id"], days, row["letters"], row["topic"])})
+        show = {"night": now.date().isoformat(), **compose(singers, data, speak, run)}
+        with db:  # last of all: the page only reads finished programmes
+            db.execute("update programme set ok = 1, body = ?, finished_at = ?, seconds = ?,"
+                       " calls = ? where id = ?", (json.dumps(show), waiting.text_time(now),
+                                                   time.monotonic() - began, json.dumps(calls), run))
+            store.log(db, at, "rehearsed", detail=f"{len(singers)} singers")
+    except Exception as error:  # any failure at all must leave last night's show up
+        with db:  # the kind of error only: its text could hold mail
+            db.execute("update programme set error = ?, seconds = ?, calls = ? where id = ?",
+                       (type(error).__name__, time.monotonic() - began, json.dumps(calls), run))
+            store.log(db, at, "rehearsal failed", detail=type(error).__name__)
+        return False
+    tidy(db, data)
     return True
 
 

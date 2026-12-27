@@ -49,7 +49,7 @@ def main():
         for row in waiting.open_rows(db)[:2]:
             waiting.confirm(db, row["id"], NOW)
         print("rehearsed:", night.rehearse(db, data, speak, None, gmail, NOW))
-        uvicorn.run(server.create_app("home", data, gmail=gmail), port=8081, log_level="warning")
+        uvicorn.run(server.create_app("home", data, gmail=gmail, speak=speak), port=8081, log_level="warning")
 
 
 if __name__ == "__main__":
