@@ -111,6 +111,15 @@ Tried by hand in Chrome with the pretend inbox and a pretend microphone, at 390 
 - Closing the letter erased your words. They are kept until you reload the page.
 - Closing the letter while the browser asked about the microphone left it on. It is now switched off.
 - Three fixed first lines can start a reply. No model writes them.
+## Box and WorkOS, Dec 27
+
+Two optional record keepers for the private choir, in `app/partners.py`. Each runs only after a good night at home, and only if its connector is there. The public stage never calls them.
+
+- **Box:** a folder called "Carol box office", and inside it one folder a night, such as "2026-12-27 - 3 singing - 1 answered".
+- **WorkOS Audit Logs:** one event for each decision: who decided (you or code) and which singer number. Each event carries its own key, so none is sent twice.
+- Tests use a pretend Box and a pretend WorkOS. They check that no name or mail text is in anything sent, that a refusal is logged by the kind of error only, and that the night still succeeds.
+- How to call a connector was read from Fly's own docs on GitHub (`superfly/sprites-docs`). The Box and WorkOS request shapes were read from their API references. **Nothing was sent to either service**, and I did not confirm that Sprites offers a Box or a WorkOS connector.
+
 ## Depth and play, Dec 27
 
 - The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc, and the hall leans with your mouse or a tilted phone. Phone tilt was not tried on a real phone.
@@ -158,7 +167,9 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 
 ## Known limits, worst first
 
-- The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
+- The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite. So is the Box one: Carol asks for `/2.0/folders`, and the connector's address may already end in `/2.0`.
+- Box and WorkOS have never been called. WorkOS will refuse events until their six actions exist in its dashboard. The event's place is given as 127.0.0.1, because there is no visitor.
+- Box gets folders, not files. The season recording is not uploaded.
 - Nobody has listened to the Dec 27 sound changes: voices placed left to right, the leaver stepping forward, the tuba, the sleigh bells and the "Amen". They were measured, not heard.
 - A programme made before the "Amen" existed is skipped past it by a check in the page. That path has no test.
 - The night's date is taken in UTC. In India the 04:30 rehearsal is filed under the day before.

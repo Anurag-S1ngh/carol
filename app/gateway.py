@@ -103,3 +103,36 @@ def listen(wav):
     with urllib.request.urlopen(request, timeout=30) as reply:
         channels = json.load(reply)["results"]["channels"]
     return channels[0]["alternatives"][0]["transcript"].strip()
+
+
+def has(provider):
+    """Is this connector there for this Sprite? Off a Sprite, never."""
+    try:
+        return bool(connector_url(provider))
+    except (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError):
+        return False
+
+
+def _records(provider, method, path, body, headers=()):
+    """One JSON call to a record keeper. Returns the status and the answer. The gateway adds the key."""
+    request = urllib.request.Request(
+        connector_url(provider) + path, method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", **dict(headers)})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            return getattr(reply, "status", 200), json.loads(reply.read() or b"{}")
+    except urllib.error.HTTPError as refusal:
+        try:
+            return refusal.code, json.loads(refusal.read() or b"{}")
+        except ValueError:
+            return refusal.code, {}
+
+
+def box(method, path, body=None):
+    # [CHECK] on a Sprite: whether the connector's address already ends in /2.0, against its usage_snippet.
+    return _records("box", method, path, body)
+
+
+def workos(method, path, body=None, key=None):
+    return _records("workos", method, path, body, {"Idempotency-Key": key} if key else {})

@@ -63,7 +63,7 @@ See [docs/local-results.md](docs/local-results.md). For judges: [JUDGES.md](JUDG
 
 ## Where your words go
 
-Text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol.
+Text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol. If you connect Box or WorkOS to the private choir, Box gets one folder a night named with the date and two counts, and WorkOS gets a line for each decision with a singer's number. Neither gets a name, an address or a word of mail.
 
 ## Credits
 
