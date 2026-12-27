@@ -118,6 +118,11 @@ class Syllables(unittest.TestCase):
     def test_gives_up_on_a_drone(self):
         self.assertIsNone(syllables.find(np.full(200, 150.0), np.ones((200, 513)), 9))
 
+    def test_a_single_hump_is_one_syllable_or_a_shrug(self):
+        level = -30 + 30 * np.hanning(60)
+        self.assertEqual(len(syllables.humps_in(level, 1)), 1)
+        self.assertIsNone(syllables.humps_in(level, 2))
+
     def test_vowels_land_on_the_beat(self):
         found = syllables.find(*hums([0.2, 0.45, 0.6, 1.1], 1.4), 4)
         onsets = [40, 140, 240, 340]

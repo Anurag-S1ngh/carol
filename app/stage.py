@@ -30,16 +30,25 @@ def seed(db, now):
     return {n: p["verse"] for n, p in enumerate(json.loads(CAST.read_text()), 1) if p["verse"]}
 
 
-def may_record(db, session, day, daily):
-    """Count this try, unless the visitor or the day has run out."""
+def forget(db, day):
+    """Keep what visitors did for today and yesterday, no longer."""
+    old = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+    db.execute("delete from stage_try where day < ?", (old,))
+    db.execute("delete from stage_sent where day < ?", (old,))
+
+
+def may_record(db, session, day, daily, count=True):
+    """Has this visitor, or the day, any recordings left? Counts one more if so."""
     with db:
         db.execute("begin immediate")
+        forget(db, day)
         mine = db.execute("select count(*) from stage_try where session = ? and day = ?",
                           (session, day)).fetchone()[0]
         today = db.execute("select count(*) from stage_try where day = ?", (day,)).fetchone()[0]
         if mine >= TRIES or today >= daily:
             return False
-        db.execute("insert into stage_try values (?, ?)", (session, day))
+        if count:
+            db.execute("insert into stage_try values (?, ?)", (session, day))
     return True
 
 
@@ -47,11 +56,16 @@ def send(db, session, day, waiting_id, body):
     """A pretend send. The singer leaves because code finds it in the pretend Sent folder."""
     with db:
         db.execute("begin immediate")
+        forget(db, day)
         mine = db.execute("select count(*) from stage_sent where session = ?", (session,)).fetchone()[0]
         today = db.execute("select count(*) from stage_sent where day = ?", (day,)).fetchone()[0]
-        if mine >= SENDS_EACH or today >= SENDS_PER_DAY:
+        if mine >= SENDS_EACH:
             return None
-        db.execute("insert into stage_sent values (?, ?, ?, ?)", (session, day, waiting_id, body))
-    found = db.execute("select waiting_id, body from stage_sent where session = ? order by rowid desc",
-                       (session,)).fetchall()
-    return {"left": any(r["waiting_id"] == waiting_id for r in found), "sent": [dict(r) for r in found]}
+        full = today >= SENDS_PER_DAY  # somebody's prank. The rest still reach the ending; nothing is kept
+        if not full:
+            db.execute("insert into stage_sent values (?, ?, ?, ?)", (session, day, waiting_id, body))
+    found = [dict(r) for r in db.execute(
+        "select waiting_id, body from stage_sent where session = ? order by rowid desc", (session,))]
+    if full:
+        found.insert(0, {"waiting_id": waiting_id, "body": body})
+    return {"left": any(r["waiting_id"] == waiting_id for r in found), "sent": found}

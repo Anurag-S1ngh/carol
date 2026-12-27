@@ -5,10 +5,12 @@ import pathlib
 import re
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -260,6 +262,65 @@ class Stage(Base):
         code, said, _ = self.say("session-typed", {"text": "I am sorry, Meera"})
         self.assertEqual((code, said["draft"]), (200, "I am sorry, Meera"))  # typing still works, unpaid
         self.assertEqual(len(self.modelled), before)
+
+    def test_no_work_is_done_for_someone_over_the_limit(self):
+        for _ in range(stage.TRIES):
+            self.db.execute("insert into stage_try values ('session-over', ?)", (NOW.date().isoformat(),))
+        self.db.commit()
+        with unittest.mock.patch.object(server.reply, "decode") as decode:
+            self.assertEqual(self.say("session-over", b"anything", "audio/webm")[0], 429)
+            decode.assert_not_called()
+
+    def test_only_a_few_recordings_are_opened_at_once(self):
+        slots = [server.reply.OPENING.acquire(blocking=False) for _ in range(server.reply.AT_ONCE)]
+        try:
+            with self.assertRaises(server.reply.BadClip) as refused:
+                server.reply.decode(b"anything", 20)
+        finally:
+            for _ in filter(None, slots):
+                server.reply.OPENING.release()
+        self.assertEqual(refused.exception.status, 429)
+
+    def test_a_small_file_cannot_fill_the_memory(self):
+        """A WAV that claims one sample a second would be stretched into hours of sound."""
+        size, rate = 100_000, 1
+        wav = (b"RIFF" + (size + 36).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little")
+               + b"\x01\x00\x01\x00" + rate.to_bytes(4, "little") * 2 + b"\x01\x00\x08\x00data"
+               + size.to_bytes(4, "little") + b"\x80" * size)
+        run = "from app import reply; import sys\ntry: reply.decode(sys.stdin.buffer.read(), 20)\n" \
+              "except reply.BadClip as bad: print(bad.status)\n" \
+              "import resource; print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)"
+        said = subprocess.run([sys.executable, "-c", run], input=wav, capture_output=True, check=True)
+        peak = int(said.stdout.split()[-1]) // (1024 if sys.platform != "darwin" else 1024 ** 2)
+        self.assertLess(peak, 200, "MB")
+
+    def test_junk_does_not_use_up_the_days_recordings(self):
+        before = self.db.execute("select count(*) from stage_try").fetchone()[0]
+        self.assertEqual(self.say("session-junk2", b"not audio", "audio/webm")[0], 400)
+        self.assertEqual(self.db.execute("select count(*) from stage_try").fetchone()[0], before)
+
+    def test_strange_json_is_a_polite_no(self):
+        for body in (b"[" * 19_000, b'{"text": "\\ud800", "body": "\\ud800", "id": 1}',
+                     b'{"id": 1e999, "body": "x"}', b"[]", b"1"):
+            self.assertEqual(self.say("session-odd", body)[0], 400, body[:20])
+            self.assertEqual(call(self.base + "/api/stage/session-odd/send", body)[0], 400, body[:20])
+
+    def test_the_ending_can_be_reached_on_a_busy_day(self):
+        db = store.connect(":memory:")
+        with unittest.mock.patch.object(stage, "SENDS_PER_DAY", 1):
+            stage.send(db, "session-one", "2026-12-20", 1, "first")
+            found = stage.send(db, "session-two", "2026-12-20", 1, "second")
+        self.assertEqual((found["left"], [m["body"] for m in found["sent"]]), (True, ["second"]))
+        self.assertEqual(db.execute("select count(*) from stage_sent").fetchone()[0], 1)
+
+    def test_what_visitors_wrote_is_not_kept(self):
+        db = store.connect(":memory:")
+        stage.send(db, "session-old", "2026-12-20", 1, "old words")
+        stage.may_record(db, "session-old", "2026-12-20", 9)
+        stage.send(db, "session-new", "2026-12-22", 1, "new words")
+        stage.may_record(db, "session-new", "2026-12-22", 9)
+        self.assertEqual([r["body"] for r in db.execute("select body from stage_sent")], ["new words"])
+        self.assertEqual(db.execute("select count(*) from stage_try").fetchone()[0], 1)
 
     def test_mock_send_belongs_to_one_visitor(self):
         code, sent, _ = call(self.base + "/api/stage/session-aaaa/send", {"id": 1, "body": EVIL})

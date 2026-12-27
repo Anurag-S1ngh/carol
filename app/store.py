@@ -22,6 +22,10 @@ create table if not exists waiting (
   status_reason text not null default '',
   closed_at text);
 create unique index if not exists one_open_each on waiting(person_id) where closed_at is null;
+create table if not exists asked (  -- the model has judged this thread, as far as this message
+  thread_id text primary key,
+  message_id text not null,
+  verdict text not null check (verdict in ('no', 'useless')));
 create table if not exists event (
   id integer primary key,
   at text not null,

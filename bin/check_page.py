@@ -91,10 +91,10 @@ class Visitor:
 
     async def visit(self, url):
         page = self.page
-        await page.add_init_script("""window.heard = new Set();
+        await page.add_init_script("""window.heard = [];
             addEventListener('DOMContentLoaded', () => new MutationObserver(() =>
-                heard.add(document.getElementById('caption').textContent)).observe(
-                document.getElementById('caption'), {childList: true, subtree: true, characterData: true}));""")
+                heard.push(document.getElementById('caption').textContent)).observe(
+                document.getElementById('caption'), {childList: true, subtree: true, characterData: true}));""")  # what a screen reader is given
         await page.goto(url)
         show = await page.evaluate("fetch('/api/programme').then(reply => reply.json())")
         await self.until("the bell is ready", "!document.getElementById('bell').disabled")
@@ -104,7 +104,7 @@ class Visitor:
         await self.until("the door opened", "document.body.dataset.scene === 'show'")
         await self.until("four solos and the refrain were sung", "!document.getElementById('encore').disabled")
         await self.look_around()
-        heard = await page.evaluate("[...heard]")
+        heard = await page.evaluate("heard")
         lines = [line for s in show["singers"] for line in (s["verse"], s["intro"]["caption"])]
         for line in [*lines, show["refrain"]]:
             assert line in heard, f"no caption for {line!r}"
@@ -130,7 +130,9 @@ class Visitor:
             document.querySelectorAll('#sent li').length]""")
         assert end == ["count", "Nobody is waiting for you.", 4], end
         for s in show["singers"]:
-            assert s["farewell"]["caption"] in await page.evaluate("[...heard]"), "a farewell had no caption"
+            assert s["farewell"]["caption"] in await page.evaluate("heard"), "a farewell had no caption"
+        twice = await page.evaluate("heard.filter((line, i) => line && line === heard[i - 1])")
+        assert not twice, f"read aloud twice: {twice}"
         assert not self.troubles, self.troubles
 
 

@@ -48,6 +48,11 @@ class Mail(unittest.TestCase):
         self.stream = True
         self.assertEqual(gateway.mail("create_draft"), {"id": "d2"})
 
+    def test_a_model_that_says_nothing_is_an_empty_answer(self):
+        with mock.patch("urllib.request.urlopen",
+                        lambda *a, **k: io.BytesIO(b'{"choices": [{"message": {"content": null}}]}')):
+            self.assertEqual(gateway.ask("hello"), "")
+
     def test_errors_do_not_repeat_mail_text(self):
         for reply in ({"error": {"code": -1, "message": "secret words"}},
                       {"result": {"isError": True, "content": [{"text": "secret words"}]}}):

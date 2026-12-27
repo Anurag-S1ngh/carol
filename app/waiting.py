@@ -14,6 +14,7 @@ ON_STAGE = 4
 MIN_DAYS = 3
 MAX_RECIPIENTS = 10
 MAX_ASKED = 30  # people put to the model in one night
+UNREADABLE = (AttributeError, KeyError, OverflowError, TypeError, ValueError)  # one strange message must not end the night
 AUTOMATIC = re.compile(r"no[-_.]?reply|do[-_.]?not[-_.]?reply|notification|newsletter"
                        r"|mailer-daemon|^support$|^billing$")
 ADDRESS = re.compile(r"[\w.+'-]+@[\w.-]+")  # also keeps search operators out of queries
@@ -104,7 +105,7 @@ def owner(gmail):
     if not sent:
         raise RuntimeError("no sent mail found, so your own address is unknown")
     addresses = {sender(m) for m in sent}
-    names = {display_name(m, sender(m)).split()[0].lower() for m in sent}
+    names = {name.lower() for m in sent for name in display_name(m, sender(m)).split()[:1]}
     return addresses, names
 
 
@@ -169,10 +170,11 @@ def candidate(db, gmail, me, names, thread_id, now):
         (any(re.search(rf"\b{re.escape(n)}\b", words.lower()) for n in names), 1, "used your name"),
         ("unsubscribe" in words.lower(), -4, 'says "unsubscribe"'),
     ] if true]
-    return {"address": address, "name": display_name(newest, address), "thread_id": thread_id,
+    name = display_name(newest, address).encode("utf-8", "ignore").decode()  # half an emoji can't be saved
+    return {"address": address, "name": name, "thread_id": thread_id,
             "first": theirs[0], "since": when(theirs[0]), "words": words, "letters": len(theirs),
             "points": sum(p for p, _ in signals), "signals": ", ".join(r for _, r in signals),
-            "recent": messages[-5:]}
+            "newest": newest["id"], "recent": messages[-5:]}
 
 
 def read_opinion(answer, words):
@@ -191,6 +193,10 @@ def read_opinion(answer, words):
     if not 4 <= len(quote) <= 300 or quote not in " ".join(words.split()):
         return None
     if not 0 < len(fields["topic"]) <= 60:
+        return None
+    try:
+        (quote + fields["topic"]).encode()
+    except UnicodeEncodeError:  # half an emoji can't be saved
         return None
     return {**fields, "quote": quote}
 
@@ -218,13 +224,22 @@ def find(db, gmail, ask, now, limit=10):
     me, names = owner(gmail)
     people = {}
     for thread in search(gmail, SEARCH):
-        person = candidate(db, gmail, me, names, thread["id"], now)
+        try:
+            person = candidate(db, gmail, me, names, thread["id"], now)
+        except (*UNREADABLE, RuntimeError):  # RuntimeError: Gmail refused this one, perhaps it is deleted
+            with db:
+                store.log(db, text_time(now), "skipped", detail="unreadable thread")
+            continue
         if person:  # one singer each, for the thread they have waited on longest
             known = people.get(person["address"])
             if not known or person["since"] < known["since"]:
                 people[person["address"]] = person
     room = limit - db.execute("select count(*) from waiting where status = 'audition'").fetchone()[0]
-    ranked = sorted(people.values(), key=lambda p: (-p["points"], p["since"]))
+    # A "no" stands until they write again. After a useless answer, others go first.
+    before = {(r["thread_id"], r["message_id"]): r["verdict"] for r in db.execute("select * from asked")}
+    known = {p["address"]: before.get((p["thread_id"], p["newest"])) for p in people.values()}
+    ranked = sorted((p for p in people.values() if known[p["address"]] != "no"),
+                    key=lambda p: (known[p["address"]] == "useless", -p["points"], p["since"]))
     for person in ranked[:max(MAX_ASKED, limit)]:
         if room <= 0:
             break
@@ -238,10 +253,13 @@ def find(db, gmail, ask, now, limit=10):
                 return
             opinion = read_opinion(answer, person["words"])
         verdict = decide(opinion) if opinion else None
-        with db:
-            if not verdict:
+        if not verdict:
+            with db:
+                db.execute("insert or replace into asked values (?, ?, ?)",
+                           (person["thread_id"], person["newest"], "no" if opinion else "useless"))
                 store.log(db, text_time(now), "skipped", detail="" if opinion else "bad model answer")
-                continue
+            continue
+        with db:
             db.execute("insert or ignore into person (email, display_name, created_at)"
                        " values (?, ?, ?)", (person["address"], person["name"], text_time(now)))
             added = db.execute(
@@ -263,7 +281,7 @@ def cast(db):
     ready = db.execute("select id from waiting where status in ('singing', 'wings')"
                        " order by waiting_since, id").fetchall()
     for place, row in enumerate(ready):
-        db.execute("update waiting set status = ? where id = ?",
+        db.execute("update waiting set status = ? where id = ? and closed_at is null",
                    ("singing" if place < ON_STAGE else "wings", row["id"]))
 
 
@@ -321,8 +339,11 @@ def tally(db):
 def check(db, gmail, row, now):
     """Rule R2: close this one person if your sent mail holds a real reply."""
     since = when({"date": row["waiting_since"]})
-    replies = [when(m) for m in messages_in(gmail, row["thread_id"], messageFormat="METADATA_ONLY")
-               if is_mine(m) and row["email"] in recipients(m) and when(m) > since]
+    try:
+        thread = messages_in(gmail, row["thread_id"], messageFormat="METADATA_ONLY")
+    except RuntimeError:  # deleted, perhaps. If Gmail is down, the search below says so
+        thread = []
+    replies = [when(m) for m in thread if is_mine(m) and row["email"] in recipients(m) and when(m) > since]
     replies = replies or replies_to(gmail, row["email"], since)
     if not replies:
         return False
@@ -331,4 +352,12 @@ def check(db, gmail, row, now):
 
 def close_answered(db, gmail, now):
     """Check everyone still open. Returns the ids of those who left."""
-    return [row["id"] for row in open_rows(db) if check(db, gmail, row, now)]
+    left = []
+    for row in open_rows(db):
+        try:
+            if check(db, gmail, row, now):
+                left.append(row["id"])
+        except UNREADABLE:  # not found, so they stay
+            with db:
+                store.log(db, text_time(now), "reply check failed", row["id"])
+    return left

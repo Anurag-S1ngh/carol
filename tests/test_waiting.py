@@ -12,7 +12,7 @@ class FakeGmail:
     """Enough of Gmail's search to try the rules. Drafts are left out, as Gmail does."""
 
     def __init__(self):
-        self.threads, self.broken = {}, False
+        self.threads, self.broken, self.gone = {}, False, set()
 
     def put(self, thread_id, messages):
         kept = self.threads.setdefault(thread_id, [])
@@ -23,6 +23,8 @@ class FakeGmail:
     def __call__(self, tool, **ask):
         if self.broken:
             raise RuntimeError("Gmail refused")
+        if tool == "get_thread" and ask["threadId"] in self.gone:
+            raise RuntimeError("Gmail refused get_thread")
         if tool == "get_thread":
             return {"id": ask["threadId"], "messages":
                     [m for m in self.threads[ask["threadId"]] if "DRAFT" not in m["labelIds"]]}
@@ -145,6 +147,91 @@ class Leaving(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             waiting.close_answered(self.db, self.gmail, NOW)
         self.assertEqual(rows(self.db)["t0"]["status"], "singing")
+
+    def test_one_unreadable_thread_spoils_nothing_else(self):
+        broken = {**msg(friend("odd"), 9, "Hello?"), "date": "last Tuesday"}
+        self.gmail.put("odd", [broken])
+        self.gmail.put("late", ALL[1]["messages"])
+        self.reply()
+        waiting.close_answered(self.db, self.gmail, NOW)
+        waiting.find(self.db, self.gmail, lambda p, t: json.dumps(ALL[1]["answers"][0]), NOW)
+        self.assertEqual({k: r["status"] for k, r in rows(self.db).items()},
+                         {"t0": "answered", "late": "audition"})
+        kinds = [r["detail"] for r in self.db.execute("select detail from event where kind = 'skipped'")]
+        self.assertIn("unreadable thread", kinds)
+
+    def test_an_unreadable_reply_leaves_only_that_person_on_stage(self):
+        self.gmail.put("late", ALL[1]["messages"])
+        waiting.find(self.db, self.gmail, lambda p, t: json.dumps(ALL[1]["answers"][0]), NOW)
+        self.gmail.put("t0", [{**msg(ME, 0, "Sorry!", [friend("meera")]), "date": "never"}])
+        self.gmail.put("late", [msg(ME, 0, "Sorry!", [ALL[1]["messages"][0]["sender"]])])
+        waiting.close_answered(self.db, self.gmail, NOW)
+        self.assertEqual({k: r["status"] for k, r in rows(self.db).items()},
+                         {"t0": "singing", "late": "answered"})
+
+    def test_a_deleted_thread_holds_nobody_else_up(self):
+        self.gmail.put("late", ALL[1]["messages"])
+        waiting.find(self.db, self.gmail, lambda p, t: json.dumps(ALL[1]["answers"][0]), NOW)
+        self.gmail.put("late", [msg(ME, 0, "Sorry!", [ALL[1]["messages"][0]["sender"]])])
+        self.gmail.gone = {"t0"}
+        waiting.close_answered(self.db, self.gmail, NOW)
+        waiting.find(self.db, self.gmail, self.ask, NOW)
+        self.assertEqual({k: r["status"] for k, r in rows(self.db).items()},
+                         {"t0": "singing", "late": "answered"})
+        self.reply(thread="new")  # their thread is gone, but a reply elsewhere still counts
+        self.assertEqual(self.status(), "answered")
+
+    def test_shapes_gmail_should_never_send(self):
+        for n, wrong in enumerate(({"date": "0001-01-01T00:00:00+23:00"}, {"ccRecipients": None},
+                                   {"addressDisplayNames": None}, {"sender": None}, {"plaintextBody": None})):
+            self.gmail.put(f"odd{n}", [{**msg(friend(f"odd{n}"), 9, "Hello?"), **wrong}])
+        self.gmail.put("half", [msg(friend("half"), 9, "Hello?", name="Half \ud83d")])
+        self.gmail.put("late", ALL[1]["messages"])
+        good = {"late": ALL[1]["answers"][0], "half": says("Hello?")}
+        waiting.find(self.db, self.gmail, lambda p, t: json.dumps(good[t]), NOW)
+        self.assertEqual(set(rows(self.db)), {"t0", "late", "half"})
+        self.assertIsNone(waiting.read_opinion(json.dumps(says("Hello?", topic="boats \ud83d")), "Hello?"))
+
+    def test_a_no_is_remembered_until_they_write_again(self):
+        asked = []
+
+        def no(prompt, thread):
+            asked.append(thread)
+            return json.dumps(says("Hello?", person="no"))
+        self.gmail.put("shop", [msg(friend("shop"), 9, "Hello?")])
+        for _ in range(3):
+            waiting.find(self.db, self.gmail, no, NOW)
+        self.assertEqual(asked, ["shop"])
+        self.gmail.put("shop", [msg(friend("shop"), 5, "Hello? Anyone?")])
+        waiting.find(self.db, self.gmail, no, NOW)
+        self.assertEqual(asked, ["shop"] * 2)
+
+    def test_answers_that_make_no_sense_go_to_the_back_of_the_queue(self):
+        asked = []
+
+        def nonsense(prompt, thread):
+            asked.append(thread)
+            return "I would rather sing"
+        self.gmail.put("a", [msg(friend("a"), 9, "Hello?"), msg(friend("a"), 8, "Hello?")])
+        waiting.find(self.db, self.gmail, nonsense, NOW)
+        self.gmail.put("b", [msg(friend("b"), 9, "Hello.")])
+        asked.clear()
+        waiting.find(self.db, self.gmail, nonsense, NOW)
+        self.assertEqual(asked, ["b", "b", "a", "a"])
+
+    def test_someone_let_go_while_the_choir_is_cast_stays_gone(self):
+        self.db.execute("update waiting set status = 'let_go', closed_at = '2026-12-28T00:00:00Z'")
+        real, db = self.db, self.db
+
+        class Late:  # reads the list from just before they were let go
+            def execute(self, sql, args=()):
+                return db.execute("select id from waiting") if sql.startswith("select") else db.execute(sql, args)
+        waiting.cast(Late())
+        self.assertEqual(rows(real)["t0"]["status"], "let_go")
+
+    def test_an_owner_whose_name_is_a_space(self):
+        self.gmail.put("sent-0", [msg(ME, 1, "hi", [friend("someone")], name=" ")])
+        self.assertEqual(waiting.owner(self.gmail), ({ME}, {"robin"}))
 
     def again(self, days_later=1):
         later = NOW + datetime.timedelta(days=days_later)

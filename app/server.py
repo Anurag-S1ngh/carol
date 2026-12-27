@@ -15,6 +15,7 @@ from music.pitch import cents_off
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 MOST_BYTES = 2_000_000
 MOST_WORDS = 3000
+NONSENSE = (KeyError, OverflowError, RecursionError, TypeError, ValueError)
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none';"
                                " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -43,7 +44,8 @@ async def body_of(request, most):
 async def words_of(request, field):
     try:
         text = json.loads(await body_of(request, 20_000))[field]
-    except (ValueError, KeyError, TypeError):
+        str(text).encode()  # half an emoji can't be saved
+    except NONSENSE:
         raise HTTPException(400, "That didn't make sense.") from None
     if not isinstance(text, str) or not text.strip():
         raise HTTPException(400, "Say something first.")
@@ -116,14 +118,18 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         model = ask
         if request.headers.get("content-type", "").startswith("audio/"):
             recording = await body_of(request, MOST_BYTES)
+            tired = HTTPException(429, "The choir's ears are tired. Type it instead.")
+            limits = base, session, utc().date().isoformat(), daily_voice
+            if session and not stage.may_record(*limits, count=False):  # before any work
+                raise tired
             try:
                 wav = await run_in_threadpool(reply.decode, recording, longest)
             except reply.BadClip as bad:
                 raise HTTPException(bad.status, bad.message) from None
             if not listen:
                 raise HTTPException(503, "Nobody here can listen yet. Type it instead.")
-            if session and not stage.may_record(base, session, utc().date().isoformat(), daily_voice):
-                raise HTTPException(429, "The choir's ears are tired. Type it instead.")
+            if session and not stage.may_record(*limits):  # junk doesn't count, only what costs money
+                raise tired
             try:
                 words = await run_in_threadpool(listen, wav)
             except Exception:
@@ -165,7 +171,8 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
             try:
                 asked = json.loads(await body_of(request, 20_000))
                 waiting_id, text = int(asked["id"]), str(asked["body"]).strip()
-            except (ValueError, KeyError, TypeError):
+                text.encode()
+            except NONSENSE:
                 raise HTTPException(400, "That didn't make sense.") from None
             if not 0 < len(text) <= MOST_WORDS:
                 raise HTTPException(413 if text else 400, "Write something shorter than a novel.")
@@ -245,7 +252,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         async def audition(waiting_id: int, request: Request):
             try:
                 yes = json.loads(await body_of(request, 1000))["yes"]
-            except (ValueError, KeyError, TypeError):
+            except NONSENSE:
                 raise HTTPException(400, "Yes or no?") from None
             if yes is True:
                 return {"ok": waiting.confirm(db(), waiting_id, utc())}

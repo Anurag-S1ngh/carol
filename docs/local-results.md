@@ -66,6 +66,26 @@ In the finished show, with the music on, the speech recogniser got three of the 
 - Painting a scene takes about a third of a second on an M1 laptop, and up to 0.8 seconds the first time. It happens once per scene, and again if the window or page changes size. An older phone will be slower. Not measured.
 - Once, at 390 x 844, the page measured wider than the phone. It did not happen again. Anything past the side is now clipped, and three more runs were clean.
 
+## Security and access review, Dec 27
+
+All of this ran against a pretend Gmail and pretend voices. Fixed, each with a test unless it says otherwise:
+
+- One message with a missing sender or a strange date ended every night, and so did one deleted thread. That thread is now skipped and logged. If a sent reply can't be read, that person stays and the others can still leave.
+- A sender whose name was only a comma, a space or invisible characters broke the stage door page and the night. They are now called "Someone".
+- A small sound file could make the public stage use 673 MB of memory. The same file now stays under 200 MB, and at most four recordings are opened at once.
+- A visitor over the limit could still make the stage open recordings. The limit now comes first, and unreadable recordings don't use up the day's 200.
+- One visitor could use up the day's pretend replies and keep everyone else from the ending.
+- What visitors typed was kept for ever.
+- Thirty senders the model turned down could take every question, every night, so a friend was never asked about. A "no" is now remembered.
+- Three things could each end a night: an empty answer from the model at the wrong moment, a verse in letters an English voice can't read, and a line with a single loud syllable.
+- Someone you let go at the very moment the choir was being cast could get stuck on stage.
+- Strange JSON from a visitor gave a server error. It is now refused politely.
+- Captions were announced twice, because the page rewrote each line to light up its words. `bin/check_page.py` now fails if a line is announced twice.
+- "Hold to talk" ignored the press a screen reader sends. Tried by hand in Chrome with a pretend microphone, along with the mouse, Space and Enter. No automatic test.
+- After an audition the keyboard focus was lost. It now goes to the next person. Tried by hand. No automatic test.
+
+axe-core 4.14.1 found no other WCAG 2.2 A or AA problems on the door, a solo, the reply letter and the stage door page, at 1280 x 720 and 390 x 844. It couldn't judge text over pictures, so contrast was measured from the pixels behind each line on the same screens.
+
 ## Not measured
 
 - Whether anyone laughs, understands the words or notices a voice leaving
@@ -77,6 +97,14 @@ In the finished show, with the music on, the speech recogniser got three of the 
 
 - The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
+- After 5,000 pretend replies in a day, new ones still send a singer home but aren't stored, so they vanish from the pretend Sent folder.
+- At most four recordings are opened at once. A fifth visitor is told to try again or type.
+- What visitors type on the public stage is kept on the stage until the day after next, then deleted by the next reply or recording. Nobody else can see it on the page.
+- On a phone, the small "Carol" title over the hall has a contrast of 1.9 to 1 without its shadow. The guideline for large text is 3 to 1. It repeats the front page title. The fix belongs in `web/style.css`, which is part of the owner's redesign.
+- Any mail you send with a waiting person in To or Cc counts as your answer to them, even if it is about something else.
+- If Gmail no longer has a thread and your reply was in it, Carol can't find that reply. Use "Answered elsewhere".
+- When the model says someone isn't waiting, Carol doesn't ask again until they write again.
+- No screen reader has been tried. The page was checked with axe-core and with the presses a screen reader sends.
 - Singers with similar voices may cross over each other in the harmony.
 - "Answer us" and "answer me" are hard to make out with one, two or three singers. The caption is always shown.
 - Syllables are counted from English spelling and found by loudness. An unusual word can put a line slightly off its notes.

@@ -17,6 +17,7 @@ async function decide(id, yes) {
   const reply = await fetch(`/api/audition/${id}`, {method: 'POST', body: JSON.stringify({yes}),
     headers: {'X-Carol': '1', 'Content-Type': 'application/json'}});
   await load();
+  ($('auditions').querySelector('button') || $('rehearse')).focus();  // the button you pressed is gone
   $('status').textContent = reply.ok ? (yes ? 'They sing after the next rehearsal, tonight or when you press Rehearse now.' : 'Removed. They won\'t come back.') : 'That went wrong. Try again.';
 }
 
