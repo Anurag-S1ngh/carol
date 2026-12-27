@@ -1,10 +1,10 @@
 {
   "name": "carol-film",
   "private": true,
-  "description": "A short trailer cut from a recording of the local stage. Not needed to run Carol.",
+  "description": "A 73 second film cut from recordings of the local stage. Not needed to run Carol.",
   "scripts": {
     "preview": "remotion studio src/index.jsx",
-    "render": "remotion render src/index.jsx Trailer out/carol-trailer.mp4"
+    "render": "remotion render src/index.jsx Film out/carol-film.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.551",
