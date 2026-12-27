@@ -4,7 +4,7 @@ Checked on December 27, 2026 by reading the code against `docs/plan` and running
 
 ## A. Done without any account
 
-Merged on December 27, one pull request each, tests first. None of it has met a Sprite, real mail, Deepgram or a real model.
+Merged on December 27, one pull request each. Tests came first, except for task 3, whose tests were written together with the code. None of it has met a Sprite, real mail, Deepgram or a real model.
 
 | # | Task | Now |
 |---|---|---|
@@ -36,4 +36,6 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 ## Decisions for the owner
 
 - **Private choir's voice.** It still bends speech, which the owner called very bad on the public stage. CHiAKi has a Linux version that hasn't been tried on a Sprite, and one line took up to four minutes on a laptop
+- **Who counts as answered.** Any mail you send with a waiting person in To or Cc sends them home, even if it is about something else. Should Cc count?
+- **The small "Carol" title on phones** is hard to read over the hall. The fix is in `web/style.css`, which is yours
 - **"Answer us" is hard to make out** with one to three singers. Try new words or a slower line, then ask listeners. A speech recogniser alone isn't enough

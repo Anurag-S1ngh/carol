@@ -112,6 +112,7 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 - What visitors type on the public stage is kept on the stage until the day after next, then deleted by the next reply or recording. Nobody else can see it on the page.
 - On a phone, the small "Carol" title over the hall has a contrast of 1.9 to 1 without its shadow. The guideline for large text is 3 to 1. It repeats the front page title. The fix belongs in `web/style.css`, which is part of the owner's redesign.
 - Any mail you send with a waiting person in To or Cc counts as your answer to them, even if it is about something else.
+- A message could talk the model into an odd verse, such as an invitation to call someone. Code blocks links, digits, money and a list of words, not meaning. It can only be sung for someone you said yes to.
 - If Gmail no longer has a thread and your reply was in it, Carol can't find that reply. Use "Answered elsewhere".
 - When the model says someone isn't waiting, Carol doesn't ask again until they write again.
 - No screen reader has been tried. The page was checked with axe-core and with the presses a screen reader sends.

@@ -2,6 +2,7 @@
 import functools
 import json
 import subprocess
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -44,8 +45,12 @@ def _mail_request(method, params):
                          "method": method, "params": params}).encode(),
         headers={"Content-Type": "application/json",
                  "Accept": "application/json, text/event-stream"})
-    with urllib.request.urlopen(request, timeout=30) as reply:
-        text = reply.read().decode()
+    refused = RuntimeError(f"Gmail refused {params.get('name', method)}")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            text = reply.read().decode()
+    except urllib.error.HTTPError:
+        raise refused from None
     if not text.lstrip().startswith("{"):  # sent as an event stream
         data = [line[5:] for line in text.splitlines() if line.startswith("data:")]
         text = data[-1] if data else "{}"
@@ -53,7 +58,7 @@ def _mail_request(method, params):
     result = answer.get("result")
     # Error text can quote mail, so it never goes into the message.
     if result is None or result.get("isError"):
-        raise RuntimeError(f"Gmail refused {params.get('name', method)}")
+        raise refused
     return result
 
 
