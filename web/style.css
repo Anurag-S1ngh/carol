@@ -32,28 +32,27 @@ h1 {
 body[data-scene=show] h1 { font-size: 46px; }
 body[data-scene=show] #tagline { display: none; }
 
-button, .button {
-  font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; min-height: 44px; padding: 9px 16px; cursor: pointer;
-  color: var(--coal); background: linear-gradient(#ffe7a0, #eeb337 48%, #dc981b 52%, #f0bd4c); border: 1.5px solid #6d4309; border-radius: 12px;
-  box-shadow: inset 0 1px 0 #fff9, 0 3px 0 #6d4309, 0 8px 14px #0005; display: inline-block; text-decoration: none;
+button, .button {  /* flat and quiet. Green on paper, lamplight on the night sky, plain in the bar */
+  font: 600 17px/1.2 var(--font); min-height: 44px; padding: 11px 20px; cursor: pointer;
+  color: var(--cream); background: var(--pine); border: 0; border-radius: 10px; display: inline-block; text-decoration: none;
 }
 @media (hover: hover) {
-  :is(button, .button):enabled:hover, a.button:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff9, 0 5px 0 #6d4309, 0 14px 20px #0006; filter: brightness(1.06); }
+  button:enabled:hover, a.button:hover { background: #17704a; }
+  :is(#bell, #again):enabled:hover { background: #ffd88b; } button.plain:enabled:hover { background: #1b141014; } nav button:enabled:hover { background: #fff2; }
   .singer:not(.leaving):hover .panel { transform: rotate(-1.2deg); }
   /* The door opens a crack when you reach for the bell */
   :is(body:has(#bell:enabled:hover), body:has(#bell:enabled):has(#doorway:hover)) #doorway:not(.open) #door { transform: rotateY(-13deg); transition-duration: .5s; }
   body:has(#bell:enabled) #doorway { cursor: pointer; }
 }
-button, .singer .panel { transition: transform .12s, box-shadow .12s; transform-origin: 50% 0; }
-nav button[aria-pressed=true] { background: var(--bubblegum); color: var(--coal); text-decoration: line-through 2px; }
-button:active { transform: translateY(3px); box-shadow: inset 0 2px 4px #0005, 0 1px 0 #6d4309; }
-button[aria-pressed=true] { background: var(--coal); color: var(--marzipan); }
-button:disabled { border-color: #8d7f63; background: #d9ccaa; color: #4b4033; cursor: default; box-shadow: none; }
-button.plain { background: #fff; }
-.big { font-size: 20px; background: linear-gradient(#ffb3d3, #ff6cab 48%, #f04d93 52%, #ff7db5); border-color: #7a1546; padding: 13px 24px; }
-:focus-visible { outline: 4px solid var(--coal); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
-a { color: #7a0a1c; font-weight: 700; }
-a.button { color: var(--coal); }
+button, .button { transition: background .15s, transform .1s; } .singer .panel { transition: transform .15s; transform-origin: 50% 0; }
+button:enabled:active { transform: scale(.97); }
+button:disabled { background: #ddd3bd; color: #5b5142; cursor: default; }
+button.plain { background: none; color: var(--coal); box-shadow: inset 0 0 0 1.5px #1b141066; }
+.big { font-size: 20px; padding: 14px 28px; }
+#bell, #again { background: var(--lamp); color: var(--coal); } #bell:disabled { background: #7d86a3; color: var(--night); }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 3px var(--coal); border-radius: 10px; }
+a { color: #7a0a1c; font-weight: 600; }
+a.button { color: var(--cream); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; align-items: center; }
 
 /* The door */
@@ -177,11 +176,13 @@ body[data-scene=silence] .lit { animation: none; opacity: 0; }  /* somebody has 
 #snow i { position: absolute; top: -40px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 45%, #dfe9f5); animation: fall linear infinite; }
 @keyframes fall { 25% { transform: translate(var(--sway), 30vh); } 50% { transform: translate(0, 58vh); } 75% { transform: translate(var(--sway), 86vh); } to { transform: translate(0, 115vh); } }
 
-nav.panel { padding: 8px 12px; background: linear-gradient(#123a27f2, #071a12f2); border: 1px solid var(--gilt); border-radius: 18px; box-shadow: 0 10px 26px #0009; }
-nav a { color: var(--marzipan); }
+nav.panel { padding: 6px; background: #0b1430e6; border-radius: 16px; box-shadow: 0 8px 24px #0006; }
+nav a, nav button { color: var(--cream); background: none; }
+nav button:disabled { background: none; color: #9aa3bd; }
+nav button[aria-pressed=true], nav button[aria-pressed=true]:enabled:hover { background: var(--cream); color: var(--coal); }
 body:not([data-scene=show]) :is(#skip, #encore) { display: none; }
-nav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; z-index: 5; width: max-content; max-width: calc(100vw - 24px); }
-nav button { padding: 7px 11px; font-size: 15px; } nav a { font-size: 15px; padding: 10px 4px; }
+nav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; align-items: center; z-index: 5; width: max-content; max-width: calc(100vw - 24px); }
+nav button { padding: 9px 14px; font-size: 16px; } nav a { font-size: 16px; padding: 9px 14px; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 #reply-status:empty { margin: 0; }
 dialog { width: min(600px, calc(100vw - 32px)); max-height: 94vh; overflow: auto; padding: 18px 20px; }
