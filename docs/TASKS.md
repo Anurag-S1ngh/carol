@@ -16,7 +16,7 @@ Merged on December 27, one pull request each, tests first. None of it has met a 
 | 6 | Review security and access | Findings and fixes are in [local-results.md](local-results.md) |
 | 7 | Bring the documents up to date | This file, README, JUDGES.md and the results |
 
-Then, if there is time: the printable programme, and the season recording.
+Also done: the printable programme. Still possible: the season recording.
 
 ## B. Needs the owner
 

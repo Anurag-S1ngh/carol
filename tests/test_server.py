@@ -341,11 +341,12 @@ class Stage(Base):
             self.assertEqual(call(self.base + path)[0], 404)
 
     def test_page_headers(self):
-        code, page, headers = call(self.base + "/")
-        self.assertEqual(code, 200)
-        policy = headers["Content-Security-Policy"]
-        self.assertIn("default-src 'self'", policy)
-        self.assertNotIn("unsafe", policy)
+        for path in ("/", "/stage-door", "/leaflet"):
+            code, page, headers = call(self.base + path)
+            self.assertEqual(code, 200, path)
+            policy = headers["Content-Security-Policy"]
+            self.assertIn("default-src 'self'", policy)
+            self.assertNotIn("unsafe", policy)
 
 
 class Page(unittest.TestCase):
