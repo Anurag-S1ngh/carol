@@ -100,8 +100,10 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     def programme():
         base = db()
         show = night.current(base) or {"night": None, "wings": 0, "singers": []}
-        auditions = base.execute("select count(*) from waiting where status = 'audition'").fetchone()[0]
-        return {**show, "invented": mode == "stage", "longest": longest, "auditions": auditions}
+        count = {status: base.execute("select count(*) from waiting where status = ?", (status,)).fetchone()[0]
+                 for status in ("audition", "quiet")}
+        return {**show, "invented": mode == "stage", "longest": longest, "auditions": count["audition"],
+                "quiet": count["quiet"], "last": night.last(base)}
 
     @app.get("/audio/{name}")
     def audio(name: str):

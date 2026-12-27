@@ -83,6 +83,44 @@ class Base(unittest.TestCase):
         return value
 
 
+class Door(Base):
+    """The door must not say "nobody is waiting" when Carol doesn't know."""
+
+    def setUp(self):
+        self.gmail, self.ask, _ = world([ALL[0]])
+        self.serve(mode="home", gmail=self.gmail, speak=voice, ask=None)
+
+    def door(self):
+        show = call(self.base + "/api/programme")[1]
+        return show["last"], show["singers"], show["quiet"]
+
+    def test_before_any_rehearsal(self):
+        self.assertEqual(self.door(), (None, [], 0))
+
+    def test_a_good_night_with_nobody(self):
+        self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))
+        self.assertEqual(self.door(), ({"ok": True, "model": True}, [], 0))
+
+    def test_the_model_was_down(self):
+        def down(prompt):
+            raise TimeoutError("something private")
+        self.assertTrue(night.rehearse(self.db, self.data, voice, down, self.gmail, NOW))
+        self.assertEqual(self.door(), ({"ok": True, "model": False}, [], 0))
+
+    def test_gmail_was_down_after_a_good_night(self):
+        def dead(tool, **ask):
+            raise RuntimeError("Gmail refused")
+        self.assertTrue(night.rehearse(self.db, self.data, voice, None, self.gmail, NOW))
+        self.assertFalse(night.rehearse(self.db, self.data, voice, lambda prompt: "{}", dead, NOW))
+        self.assertEqual(self.door()[0], {"ok": False, "model": True})
+
+    def test_quiet_letters_are_counted(self):
+        sad = next(c for c in ALL if c["want"] == "quiet")
+        gmail, ask, _ = world([sad])
+        waiting.find(self.db, gmail, ask, NOW)
+        self.assertEqual(self.door()[2], 1)
+
+
 class Home(Base):
     @classmethod
     def setUpClass(cls):

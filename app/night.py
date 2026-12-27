@@ -278,6 +278,16 @@ def perform(db, data, speak, ask, gmail, now, verse_for=None):
     return True
 
 
+def last(db):
+    """How the newest finished rehearsal went, so the door never claims more than Carol knows."""
+    row = db.execute("select ok, started_at from programme where seconds is not null"
+                     " order by id desc limit 1").fetchone()
+    if not row:
+        return None
+    down = db.execute("select 1 from event where kind = 'model failed' and at = ?", (row["started_at"],)).fetchone()
+    return {"ok": bool(row["ok"]), "model": not down}
+
+
 def tidy(db, data):
     """Keep audio for the last two good programmes."""
     keep = {f"r{r['id']}" for r in db.execute(
