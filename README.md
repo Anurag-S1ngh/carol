@@ -1,10 +1,68 @@
+<div align="center">
+
 # Carol
 
-**Every voice in this choir is someone you haven't answered. The longer you leave them, the worse they sing.**
+**Every voice in this choir is someone you haven't answered.<br>The longer you leave them, the worse they sing.**
 
-Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply. You say yes or no to each at an audition. Then it gives them a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and you press Send. When code finds the sent reply, that singer goes home.
+<img src="docs/media/enter.gif" width="820" alt="The door opens on a snowy night and the view moves into a hall, where four singers in ugly sweaters arrive one by one">
 
-**Status: built and tested on a laptop and a Linux cloud machine only.** It has not yet run on a Sprite, with real mail, with a real model or with Deepgram. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+[The idea](#the-idea) · [Look around](#look-around) · [Try it](#try-it-on-a-mac-or-linux-with-no-account) · [How it decides](#how-it-decides) · [Prizes](#the-hack-mas-prizes) · [Limits](#results-and-known-limits) · [For judges](JUDGES.md)
+
+</div>
+
+> **Status: built and tested on a laptop and a Linux cloud machine only.** It has not yet run on a Sprite, with real mail, with a real model or with Deepgram. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+
+## The idea
+
+You know who you haven't written back to. A list of them would not help. A choir of them might.
+
+Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply. You say yes or no to each at an audition. Then it gives them a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and **you** press Send. When code finds the sent reply, that singer goes home.
+
+The prize for answering everyone is silence.
+
+```mermaid
+flowchart LR
+  A[Your inbox] -->|code finds who is waiting| B[Audition]
+  B -->|you say yes| C[Choir rehearses overnight]
+  C --> D[You ring the bell]
+  D --> E[You answer out loud]
+  E --> F[Draft in Gmail]
+  F -->|you press Send| G[Code finds the sent reply]
+  G --> H[The singer goes home]
+```
+
+## Look around
+
+### Conduct them
+
+While the choir rests, it is an instrument. Tap a singer, or press 1 to 4, and they jump and sing a note, as far off as they always are. Or conduct the refrain and play all 13 notes yourself.
+
+<img src="docs/media/conduct.gif" width="820" alt="Singers jump as they are poked, then a numbered badge moves from singer to singer as the refrain is played">
+
+### Answer one
+
+Say it out loud or type it. On the public stage the sending is pretend. At home it saves a real draft in your Gmail, and only you can send it.
+
+<img src="docs/media/answer.gif" width="820" alt="A reply is written in a striped letter, a note flies to Ines, and she walks off while the other three keep singing">
+
+### More of the house
+
+<table>
+<tr>
+<td width="50%"><img src="docs/media/singing.jpg" alt="Four singers on stage under spotlights, with a talking cake reading out the captions"><br><b>The hall.</b> Built in WebGL behind real buttons and captions. Lights follow whoever sings.</td>
+<td width="50%"><img src="docs/media/conduct.jpg" alt="The conducting game, with the next notes shown as numbers"><br><b>Conducting.</b> The next notes hang in the air as lamps. Nothing is timed.</td>
+</tr>
+<tr>
+<td><img src="docs/media/letter.jpg" alt="The reply letter with a text box and three ways to begin"><br><b>The letter.</b> Three ways to begin, for when you don't know how.</td>
+<td><img src="docs/media/ending.jpg" alt="The dark house after everyone has been answered"><br><b>The end.</b> Nobody is waiting for you. "That was pretend. Who did you think of?"</td>
+</tr>
+<tr>
+<td><img src="docs/media/stage-door.jpg" alt="A table of every singer, why they are here and who decided"><br><b>The stage door.</b> Why each singer is here, how badly they sing, and who decided.</td>
+<td><img src="docs/media/phones.jpg" alt="Three phone screens: the door, the hall and the conducting game"><br><b>On a phone.</b> The same show in your hand.</td>
+</tr>
+</table>
+
+**It works for everyone.** Every word is captioned. A keyboard is enough. If you ask for less motion, the hall stays still. Without WebGL you get a flat, drawn stage with the same buttons.
 
 ## Try it on a Mac or Linux, with no account
 
@@ -45,6 +103,19 @@ This is the design. None of it has run on a Sprite yet.
 
 [bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. They are tested against a pretend `fly`, not a real Sprite yet.
 
+## The Hack-mas prizes
+
+Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full table.
+
+| Prize | What Carol does for it |
+|---|---|
+| Grand, second | A personal agent that reads your inbox, decides with code and never sends |
+| Ugliest Sweater | Knitted sweaters, a cake that conducts, and singing that gets worse |
+| Deepgram | Speaks every line your private choir sings, and writes down your spoken reply |
+| Box | One folder a night: the date and two counts |
+| WorkOS | An audit line for each decision, saying whether you or code made it |
+| Pinecone | Eight numbers a night, so Carol can say which earlier night sounded most like this one |
+
 ## How the choir sings
 
 **The public choir** is sung ahead of time by [CHiAKi](https://chiaki.ch/en/character/chiaki), a free singing voice, in four disguises. `bin/sing_cast` writes the score and makes the clips in `cast/songs`. Those who waited longest are played back slightly out of tune, but still on the beat. Vocal: CHiAKi (DiffSinger).
@@ -57,9 +128,25 @@ This is the design. None of it has run on a Sprite yet.
 - Four singers must count the same syllables. One stray "n" turned "answer us" into mush.
 - With six singers, a visitor could never reach the silence. Four is the right number.
 
+## Find your way around
+
+| Folder | What is in it |
+|---|---|
+| `app/` | The agent: mail, who is waiting, the nightly rehearsal, the web server |
+| `music/` | The tune, the pitch table, the voice bending and the band |
+| `web/` | The stage. `hall.js` is the 3D hall, `conduct.js` the game, `show.js` runs the show |
+| `cast/` | The invented choir and its clips |
+| `film/` | The trailer, made with Remotion |
+| `tests/` | Invented mail, a pretend Gmail and a pretend `fly` |
+
 ## Results and known limits
 
-See [docs/local-results.md](docs/local-results.md). For judges: [JUDGES.md](JUDGES.md).
+- Not on a Sprite yet, so nothing here has met real mail, a real model, Deepgram, Box, WorkOS or Pinecone.
+- The 3D hall and the game were checked in Chrome at computer and phone sizes, not on a real phone.
+- The game is hidden on phones shorter than 820 pixels.
+- Nobody has yet judged the newest sounds by ear.
+
+The full list is in [docs/local-results.md](docs/local-results.md). For judges: [JUDGES.md](JUDGES.md).
 
 ## Where your words go
 
@@ -67,4 +154,4 @@ Text from mail that passes the code filters goes to the model through OpenRouter
 
 ## Credits
 
-Tune: "Good King Wenceslas", from 1582, public domain. Font: Merienda, SIL Open Font License (`web/fonts/OFL.txt`). Animation: GSAP 3.15.1, kept in `web/vendor`, free under its standard no-charge licence (gsap.com/standard-license). It is not open source.
+Tune: "Good King Wenceslas", from 1582, public domain. Font: Merienda, SIL Open Font License (`web/fonts/OFL.txt`). Animation: GSAP 3.15.1, kept in `web/vendor`, free under its standard no-charge licence (gsap.com/standard-license). It is not open source. 3D: three.js, MIT licence, also in `web/vendor`. Film: Remotion, which has its own licence and is not open source.
