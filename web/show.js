@@ -2,6 +2,7 @@ import {decorate, drawAunt, drawDoor, drawInside, drawFootprints, drawFrame, dra
 import {paintHall, paintNight} from './scenery.js';
 import * as sound from './sound.js';
 import * as depth from './depth.js';
+import * as conduct from './conduct.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -94,7 +95,10 @@ const LA = [587.33, 440, 369.99, 293.66];  // a D chord, top to bottom, so any p
 function poke(s) {  // the choir is an instrument. Each singer is as far off the note as they sing
   const seat = singers.indexOf(s);
   if (seat < 0 || node(s).matches('.bowing, .leaving')) return;
-  if ($('skip').disabled) sound.la(LA[seat % LA.length], s.cents_off);  // not over a song
+  if ($('skip').disabled) {  // not over a song
+    const right = conduct.press(seat);  // while you conduct, the right singer sings the refrain's next note, in tune for once
+    sound.la(right || LA[seat % LA.length], right ? 0 : s.cents_off);
+  }
   depth.poke(node(s), s.cents_off);
 }
 
@@ -157,6 +161,7 @@ function rest() {
   pose('nobody');
   $('skip').disabled = true;
   $('encore').disabled = !singers.length;
+  conduct.ready(singers.length > 0);
   // The shortest wait is the easiest to answer, and one answer makes the next one easier.
   const easy = singers.length > 1 && singers.reduce((a, b) => (b.days < a.days ? b : a));
   singers.forEach(s => node(s)?.toggleAttribute('data-easy', s === easy));
@@ -167,6 +172,7 @@ function rest() {
 async function perform() {
   const mine = ++turn;
   sound.stop();
+  conduct.ready(false);
   $('skip').disabled = false;
   $('encore').disabled = true;
   for (const s of singers) {
@@ -219,6 +225,7 @@ async function bow(leaver) {
   const mine = ++turn;
   sound.stop();
   $('skip').disabled = $('encore').disabled = true;
+  conduct.ready(false);
   document.querySelectorAll('.singer button').forEach(b => { b.disabled = true; });
   await deliver(leaver);
   const item = node(leaver), song = await refrain();
@@ -341,6 +348,7 @@ function openReply(singer) {
   step(kept.drafting ? 'draft' : 'say');
   status('');
   $('reply').showModal();
+  depth.unfold($('reply'));
 }
 
 async function submitWords(body) {
@@ -476,9 +484,11 @@ async function start() {
   depth.follow();
   addEventListener('keydown', event => {  // 1 to 4 play the choir, unless you are writing
     const s = singers[+event.key - 1];
-    if (!s || answering || $('show').hidden || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input, textarea')) return;
+    if (!s || $('reply').open || $('show').hidden || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input, textarea')) return;
     poke(s);
   });
+  conduct.setup({singers: () => singers, hall: () => hall, band: () => show.band, unlock: sound.unlock, load: sound.load, play: sound.play, la: sound.la,
+    caption, pose, jump: s => depth.poke(node(s), 0)});
   $('aunt').append(drawAunt());
   $('inside').append(drawInside());
   $('door').append(...drawDoor());
@@ -561,7 +571,9 @@ $('save').addEventListener('click', save);
 $('redo').addEventListener('click', () => { step('say'); status(''); $('hold').focus(); });
 $('open').addEventListener('click', watch);
 $('i-sent-it').addEventListener('click', () => check(answering, true));
-$('close-reply').addEventListener('click', () => $('reply').close());
+const closeReply = async () => { await depth.fold($('reply')); $('reply').close(); };
+$('close-reply').addEventListener('click', closeReply);
+$('reply').addEventListener('cancel', event => { if (depth.on) { event.preventDefault(); closeReply(); } });  // Escape folds it too
 $('look').addEventListener('click', () => check(answering, true));
 $('reply').addEventListener('close', () => { stopRecording(); keepWords(); });
 document.querySelectorAll('[data-end]').forEach(button => button.addEventListener('click', async () => {
