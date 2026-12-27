@@ -16,7 +16,23 @@ Merged on December 27, one pull request each. Tests came first, except for task 
 | 6 | Review security and access | Findings and fixes are in [local-results.md](local-results.md) |
 | 7 | Bring the documents up to date | This file, README, JUDGES.md and the results |
 
-Also done: the printable programme and the season recording.
+Also done on December 27, one pull request each. Details and what was measured are in [local-results.md](local-results.md).
+
+| Pull request | What it does |
+|---|---|
+| 9, 10 | The printable programme and the season recording |
+| 12 | Only mail with the person in To counts as answering them |
+| 13 | Buttons can be tapped on a phone |
+| 14 | The door says when Carol doesn't know, where it used to say "nobody is waiting" |
+| 15 | The reply letter keeps your words, says why each person is there, and offers a first line |
+| 16 | An ending: what to do next, and the Sent folder no longer covers the picture |
+| 17, 18 | A leaving voice can be heard leaving. The band has a tuba, sleigh bells and an "Amen". **Nobody has listened to these** |
+| 19 | Names written "Kapoor, Meera" |
+| 20 | A picture and description when the link is shared |
+| 21 | "Not waiting now" at the audition, so a friend can come back |
+| 22 | Aunt Marzipan points to the easiest person to answer first |
+
+Found and left alone: `bin/deploy` rehearses before it registers the service, so a failed first rehearsal leaves nothing running until you deploy again. `bin/step0` says it takes a checkpoint before the fork, but only runs the fork. Both need a real Sprite to try.
 
 ## B. Needs the owner
 
@@ -35,6 +51,8 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 
 ## Decisions for the owner
 
+- **Listen to the new sound** (pull requests 17 and 18) on speakers and on a phone. If the tuba or bells are too much, they come out in one line each
+- **The closing date.** This file says December 31. A copy of the contest page, read on December 27, says before midnight Pacific time on January 1. Check the live page
 - **Private choir's voice.** It still bends speech, which the owner called very bad on the public stage. CHiAKi has a Linux version that hasn't been tried on a Sprite, and one line took up to four minutes on a laptop
 - **The small "Carol" title on phones** is hard to read over the hall. The fix is in `web/style.css`, which is yours
 - **"Answer us" is hard to make out** with one to three singers. Try new words or a slower line, then ask listeners. A speech recogniser alone isn't enough

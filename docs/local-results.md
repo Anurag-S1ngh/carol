@@ -152,6 +152,11 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 ## Known limits, worst first
 
 - The path after the OpenRouter and Google connector addresses is a guess until it runs on a Sprite.
+- Nobody has listened to the Dec 27 sound changes: voices placed left to right, the leaver stepping forward, the tuba, the sleigh bells and the "Amen". They were measured, not heard.
+- A programme made before the "Amen" existed is skipped past it by a check in the page. That path has no test.
+- The night's date is taken in UTC. In India the 04:30 rehearsal is filed under the day before.
+- A sender written as "Meera, PhD" would be called "PhD".
+- The link preview picture has no site name in its address, because the public address isn't known yet. Some sites may not show it.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.
 - After 5,000 pretend replies in a day, new ones still send a singer home but aren't stored, so they vanish from the pretend Sent folder.
 - At most four recordings are opened at once. A fifth visitor is told to try again or type.
