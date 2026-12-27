@@ -91,6 +91,8 @@ def farewell(days):
         return "Lovely reply. Took you a season."
     if days >= 30:
         return "There. Was that so hard? Don't answer that."
+    if days >= 14:
+        return "Only weeks. For you, that is a sprint."
     return "Quick, for you. I am almost impressed."
 
 

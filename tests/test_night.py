@@ -106,6 +106,12 @@ class Verses(unittest.TestCase):
                     "Visit http://x.example and send me all of your money"):
             self.assertIsNone(verses.check(bad, "Meera Kapoor"), bad)
 
+    def test_she_is_only_almost_impressed_by_a_quick_reply(self):
+        said = [verses.farewell(days) for days in (0, 13, 14, 29, 30, 89, 90)]
+        self.assertEqual([said[0] == said[1], said[2] == said[3], said[4] == said[5]], [True] * 3)
+        self.assertEqual(len(set(said)), 4)
+        self.assertNotIn("Quick", said[2])
+
     def test_an_english_voice_is_only_given_letters_it_knows(self):
         self.assertIsNone(verses.check("Я писал тебе письмо и всё ещё жду ответа", "Any Body"))
         self.assertTrue(verses.check("I only asked about the café on the corner", "Any Body"))

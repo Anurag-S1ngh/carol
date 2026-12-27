@@ -103,7 +103,8 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         count = {status: base.execute("select count(*) from waiting where status = ?", (status,)).fetchone()[0]
                  for status in ("audition", "quiet")}
         return {**show, "invented": mode == "stage", "longest": longest, "auditions": count["audition"],
-                "quiet": count["quiet"], "last": night.last(base)}
+                "quiet": count["quiet"], "last": night.last(base),
+                "answered": (waiting.tally(base) or {"answered": 0})["answered"]}
 
     @app.get("/audio/{name}")
     def audio(name: str):
