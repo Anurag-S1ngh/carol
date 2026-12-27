@@ -31,6 +31,11 @@ Also done on December 27, one pull request each. Details and what was measured a
 | 20 | A picture and description when the link is shared |
 | 21 | "Not waiting now" at the audition, so a friend can come back |
 | 22 | Aunt Marzipan points to the easiest person to answer first |
+| 24, 29 | A hall with depth: GSAP first, then WebGL behind the real buttons |
+| 25, 32 | A trailer, then the full film that replaces it |
+| 27, 28 | Box, WorkOS and Pinecone, for the private choir only. **Written, never run** |
+| 30 | Conduct the refrain, a small game while the choir rests |
+| 31 | The README with pictures |
 
 Found and left alone: `bin/deploy` rehearses before it registers the service, so a failed first rehearsal leaves nothing running until you deploy again. `bin/step0` says it takes a checkpoint before the fork, but only runs the fork. Both need a real Sprite to try.
 

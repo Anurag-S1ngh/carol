@@ -130,6 +130,13 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 - Tests use a pretend Pinecone. They check that nothing is called unless it is connected, that the stage never calls it, that every string sent is the date, that the vector has eight numbers, that a refusal is logged as "Pinecone failed" with the kind of error only, and that the night still succeeds.
 - The request shapes (`/vectors/upsert`, `/query` and the `X-Pinecone-Api-Version: 2026-07` header) were read from Pinecone's docs. **Nothing was sent to Pinecone**, and I did not confirm that Sprites offers a Pinecone connector. Fly's connector docs on GitHub do not name one.
 
+## The 3D hall, the game and the film, Dec 27
+
+- **The hall** (`web/hall.js`) is drawn in WebGL with three.js, behind the real buttons and captions. If WebGL is missing, fails or is too slow, the flat picture comes back. Reduced motion never loads it. It stops drawing in a hidden tab.
+- **Speed**, middle value of the time between frames in Chromium with no graphics card: door 28.5 ms and hall 21.5 ms at 1280x720; door 23.8 ms and hall 16.7 ms at 390x844, where the page had lowered its own resolution. The flat page took 16.7 ms.
+- **The game** (`web/conduct.js`) was played to the end in Chrome at 1280x720 with keys and 390x844 by tap, with and without reduced motion. It talks to no server.
+- **The film** is cut from recordings of the local stage. The music measured -16.1 LUFS before the film was rendered.
+
 ## Depth and play, Dec 27
 
 - The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc, and the hall leans with your mouse or a tilted phone. Phone tilt was not tried on a real phone.
@@ -187,6 +194,8 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 - A programme made before the "Amen" existed is skipped past it by a check in the page. That path has no test.
 - The night's date is taken in UTC. In India the 04:30 rehearsal is filed under the day before.
 - A sender written as "Meera, PhD" would be called "PhD".
+- The 3D hall has not been tried on a real phone, with a graphics card, or in Safari or Firefox. Under heavy load it can give up and show the flat picture for the rest of the visit. That was seen once.
+- The conducting game is hidden on phones shorter than 820 pixels. Nobody has listened to it.
 - GSAP, the animation library in `web/vendor`, is free to use but not open source. Check its licence before you choose one for this repository.
 - The link preview picture has no site name in its address, because the public address isn't known yet. Some sites may not show it.
 - The daily caps count recordings, not money. A new visitor id is free to make, so one person can use up a day's 200 recordings. Typing then still works.

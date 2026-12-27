@@ -136,7 +136,7 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 | `music/` | The tune, the pitch table, the voice bending and the band |
 | `web/` | The stage. `hall.js` is the 3D hall, `conduct.js` the game, `show.js` runs the show |
 | `cast/` | The invented choir and its clips |
-| `film/` | The trailer, made with Remotion |
+| `film/` | A 73 second film, made with Remotion |
 | `tests/` | Invented mail, a pretend Gmail and a pretend `fly` |
 
 ## Results and known limits
