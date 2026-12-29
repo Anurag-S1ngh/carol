@@ -1,16 +1,18 @@
 # Step 0 checks
 
-Checked again Dec 27: still 402. `bin/deploy` now holds the service, nightly schedule and public link steps, tested only against a pretend `fly`. By Fly.io's documentation and the source of `flyctl`, a second deploy changes the nightly schedule and doesn't add one. It can't move it to another time zone, so `bin/deploy` checks that first.
+**Dec 29:** Fly.io access works. `bin/step0 home` made the private Sprite `carol-home`, installed the tools and ran the tests there: 167 ran, 1 skipped because it needs the git repo, 0 failed, 45 seconds. No connector is attached yet. The first upload was refused as too big (34 MB, HTTP 413), so the film, the README pictures and the coding-agent notes are now left out.
+
+`bin/deploy` now holds the service, nightly schedule and public link steps, tested only against a pretend `fly`. By Fly.io's documentation and the source of `flyctl`, a second deploy changes the nightly schedule and doesn't add one. It can't move it to another time zone, so `bin/deploy` checks that first.
 
 Gate 0 is **not passed**. It needs all three checks below.
 
-| Check | Status on Dec 26 |
+| Check | Status on Dec 29 |
 |---|---|
-| Gmail self mode through the connector | Not run. `bin/step0 mail` is ready. Needs a Sprite and the Google connector |
-| Voice test on a Sprite with Deepgram voices | Not run. Code is ready and works on a laptop with stand-in voices |
-| Scheduled command wakes a sleeping Sprite | Not run. Needs a Sprite |
+| Gmail self mode through the connector | Not run. `bin/step0 mail` is ready. Needs the Google connector |
+| Voice test on a Sprite with Deepgram voices | Not run. Needs the Deepgram connector |
+| Scheduled command wakes a sleeping Sprite | Not run yet |
 
-**What blocks them:** the Fly.io trial credit is used up. `fly sprites list` answers `402` and asks for a card.
+**What they wait for:** the owner connecting Deepgram, then Google. The scheduled wake-up needs neither.
 
 ## Read in the documentation on Dec 26, not yet run
 
