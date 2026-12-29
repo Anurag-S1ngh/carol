@@ -1,7 +1,9 @@
 """bin/deploy against a pretend fly, in a throwaway copy of the repo."""
+import io
 import os
 import pathlib
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -134,6 +136,23 @@ class Deploy(unittest.TestCase):
         self.assertIn("refused:", (self.repo / "docs/stage-refusal.txt").read_text())
         self.assertNotEqual(self.deploy("refusal", mail="REACHED MAIL")[0], 0)
         self.assertNotEqual(self.deploy("refusal", mail="")[0], 0)
+
+
+@unittest.skipUnless((ROOT / ".git").exists(), "needs the repo, not an uploaded copy")
+class Bundle(unittest.TestCase):
+    """A Sprite refuses a file upload that is too big. 34 MB was refused on Dec 29 with HTTP 413."""
+
+    def test_both_scripts_leave_out_what_a_sprite_never_uses(self):
+        for script in ("bin/step0", "bin/deploy"):
+            line = next(l for l in (ROOT / script).read_text().splitlines() if "git archive" in l)
+            sent = subprocess.run(["sh", "-c", line.replace('-o "$bundle/carol.tar"', "")],
+                                  cwd=ROOT, capture_output=True, check=True).stdout
+            with tarfile.open(fileobj=io.BytesIO(sent)) as bundle:
+                names = bundle.getnames()
+            self.assertLess(len(sent), 5_000_000, script)
+            self.assertIn("app/main.py", names)
+            self.assertTrue(any(n.startswith("cast/songs/") for n in names))
+            self.assertFalse([n for n in names if n.startswith(("film/", "docs/media/", ".claude/"))])
 
 
 if __name__ == "__main__":

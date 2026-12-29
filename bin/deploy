@@ -42,7 +42,7 @@ deploy() {
   if [ -n "$(git status --porcelain)" ]; then echo "Commit first. Only committed code is sent."; exit 1; fi
   choose_zone "$mode"
   bundle=$(mktemp -d)
-  git archive -o "$bundle/carol.tar" HEAD
+  git archive -o "$bundle/carol.tar" HEAD -- . ':!film' ':!docs/media' ':!.claude'  # a big upload is refused
   fly sprites file push -s "carol-$mode" "$bundle/carol.tar" /home/sprite/carol.tar
   rm "$bundle/carol.tar" && rmdir "$bundle"
   run "$mode" "mkdir -p ~/carol && tar -xf ~/carol.tar -C ~/carol && ~/venv/bin/pip install -q -r ~/carol/requirements.txt && cd ~/carol && CAROL_MODE=$mode ~/venv/bin/python bin/rehearse"
