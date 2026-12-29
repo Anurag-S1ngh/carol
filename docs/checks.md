@@ -12,7 +12,7 @@ Gate 0 is **not passed**. It needs all three checks below.
 |---|---|
 | Gmail self mode through the connector | Not run. `bin/step0 mail` is ready. Needs the Google connector |
 | Voice test on a Sprite with Deepgram voices | **Ran.** The three listeners are still needed |
-| Scheduled command wakes a sleeping Sprite | Not proved yet. First due Dec 30, 04:30 in India, on `carol-stage` |
+| Scheduled command wakes a sleeping Sprite | **Ran** on `carol-stage` with a temporary schedule. See below |
 
 **Gmail is blocked on this account.** On Dec 29 the dashboard listed 137 connectors and Google Workspace was not one of them. Custom MCP can't replace it: its form takes no client ID, and Google's login publishes no way for an app to register itself. OpenRouter is listed.
 
@@ -57,6 +57,17 @@ Deepgram then wrote down what it heard. This is one run and a machine, not the t
 
 - `bin/deploy stage` ran a second time and left one nightly schedule, not two.
 - A first visit from India, one try each, before and after sending files compressed: 1,010 KB and a working bell in 2.9 seconds, then 331 KB and 2.5 seconds. A repeat visit takes under a second.
+
+## More live checks, late on Dec 29
+
+- **A sleeping Sprite woke by itself.** A temporary schedule on `carol-stage` ran the nightly command at 23:21 in India. The Sprite was suspended at 23:20:01, ran at 23:21:04, exited 0 and was suspended again when looked at, at 23:22:20. The rehearsal took 2 seconds and made no calls to Deepgram, because it already had every line. The temporary schedule is deleted. The real one, at 04:30, has not come round yet.
+- **A spoken reply on the live site.** Headless Chrome at phone size used the page's own recorder. A computer voice stood in for the microphone. The draft came 2.5 seconds after letting go, every word right, and one singer left. A silent recording was refused with the joke about silence.
+- **The private choir on `carol-home`,** with an invented inbox, real Deepgram voices and a real server: 13 of 13 checks. The rehearsal took 8 seconds and 11 calls. A singer stayed before any reply, stayed when there was only a draft, and left once the reply was in sent mail. Only the four allowed Gmail tools were asked for. The inbox and the opinions about it were pretend, so this says nothing about real Gmail or a real model.
+- `bin/deploy home` refused to run without Gmail.
+
+On the laptop, the conducting game was finished at 1280 and 390 pixels wide, and the three pages fit at 1280, 390 and 320.
+
+Still never tried: real Gmail, a real model, Box, WorkOS, Pinecone, Safari, Firefox, a real phone or microphone, a screen reader, and listeners.
 
 ## Read in the documentation on Dec 26, not yet run
 
