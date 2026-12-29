@@ -26,7 +26,7 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 >
 > It rehearses overnight on a @flydotio Sprite.
 >
-> Open the door: [link]
+> Open the door: https://carol-stage-cangg.sprites.app
 
 ## Video, 60 seconds
 

@@ -1,6 +1,6 @@
 # For judges
 
-**Status, Dec 29: the public choir runs on a Sprite, but its link is still private. Never tried with real mail or a real model.** Until the link opens, follow "Try it on a Mac or Linux" in the [README](README.md).
+**Status, Dec 29: the public choir is live on a Sprite: https://carol-stage-cangg.sprites.app** Never tried with real mail or a real model. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
@@ -23,7 +23,7 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 
 | The page says | Carol |
 |---|---|
-| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol-stage`. `carol-stage` is running, still private. `carol-home` has passed the tests but serves nothing yet |
+| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol-stage`. `carol-stage` is live and public. `carol-home` has passed the tests but serves nothing yet |
 | Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **Only Deepgram has been called for real** |
 | A personal agent | It reads your own inbox each night and works out who you haven't answered |
 | Built during Hack-mas | See the commit history |

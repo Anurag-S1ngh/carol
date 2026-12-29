@@ -2,7 +2,7 @@
 
 **Dec 29:** Fly.io access works. `bin/step0 home` made the private Sprite `carol-home`, installed the tools and ran the tests there: 167 ran, 1 skipped because it needs the git repo, 0 failed, 45 seconds. The first upload was refused as too big (34 MB, HTTP 413), so the film, the README pictures and the coding-agent notes are now left out.
 
-Later that day the owner connected Deepgram, for machines named `carol-` only. `bin/step0 voice` ran, `bin/step0 stage` forked `carol-stage` with no mail connected, and `bin/deploy stage` put the public choir on it. Both machines are private, with a $2.50 monthly limit each.
+Later that day the owner connected Deepgram, for machines named `carol-` only. `bin/step0 voice` ran, `bin/step0 stage` forked `carol-stage` with no mail connected, and `bin/deploy stage` put the public choir on it. Each has a $2.50 monthly limit. The owner then opened `carol-stage` to everyone. `carol-home` stays private.
 
 By Fly.io's documentation and the source of `flyctl`, a second deploy changes the nightly schedule and doesn't add one. It can't move it to another time zone, so `bin/deploy` checks that first.
 
@@ -50,7 +50,8 @@ Deepgram then wrote down what it heard. This is one run and a machine, not the t
 ## The public stage on a Sprite, Dec 29
 
 - Its first rehearsal took 6 seconds: 0 calls to Gmail, 0 to a model, 9 to Deepgram.
-- A visitor who isn't signed in is sent to Fly.io's login, at both of its addresses.
+- While it was private, a visitor who wasn't signed in was sent to Fly.io's login, at both of its addresses.
+- After it was opened, the private routes tried (rehearse, draft, check, let go, audition) answered 403, and the database and `.git` answered 404.
 - It could not reach Gmail. The refusal is saved in [stage-refusal.txt](stage-refusal.txt).
 - Headless Chrome played the show to the silence by keyboard alone with reduced motion, through a private tunnel, with no page errors. The silence came more than 15 seconds after the last answer, which is longer than the script waits. The cause was not looked into.
 

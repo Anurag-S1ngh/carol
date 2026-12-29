@@ -1,5 +1,6 @@
 import contextlib
 import datetime
+import gzip
 import json
 import pathlib
 import re
@@ -317,7 +318,7 @@ class Stage(Base):
 
     def test_a_shared_link_has_a_picture_of_the_invented_choir(self):
         page = urllib.request.urlopen(self.base + "/").read().decode()
-        for tag in ('property="og:title"', 'property="og:description"', 'content="/share.jpg"', "summary_large_image"):
+        for tag in ('property="og:title"', 'property="og:description"', '.sprites.app/share.jpg"', "summary_large_image"):
             self.assertIn(tag, page)
         picture = urllib.request.urlopen(self.base + "/share.jpg")
         self.assertEqual(picture.headers["content-type"], "image/jpeg")
@@ -465,6 +466,26 @@ class Stage(Base):
             policy = headers["Content-Security-Policy"]
             self.assertIn("default-src 'self'", policy)
             self.assertNotIn("unsafe", policy)
+
+
+class FirstVisit(unittest.TestCase):
+    """The stage is a long way from some visitors, so little is sent and nothing is found late."""
+
+    def test_text_is_sent_small_and_songs_are_left_alone(self):
+        with tempfile.TemporaryDirectory() as data, running(server.create_app("stage", data)) as url:
+            code, body, heads = call(url + "/style.css", **{"Accept-Encoding": "gzip"})
+            self.assertEqual((code, heads["Content-Encoding"]), (200, "gzip"))
+            self.assertEqual(gzip.decompress(body), (server.WEB / "style.css").read_bytes())
+            self.assertEqual(call(url + "/style.css")[2]["Content-Encoding"], None)
+            self.assertIn("default-src 'self'", heads["Content-Security-Policy"])
+            self.assertEqual(call(url + "/share.jpg", **{"Accept-Encoding": "gzip"})[2]["Content-Encoding"], None)
+
+    def test_the_page_names_what_it_needs_up_front(self):
+        page = (server.WEB / "index.html").read_text()
+        for part in re.findall(r"^import .* from '\./(.+?)';", (server.WEB / "show.js").read_text(), re.M):
+            self.assertIn(f'<link rel="modulepreload" href="{part}">', page)
+        self.assertIn('<link rel="preload" href="fonts/Merienda.ttf" as="font" type="font/ttf" crossorigin>', page)
+        self.assertRegex(page, r'property="og:image" content="https://')  # other sites need the whole address
 
 
 class Page(unittest.TestCase):

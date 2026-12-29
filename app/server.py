@@ -6,6 +6,7 @@ import re
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -67,6 +68,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     data = pathlib.Path(data)
     data.mkdir(parents=True, exist_ok=True)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(GZipMiddleware, compresslevel=6)  # it leaves songs and pictures alone
     longest = 60 if mode == "home" else 20
 
     def db():
