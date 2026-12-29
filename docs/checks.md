@@ -55,6 +55,9 @@ Deepgram then wrote down what it heard. This is one run and a machine, not the t
 - It could not reach Gmail. The refusal is saved in [stage-refusal.txt](stage-refusal.txt).
 - Headless Chrome played the show to the silence by keyboard alone with reduced motion, through a private tunnel, with no page errors. The silence came more than 15 seconds after the last answer, which is longer than the script waits. The cause was not looked into.
 
+- `bin/deploy stage` ran a second time and left one nightly schedule, not two.
+- A first visit from India, one try each, before and after sending files compressed: 1,010 KB and a working bell in 2.9 seconds, then 331 KB and 2.5 seconds. A repeat visit takes under a second.
+
 ## Read in the documentation on Dec 26, not yet run
 
 - Google lists two Gmail MCP addresses. `/mcp/v1self` has no `send_message`, `reply` or `forward`.
