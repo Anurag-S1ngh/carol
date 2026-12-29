@@ -145,6 +145,10 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 - Buttons, cards, the notice and the bottom bar were tidied. On a phone held sideways the conducting game is hidden, because the bottom bar covered it.
 - In Chrome at 1210 x 700, by keyboard alone with reduced motion, the show reached the silence with no page errors. The three pages fit at 1280, 390 and 320 wide. Not seen in Safari, in Firefox or on a real phone.
 
+## Connect your email, Dec 30
+
+- The public door has a second button. It opens `/connect`, a page of words that explains the private version and its setup. It has no form and never signs anyone in. Nobody has followed its steps from start to finish yet.
+
 ## A fireplace, Dec 30
 
 - The middle window of the hall is now a fireplace with stockings, a wreath and a rug. The walls are darker wood and the trees have gold tinsel. All of it is drawn in `web/scenery.js`. No picture was copied in.

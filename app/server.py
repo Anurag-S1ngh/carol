@@ -286,6 +286,10 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     def door_page():
         return FileResponse(WEB / "stage-door.html")
 
+    @app.get("/connect")
+    def connect():  # words only. This page never signs anyone in
+        return FileResponse(WEB / "connect.html")
+
     @app.get("/leaflet")
     def leaflet():
         return FileResponse(WEB / "leaflet.html")

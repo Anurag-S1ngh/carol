@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your email. Carol</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="stage-door.css">
+</head>
+<body>
+<main class="read">
+  <p><a href="/">Back to the front door</a></p>
+  <h1>Connect your email</h1>
+  <p id="note">Your inbox gets its own private Carol, on your own machine. You can't connect it on this page: this show is public, and your mail should never be on a site anyone can open.</p>
+  <section><h2>What it does with your mail</h2>
+    <ul>
+      <li>It looks for people who wrote to you and got no answer. You choose who joins the choir.</li>
+      <li>It can save a draft for you. It has no way to send one. You press Send in Gmail.</li>
+      <li>A singer leaves when your reply is found in your Sent mail.</li>
+      <li>Some mail text goes to the AI model you connect, and your spoken replies go to Deepgram.</li>
+    </ul>
+  </section>
+  <section><h2>Set up your private Carol</h2>
+    <p>You need a Fly.io account with a card, a Deepgram account and a Gmail address. Today this takes a terminal.</p>
+    <ol>
+      <li>Get the code from <a href="https://github.com/Anurag-S1ngh/carol">GitHub</a> and sign in with <code>fly auth login</code>.</li>
+      <li>Make your private machine: <code>bin/step0 home</code></li>
+      <li>In the Fly.io dashboard, connect Deepgram and OpenRouter. Give both the name prefix <code>carol-home</code>.</li>
+      <li>Connect Gmail there too, for <code>carol-home</code> only. The <a href="https://github.com/Anurag-S1ngh/carol/blob/main/docs/plan/10-SETUP.md#5-connect-gmail">setup guide</a> has each step.</li>
+      <li>Check that it can draft and can't send: <code>bin/step0 mail</code></li>
+      <li>Start it: <code>bin/deploy home</code>. It rehearses every night at 04:30.</li>
+    </ol>
+  </section>
+  <section><h2>Before you start</h2>
+    <p>The private version is built and tested with invented mail. It has not been tried on a real inbox yet. It works with Gmail only.</p>
+  </section>
+</main>
+</body>
+</html>

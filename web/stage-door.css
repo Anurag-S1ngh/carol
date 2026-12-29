@@ -19,3 +19,5 @@ article { border-bottom: 1px solid #e3d9c6; padding: 10px 0; }
   table, tbody, tr, td { display: block; } tr { padding: 8px 0; border-bottom: 1px solid #1b1410; } tr:last-child { border: 0; }
   td { display: grid; grid-template-columns: 116px 1fr; gap: 8px; border: 0; padding: 2px 0; } td::before { content: attr(data-head); font-weight: 400; color: #5a4a3c; }
 }
+.read { max-width: 760px; } .read li { margin: 8px 0; } .read ul { margin: 10px 0; padding-left: 24px; }
+code { font: 600 .92em/1.5 ui-monospace, Menlo, monospace; background: #1b141012; border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; }

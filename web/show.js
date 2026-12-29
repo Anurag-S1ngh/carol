@@ -495,7 +495,7 @@ async function start() {
   $('footprints').append(drawFootprints());
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
   singers = [...show.singers];
-  $('invented').hidden = !show.invented;
+  $('invented').hidden = $('connect').hidden = !show.invented;  // at home your mail is already here
   $('credit').textContent = show.credit || '';
   $('credit').hidden = !show.credit;
   $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
