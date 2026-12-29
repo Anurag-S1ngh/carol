@@ -51,7 +51,7 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 6. Check the addresses marked as guesses in `docs/local-results.md`: OpenRouter, Google and, if you connect it, Box
 7. Leave both Sprites alone for one real night and save the log
 8. Ask a few people to listen. The sheet is in `docs/submission.md`
-9. Choose a licence, decide about the email address in the commits, and make the repo public
+9. Done on Dec 29: MIT licence added, and the repo opened with its full history
 10. Film, post on X, Bluesky, LinkedIn or Reddit with a short demo and tag @flydotio, then submit before midnight Pacific time on Friday, January 1. The live contest page was read on December 27. It allows more than one project
 
 ## Decisions for the owner

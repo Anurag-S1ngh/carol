@@ -49,7 +49,7 @@ A rough 53-second screen recording is in `out/demo-draft.mp4` on the laptop that
 
 ## Before you make the code public
 
-- [ ] Choose a licence. MIT is the usual choice, in the submitter's name
+- [x] Licence: MIT, for our own code only
 - [ ] The commits carry the author's email address. Decide if that may be public
 - [ ] The submitter owns the Fly.io account
 - [ ] Update the status lines in README.md and JUDGES.md
