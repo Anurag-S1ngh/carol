@@ -1,4 +1,4 @@
-Checked 2026-12-29 17:04 UTC
-google_workspace connector on carol-stage: none
+Checked 2026-12-29 17:56 UTC
+Every connector carol-stage can use: deepgram@api.deepgram.com
 Then the stage tried to list Gmail's tools:
 refused: RuntimeError google_workspace connector is available, not connected
