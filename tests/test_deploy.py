@@ -67,18 +67,25 @@ class Deploy(unittest.TestCase):
     def test_stage_is_served_and_scheduled_but_stays_private(self):
         code, log = self.deploy("stage")
         self.assertEqual(code, 0)
-        self.assertIn("services register carol-stage http --port 8080", log)
+        self.assertIn("services register carol http --port 8080", log)
         self.assertIn("CAROL_MODE=stage", log)
         self.assertIn("--cron 30 4 * * * --timezone Asia/Kolkata", log)
         self.assertNotIn("public", log)
         self.assertNotIn("carol-home", log)
+
+    def test_the_first_stage_can_still_be_updated(self):
+        self.env["CAROL_STAGE"] = "carol-stage"
+        code, log = self.deploy("stage")
+        self.assertEqual(code, 0)
+        self.assertIn("services register carol-stage http --port 8080", log)
+        self.assertNotRegex(log, r"(?<!/)\bcarol ")
 
     def test_a_second_deploy_changes_the_schedule_and_adds_none(self):
         self.assertEqual(self.deploy("stage")[0], 0)
         self.log.unlink()
         code, log = self.deploy("stage")
         self.assertEqual(code, 0)
-        self.assertEqual(log.count("automations create carol-stage rehearsal"), 1)
+        self.assertEqual(log.count("automations create carol rehearsal"), 1)
         self.assertIn("--cron 30 4 * * *", log)
         self.assertNotIn("delete", log)
 
@@ -128,7 +135,7 @@ class Deploy(unittest.TestCase):
         for mail in (GOOGLE, BY_HAND):
             code, log = self.deploy("home", connected=[DEEPGRAM, mail])
             self.assertEqual(code, 0)
-            self.assertNotIn("carol-stage", log)
+            self.assertNotRegex(log, r"(?<!/)\bcarol(-stage)? ")
         self.assertNotEqual(self.deploy("home", connected=[("custom_api", "api.other.example")])[0], 0)
 
     def test_gemini_is_not_mail(self):

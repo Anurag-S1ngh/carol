@@ -4,7 +4,7 @@
 #   bin/step0 home    create carol-home, install the tools, run the tests
 #   (connect Deepgram in the Fly.io dashboard, name prefix "carol-")
 #   bin/step0 voice   voice test with real Deepgram voices, files copied back
-#   bin/step0 stage   checkpoint carol-home and fork it as carol-stage
+#   bin/step0 stage   checkpoint carol-home and fork it as carol, the public stage
 #   (connect Google in the dashboard, name prefix "carol-home")
 #   bin/step0 mail    check that Gmail can draft and can't send
 set -eu
@@ -39,7 +39,7 @@ for c in json.load(sys.stdin)["connections"]: print(c["provider"] + "@" + (c.get
     if echo "$match" | grep -vE '^((deepgram|openrouter)@.*)?$'; then
       echo "carol-home can reach the connector above. Not forking."; exit 1
     fi
-    fly sprites fork carol-home --name carol-stage
+    fly sprites fork carol-home --name carol
     ;;
   mail)
     upload

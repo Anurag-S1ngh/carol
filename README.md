@@ -10,7 +10,7 @@
 
 </div>
 
-> **Status, Dec 30: the public choir is live on a Sprite: https://carol-stage-cangg.sprites.app** Deepgram works there. One real Gmail has connected in the browser. The private version has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+> **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Deepgram works there. One real Gmail has connected in the browser. The private version has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
 
 ## The idea
 

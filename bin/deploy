@@ -10,9 +10,11 @@
 # Safe to run again: Fly.io documents that a service or automation of the same name is changed, not added.
 set -eu
 cd "$(dirname "$0")/.."
-run() { fly sprites exec -s "carol-$1" --no-stdin --timeout 15m -- sh -c "$2"; }
+stage=${CAROL_STAGE:-carol}  # the public Sprite. The first one, carol-stage, still answers at its old address
+sprite() { if [ "$1" = stage ]; then echo "$stage"; else echo "carol-$1"; fi; }
+run() { fly sprites exec -s "$(sprite "$1")" --no-stdin --timeout 15m -- sh -c "$2"; }
 connected() {  # one line for each connector this Sprite can use, as provider@host
-  fly sprites connectors list -s "carol-$1" --json |
+  fly sprites connectors list -s "$(sprite "$1")" --json |
     python3 -c 'import json, sys
 for c in json.load(sys.stdin)["connections"]: print(c["provider"] + "@" + (c.get("upstream_host") or ""))'
 }
@@ -23,14 +25,14 @@ no_mail_on_stage() {  # a voice and a model are fine. Anything else might be mai
   fi
 }
 choose_zone() {  # Fly.io can't move an automation to another zone, so find out before sending anything
-  saved=$(fly sprites automations list "carol-$1" --json) || { echo "Couldn't read the schedule. Stopping."; exit 1; }
+  saved=$(fly sprites automations list "$(sprite "$1")" --json) || { echo "Couldn't read the schedule. Stopping."; exit 1; }
   saved=$(echo "$saved" | python3 -c 'import json, sys
 print(*[a["when"].get("timezone") or "UTC" for a in json.load(sys.stdin)["automations"] if a["name"] == "rehearsal"])')
   zone="${CAROL_TZ:-${saved:-$(readlink /etc/localtime | sed 's|.*zoneinfo/||')}}"
   if [ -z "$zone" ]; then echo "Set CAROL_TZ, for example CAROL_TZ=Asia/Kolkata."; exit 1; fi
   if [ "$zone" != "${saved:-$zone}" ]; then
     echo "The rehearsal is set to $saved, not $zone. To move it, delete it and deploy again. That also deletes its run history:"
-    echo "  fly sprites automations delete carol-$1 rehearsal"
+    echo "  fly sprites automations delete $(sprite "$1") rehearsal"
     exit 1
   fi
 }
@@ -43,33 +45,33 @@ deploy() {
   choose_zone "$mode"
   bundle=$(mktemp -d)
   git archive -o "$bundle/carol.tar" HEAD -- . ':!film' ':!docs/media' ':!.claude'  # a big upload is refused
-  fly sprites file push -s "carol-$mode" "$bundle/carol.tar" /home/sprite/carol.tar
+  fly sprites file push -s "$(sprite "$mode")" "$bundle/carol.tar" /home/sprite/carol.tar
   rm "$bundle/carol.tar" && rmdir "$bundle"
   run "$mode" "mkdir -p ~/carol && tar -xf ~/carol.tar -C ~/carol && ~/venv/bin/pip install -q -r ~/carol/requirements.txt && cd ~/carol && CAROL_MODE=$mode ~/venv/bin/python bin/rehearse"
-  fly sprites services register "carol-$mode" http --port 8080 --cwd /home/sprite/carol \
+  fly sprites services register "$(sprite "$mode")" http --port 8080 --cwd /home/sprite/carol \
     --env "CAROL_MODE=$mode" -- /home/sprite/venv/bin/python -m uvicorn app.main:app \
     --host 0.0.0.0 --port 8080 --log-level warning --no-access-log
-  fly sprites services restart "carol-$mode" http --yes
-  fly sprites automations create "carol-$mode" rehearsal --cron '30 4 * * *' --timezone "$zone" \
+  fly sprites services restart "$(sprite "$mode")" http --yes
+  fly sprites automations create "$(sprite "$mode")" rehearsal --cron '30 4 * * *' --timezone "$zone" \
     --exec --after sleep_if_woken --timeout 15m -- /bin/sh -c \
     "cd /home/sprite/carol && CAROL_MODE=$mode /home/sprite/venv/bin/python bin/rehearse >> data/rehearsals.log 2>&1"
-  fly sprites services status "carol-$mode" http
-  fly sprites url "carol-$mode"
+  fly sprites services status "$(sprite "$mode")" http
+  fly sprites url "$(sprite "$mode")"
 }
 case "${1:-}" in
   stage) no_mail_on_stage; deploy stage ;;
   home)
     if ! connected home | grep -qE '^google_workspace@|^custom_api@gmailmcp\.googleapis\.com$'; then echo "Connect Gmail to carol-home first."; exit 1; fi
     deploy home ;;
-  night) place "${2:-}"; fly sprites automations run "carol-$2" rehearsal ;;
+  night) place "${2:-}"; fly sprites automations run "$(sprite "$2")" rehearsal ;;
   log)
     place "${2:-}"
-    fly sprites automations get "carol-$2" rehearsal
+    fly sprites automations get "$(sprite "$2")" rehearsal
     run "$2" 'tail -20 ~/carol/data/rehearsals.log' ;;
   refusal)
     no_mail_on_stage
     { date -u '+Checked %Y-%m-%d %H:%M UTC'
-      echo "Every connector carol-stage can use:" $match
+      echo "Every connector $stage can use:" $match
       echo "Then the stage tried to list Gmail's tools:"
       run stage 'cd ~/carol && ~/venv/bin/python -c "
 from app import gateway
@@ -84,10 +86,10 @@ except Exception as error:
     fi ;;
   open)
     no_mail_on_stage
-    printf 'Anyone on the internet will be able to open carol-stage. Type open to go on: '
+    printf 'Anyone on the internet will be able to open %s. Type open to go on: ' "$stage"
     read -r answer
     [ "$answer" = open ] || { echo "Left private."; exit 1; }
-    fly sprites config update carol-stage --url-auth public
-    fly sprites url carol-stage ;;
+    fly sprites config update "$stage" --url-auth public
+    fly sprites url "$stage" ;;
   *) sed -n '2,10p' "$0"; exit 2 ;;
 esac

@@ -8,7 +8,8 @@ You need this once. It gives you a client ID, which is not a secret. **There is 
 2. Open https://console.cloud.google.com/apis/library/gmail.googleapis.com and press **Enable**.
 3. Open https://console.cloud.google.com/auth/overview and press **Get started**. App name `Carol`, your address for support and contact, audience **External**. Don't pick Personal: then only you could sign in.
 4. **Data access**, **Add or remove scopes**: add only `https://www.googleapis.com/auth/gmail.metadata`.
-5. **Clients**, **Create client**, **Web application**. Under **Authorised JavaScript origins** add these three. Leave the redirect addresses empty.
+5. **Clients**, **Create client**, **Web application**. Under **Authorised JavaScript origins** add these. Leave the redirect addresses empty.
+   - `https://carol-cangg.sprites.app`
    - `https://carol-stage-cangg.sprites.app`
    - `http://localhost`
    - `http://localhost:8080`

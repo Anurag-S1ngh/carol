@@ -24,7 +24,7 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 >
 > The longer you leave them, the worse they sing. Write back, and they go home.
 >
-> This choir is invented, and it lives on a @flydotio Sprite. Ring the bell: https://carol-stage-cangg.sprites.app
+> This choir is invented, and it lives on a @flydotio Sprite. Ring the bell: https://carol-cangg.sprites.app
 >
 > Vocal: CHiAKi (DiffSinger)
 
