@@ -57,7 +57,8 @@ button.plain { background: none; color: var(--coal); box-shadow: inset 0 0 0 1.5
 .singer { perspective: 700px; } .singer > svg { cursor: pointer; will-change: transform; } h1 { perspective: 500px; } h1 span { display: inline-block; }
 .la { position: absolute; left: 50%; top: calc(var(--fig) * .2); font: 700 34px/1 var(--font); font-style: normal; color: var(--lamp); -webkit-text-stroke: 4px var(--coal); paint-order: stroke fill; pointer-events: none; z-index: 4; }
 #play { margin: 10px auto 0; width: fit-content; max-width: 100%; font-size: 15px; padding: 4px 6px 4px 14px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: center; }
-#choir:empty ~ #play { display: none; } #play p { margin: 0; } #conduct { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+#choir:empty ~ #play { display: none; } #play:has(#conduct:disabled) { visibility: hidden; }  /* nothing to press while they sing, and the singer's card needs the room */
+ #play p { margin: 0; } #conduct { min-height: 44px; padding: 6px 14px; font-size: 15px; }
 @media (max-width: 700px) { #play { margin-bottom: 76px; padding: 2px; } #play p { display: none; } }
 @media (max-width: 700px) and (max-height: 819px) { #play { display: none; } }
 /* Conducting: the next notes as singers' numbers, in the speech bubble, and a badge over whoever is next */
@@ -216,6 +217,8 @@ dialog#reply[open] { animation: arrive .35s cubic-bezier(.2, 1.3, .5, 1); }
 #stamp { position: absolute; top: 14px; right: 16px; width: 84px; height: 84px; background: #ffd9e8; border: 5px dotted #fffaf0; outline: 2px solid #1b141066; transform: rotate(4deg); overflow: hidden; }
 #stamp svg { width: 100%; height: 100%; display: block; }
 #reply-title, #reply-when { padding-right: 100px; } #reply-when { margin: 0 0 14px; }
+#starters { gap: 8px; } #starters button { font-size: 14px; padding: 8px 12px; min-height: 40px; }
+@media (max-height: 900px) { #typed { height: 68px; } #hold-help { margin: 8px 0; } #starters { margin: 6px 0; } dialog#reply #hold { padding-block: 16px; } }
 dialog::backdrop { background: #1b1410c4; }
 dialog h2 { margin: 0 0 6px; font: 700 27px/1.25 var(--font); }
 blockquote { margin: 0 0 18px; padding: 10px 16px; font: 600 20px/1.4 var(--font); background: var(--marzipan); border-radius: 4px 14px 14px; overflow-wrap: anywhere; }
@@ -234,7 +237,7 @@ label { font-weight: 700; }
   #tagline { margin: 8px auto 0; font-size: 18px; }
   #doorway { --w: min(270px, 70vw, 23vh); margin-top: calc(var(--w) * .6); }
   #porch { gap: 0; } #doorstep { margin-top: -34px; position: relative; z-index: 2; }
-  #choir { --fig: clamp(112px, 17vh, 200px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  #choir { --fig: clamp(100px, calc(17vh - 32px), 200px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .singer { max-width: none; }
   .singer h2 { font-size: 16px; line-height: 1.2; } .singer p { font-size: 14px; line-height: 1.2; margin: 0; }
   .singer button { display: block; margin: 8px auto 0; font-size: 15px; }
@@ -267,7 +270,7 @@ label { font-weight: 700; }
   body[data-scene=show] #invented { font-size: 14px; padding: 2px 10px; margin-bottom: 0; }
   #talk { margin-top: 14px; } #words { min-height: 84px; } #caption { font-size: 22px; }
   #aunt { flex-basis: 96px; } #choir { margin-top: 8px; }
-  #choir { --fig: max(170px, calc(100vh - 445px)); }
+  #choir { --fig: max(170px, calc(100vh - 468px)); }
 }
 @media (max-width: 700px) and (max-height: 819px) { body[data-scene=show] header { display: none; } #choir { --fig: max(80px, calc(50vh - 240px)); margin-top: 6px; row-gap: 6px; } #talk { margin-top: 2px; } #words { min-height: 72px; } #aunt { flex-basis: 66px; }
   .singer .panel { padding: 3px 4px 7px; margin-top: 0; } .singer button { min-height: 40px; padding: 5px 12px; margin-top: 5px; } .singing { transform: translateY(4px) scale(1.04); }
