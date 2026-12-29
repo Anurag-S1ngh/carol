@@ -309,7 +309,7 @@ function pine(along, count, size, next) {
   return el('g', {}, line(greens[0], '#06220F', 5.5), line(greens[0], '#0B3D22', 3.4), line(greens[1], '#1C7A40', 2.7), line(greens[2], '#46B562', 1.7));
 }
 
-const SHINE = [['#FF9CC7', '#FF5FA2', '#A81E5B'], ['#FFE08A', '#E9A820', '#955f04'], ['#D8F6FF', '#4FC3E8', '#176a8a'], ['#FF8E80', '#E0263C', '#7d0719'], ['#D9B8FF', '#8B3FC0', '#46186b'], ['#fff', '#FFF1CF', '#CDAE76']];
+const SHINE = [['#F27A8B', '#B3122B', '#5e0614'], ['#FFE08A', '#E9A820', '#955f04'], ['#fff', '#FFF1CF', '#CDAE76'], ['#F27A8B', '#B3122B', '#5e0614'], ['#FFE08A', '#E9A820', '#955f04'], ['#FF9CC7', '#FF5FA2', '#A81E5B']];  // only the brand's own colours, and pink once in six
 const shine = name => SHINE.map((colours, i) => gradient(`${name}${i}`, colours.map((c, at) => [[0, .45, 1][at], c]), {cx: '35%', cy: '30%', r: '75%'}));
 
 function bauble(name, i, x, y, r) {
@@ -391,19 +391,17 @@ function drawFront() {
   const cx = 120, cy = 172, ring = 47;
   put(el('circle', {cx, cy: cy + 5, r: ring, fill: 'none', stroke: '#000', 'stroke-width': 30, opacity: .28}),
     pine(at => [cx + Math.cos(at * 6.283) * ring, cy + Math.sin(at * 6.283) * ring, at * 6.283 + .5], 150, 21, next));
-  for (let i = 0; i < 9; i++) {  // red berries in threes
-    const turn = i / 9 * 6.283 + .3, x = cx + Math.cos(turn) * (ring + 9), y = cy + Math.sin(turn) * (ring + 9);
+  for (let i = 0; i < 7; i++) {  // red berries in threes
+    const turn = i / 7 * 6.283 + .3, x = cx + Math.cos(turn) * (ring + 9), y = cy + Math.sin(turn) * (ring + 9);
     for (const [dx, dy] of [[0, 0], [6, 3], [1, 6.5]]) put(dot(x + dx, y + dy, 3.6, '#E0263C', 1.3), dot(x + dx - 1, y + dy - 1, 1, '#fff'));
   }
-  for (let i = 0; i < 13; i++) {  // too many baubles
-    const turn = i / 13 * 6.283 - 1.2;
-    if (Math.sin(turn) > .86) continue;
+  for (let i = 0; i < 8; i++) {  // still one bauble too many
+    const turn = i / 8 * 6.283 - 1.2;
     const far = ring + [-5, 6, 0][i % 3], ball = bauble('ball', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far, [9.5, 7, 11.5][i % 3]);
     put(ball);
   }
-  for (let i = 0; i < 14; i++) { const turn = i / 14 * 6.283 + .2, far = ring + [11, -12][i % 2]; put(speck('wreath', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far)); }
+  for (let i = 0; i < 8; i++) { const turn = i / 8 * 6.283 + .2, far = ring + [11, -12][i % 2]; put(speck('wreath', i, cx + Math.cos(turn) * far, cy + Math.sin(turn) * far)); }
   fadeOut(svg, 'wreath');
-  put(bow(cx, cy + ring + 2, .92));
 
   // Everything you haven't opened, jammed in the letterbox
   for (const [x, y, turn, colour] of [[78, 268, -17, '#FFF1CF'], [104, 262, 6, '#FFD9E8'], [128, 266, -5, '#fff'], [152, 269, 15, '#CFEFFF']]) letters.append(el('g', {transform: `translate(${x} ${y}) rotate(${turn})`},
@@ -422,7 +420,7 @@ export function drawFrame() {
   const next = shuffler(8);
   const svg = el('svg', {viewBox: '0 0 360 470'}, el('defs', {}, ...shine('hung'), ...halos('twig'), gradient('satin', [['0', '#FF9CC7'], ['.5', '#FF5FA2'], ['1', '#C72B73']], {x1: 0, y1: 0, x2: .3, y2: 1}, 'linearGradient')));
   const put = (...nodes) => svg.append(...nodes);
-  put(el('path', {d: 'M22 432h316l12 20H10z', fill: '#b9b2c0'}), el('path', {d: 'M10 452h340v10H10z', fill: '#7d778c'}), line('M22 433h60M280 433h56', '#eef3ff', 4), el('path', {d: 'M84 434h192l9 15H75z', fill: '#14402a', stroke: '#d9a336', 'stroke-width': 1.6}), line('M92 438h176M86 445h188', '#d9a336', .8, {opacity: .6, 'stroke-dasharray': '3 3'}), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
+  put(el('path', {d: 'M22 432h316l12 20H10z', fill: '#cfc3b6', stroke: COAL, 'stroke-width': 1.6}), el('path', {d: 'M10 452h340v10H10z', fill: '#85716f', stroke: COAL, 'stroke-width': 1.6}), line('M22 433h60M280 433h56', '#eef3ff', 4), el('path', {d: 'M84 434h192l9 15H75z', fill: '#14402a', stroke: '#d9a336', 'stroke-width': 1.6}), line('M92 438h176M86 445h188', '#d9a336', .8, {opacity: .6, 'stroke-dasharray': '3 3'}), el('path', {d: 'M96 432H278L316 470H128z', fill: '#FFD35C', class: 'spill'}));
   const along = at => {  // up the left side, over the top, down the right
     const d = at * 1080;
     if (d < 370) return [34 + Math.sin(d / 28) * 4, 420 - d, -1.57];
@@ -430,8 +428,8 @@ export function drawFrame() {
     return [326 + Math.sin(d / 28) * 4, 50 + d - 710, 1.57];
   };
   put(pine(along, 420, 25, next));
-  for (let i = 0; i < 25; i++) {
-    const [x, y] = along((i + .5) / 25), ball = bauble('hung', i * 5 + (i > 12), x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
+  for (let i = 0; i < 15; i++) {
+    const [x, y] = along((i + .5) / 15), ball = bauble('hung', i, x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
     put(ball);
     if (i % 4 === 1) {  // now and then one catches the light
       const star = el('path', {class: 'glint', d: `M${x - 3} ${y - 14}l2.200 6.800 6.800 2.200-6.800 2.200-2.200 6.800-2.200-6.800-6.800-2.200 6.800-2.200z`, fill: '#fff'});
@@ -439,9 +437,9 @@ export function drawFrame() {
       put(star);
     }
   }
-  for (let i = 0; i < 44; i++) { const [x, y] = along((i + .15) / 44); put(speck('twig', i, x + [9, -10, 1][i % 3], y + [2, -3, 6][i % 3])); }
+  for (let i = 0; i < 24; i++) { const [x, y] = along((i + .15) / 24); put(speck('twig', i, x + [9, -10, 1][i % 3], y + [2, -3, 6][i % 3])); }
   fadeOut(svg, 'twig');
-  put(bow(180, 30, 1.05));
+  put(bow(180, 30, 1.2));  // the only one
   return svg;
 }
 

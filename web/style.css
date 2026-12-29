@@ -4,7 +4,7 @@
 :root {
   --cranberry: #B3122B; --pine: #0F5132; --marzipan: #FFF1CF;
   --mustard: #E9A820; --bubblegum: #FF5FA2; --coal: #1B1410;
-  --cream: #FFF6E3; --lamp: #FFC65C; --night: #0b1430; 
+  --cream: #FFF6E3; --lamp: #FFC65C; --night: #1a1018; 
   --font: Inter, system-ui, sans-serif;  /* everything you read */
   --script: "Style Script", Inter, cursive;  /* headings */
   --berry: #c4142f;
@@ -18,7 +18,7 @@
 html { scroll-padding: 200px 0 110px; overflow-x: hidden; }
 body {
   margin: 0; min-height: 100vh; color: var(--coal); overflow-x: clip;
-  position: relative; background: #0a1533; font: 16px/1.5 var(--font);
+  position: relative; background: #1a1018; font: 16px/1.5 var(--font);
   padding: 44px 12px 96px;
 }
 #scenery { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
@@ -39,7 +39,7 @@ h1 {
   font: 400 clamp(80px, 20vw, 170px)/1 var(--script); margin: 0; color: var(--cream); rotate: -3deg;
 }
 body[data-scene=show] h1 { text-shadow: 0 2px 10px #1b1410; }
-#tagline { margin: 14px auto 18px; max-width: 21em; padding: 0; background: none; box-shadow: none; color: var(--cream); font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; line-height: 1.25; text-shadow: 0 1px 12px #0b1430; }
+#tagline { margin: 14px auto 18px; max-width: 21em; padding: 0; background: none; box-shadow: none; color: var(--cream); font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; line-height: 1.25; text-shadow: 0 1px 12px #1a1018; }
 body[data-scene=show] h1 { font-size: 46px; }
 body[data-scene=show] #tagline { display: none; }
 
@@ -276,7 +276,7 @@ label { font-weight: 700; }
   #tagline { margin: 18px 0 0; }
   #ways { justify-items: start; margin-left: 0; } #bell { margin-left: 4px; }
   #porch:not([hidden]) { display: contents; }
-  body #porch #doorstep { grid-row: 3; align-self: start; margin: 22px 0 0; padding: 0; background: none; box-shadow: none; color: var(--cream); text-shadow: 0 1px 12px #0b1430; }
+  body #porch #doorstep { grid-row: 3; align-self: start; margin: 22px 0 0; padding: 0; background: none; box-shadow: none; color: var(--cream); text-shadow: 0 1px 12px #1a1018; }
   #doorstep :is(button, .button) { text-shadow: none; } #after-show .row { justify-content: flex-start; }
   body #porch #doorway { grid-column: 2; grid-row: 1 / 5; place-self: center; --w: min(24vw, 42vh); --drop: 33vh; margin-top: 3vh; }
 }

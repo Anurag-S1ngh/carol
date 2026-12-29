@@ -134,109 +134,165 @@ function ready(canvas, like = canvas) {  // `like` lends its size to a canvas th
 }
 
 // ---- Outside
+// One street, drawn by one hand: flat brand colours, and the same Coal line that is round everything on the door
+const COAL = '#1B1410';
 
-function sky(c, w, horizon, asleep, next) {
-  box(c, 0, 0, w, horizon + 2, fade(c, [0, 0, 0, horizon], asleep
-    ? [[0, '#030713'], [.5, '#0b1838'], [1, '#2c3f70']] : [[0, '#040a1e'], [.42, '#10224f'], [.78, '#3a3f7c'], [1, '#8d6b95']]));
-  for (let i = 0; i < w * horizon / 1500; i++) {
-    const near = next() ** 6, y = next() ** 1.4 * horizon;
-    c.globalAlpha = next(.25, .95) * (1 - y / horizon * .8);
-    c.fillStyle = ['#fff', '#cfe0ff', '#ffe9cf'][i % 3];
+function inked(c, wide, trace, fill) {
+  c.beginPath();
+  trace();
+  c.closePath();
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  c.strokeStyle = COAL;
+  c.lineWidth = wide;
+  c.lineJoin = c.lineCap = 'round';
+  c.stroke();
+}
+
+// A fir cut from felt: three or four tiers with ragged hems, stitched with needles, and snow on each
+function feltFir(c, x, base, tall, ink, next, {green = ['#0F5132', '#1a6b43', '#0a3822'], snow = '#dfe3f2'} = {}) {
+  const tiers = tall > 70 ? 4 : 3, wide = tall * .27, lean = next(-.02, .02) * tall;
+  inked(c, ink, () => c.rect(x - tall * .03, base - tall * .1, tall * .06, tall * .1), '#4a2a18');
+  for (let i = tiers - 1; i >= 0; i--) {
+    const top = base - tall + tall * .9 * i / tiers * .86, foot = base - tall * .07 - tall * .9 * (tiers - 1 - i) / tiers * .8, out = wide * (.42 + .58 * (i + 1) / tiers), at = x + lean * (1 - i / tiers);
+    const hem = Array.from({length: 7}, (_, k) => [at + out - out * 2 * k / 6, foot - (k % 2 ? 0 : tall * .035) - Math.abs(k - 3) * tall * .008]);
+    inked(c, ink, () => {
+      c.moveTo(at, top);
+      c.quadraticCurveTo(at + out * .34, top + (foot - top) * .62, ...hem[0]);
+      for (let k = 1; k < 7; k++) c.quadraticCurveTo((hem[k - 1][0] + hem[k][0]) / 2, Math.max(hem[k - 1][1], hem[k][1]) + tall * .03, ...hem[k]);
+      c.quadraticCurveTo(at - out * .34, top + (foot - top) * .62, at, top);
+    }, fade(c, [at - out, 0, at + out, 0], [[0, green[2]], [.55, green[0]], [1, green[1]]]));
+    c.save();
+    c.clip();
+    c.lineWidth = Math.max(.8, ink * .6);
+    c.strokeStyle = green[1];
     c.beginPath();
-    c.arc(next(0, w), y, .45 + near * 1.2, 0, TAU);
+    for (let k = 0; k < tall / 9; k++) {
+      const down = next(.3, .95), px = at + next(-.8, .8) * out * down, py = top + (foot - top) * down, long = tall * .035;
+      c.moveTo(px, py);
+      c.lineTo(px + (px < at ? -long : long) * .6, py + long);
+    }
+    c.stroke();
+    c.restore();
+    const cap = (foot - top) * (i ? .42 : .5);  // snow, slipping off to one side
+    inked(c, ink * .8, () => {
+      c.moveTo(at, top - ink);
+      c.quadraticCurveTo(at + out * .16, top + cap * .55, at + out * .36, top + cap);
+      c.quadraticCurveTo(at + out * .2, top + cap * 1.25, at + out * .1, top + cap * .85);
+      c.quadraticCurveTo(at - out * .06, top + cap * 1.4, at - out * .16, top + cap * .85);
+      c.quadraticCurveTo(at - out * .3, top + cap * 1.15, at - out * .36, top + cap * .95);
+      c.quadraticCurveTo(at - out * .14, top + cap * .5, at, top - ink);
+    }, snow);
+  }
+}
+
+function sky(c, w, horizon, asleep, next) {  // Coal, then plum, then the last of the light
+  box(c, 0, 0, w, horizon + 2, fade(c, [0, 0, 0, horizon], asleep
+    ? [[0, '#0d090c'], [.5, '#1c1222'], [1, '#33233d']] : [[0, '#150e14'], [.45, '#2a1629'], [.8, '#4a2138'], [1, '#74323f']]));
+  for (let i = 0; i < w * horizon / 5200; i++) {
+    const y = next() ** 1.4 * horizon * .8;
+    c.globalAlpha = next(.35, .9) * (1 - y / horizon);
+    c.fillStyle = i % 4 ? '#FFF1CF' : '#E9A820';
+    c.beginPath();
+    c.arc(next(0, w), y, next(.7, 1.7), 0, TAU);
     c.fill();
   }
   c.globalAlpha = 1;
-  c.save();  // northern lights
-  c.globalCompositeOperation = 'lighter';
-  [['86,255,190', .3, .34, .34], ['190,110,255', .19, .3, .26], ['80,200,255', .42, .26, .2]].forEach(([rgb, at, tall, strength], band) => {
-    for (let x = -4; x < w + 4; x += 3) {
-      const t = x / Math.max(w, 700) * 6 + band * 2.1, foot = horizon * (at + .3 + .09 * Math.sin(t) + .035 * Math.sin(t * 2.7 + 1));
-      const top = foot - horizon * tall * (.75 + .25 * Math.sin(t * 5.3)), k = strength * (.55 + .45 * Math.sin(t * 1.7 + band)) * (.8 + .2 * Math.sin(x * .21));
-      c.fillStyle = fade(c, [0, top, 0, foot], [[0, `rgba(${rgb},0)`], [.8, `rgba(${rgb},${k})`], [1, `rgba(${rgb},0)`]]);
-      c.fillRect(x, top, 3, foot - top);
-    }
-  });
-  c.restore();
 }
 
-function moon(c, x, y, r, next) {
-  glow(c, x, y, r * 9, '190,210,255', .75);
-  const g = c.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
-  g.addColorStop(0, '#fffef6');
-  g.addColorStop(.75, '#fbf8ec');
-  g.addColorStop(1, '#dfe4f2');
-  c.fillStyle = g;
-  c.beginPath();
-  c.arc(x, y, r, 0, TAU);
-  c.fill();
+function moon(c, x, y, r, ink, asleep) {
+  glow(c, x, y, r * 5, '255,226,170', asleep ? .3 : .38);
+  inked(c, ink, () => c.arc(x, y, r, 0, TAU), '#FFF1CF');
+  c.fillStyle = '#ecd8a8';
+  for (const [dx, dy, k] of [[-.35, -.2, .2], [.3, .34, .26], [.34, -.4, .12], [-.2, .5, .1]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, k * r, 0, TAU); c.fill(); }
+}
+
+function hills(c, w, base, tall, ink, colours, next) {  // round and quilted, with a snow line
+  const a = next(0, TAU), b = next(0, TAU), at = x => base - tall * (.62 + .26 * Math.sin(x / (tall * 1.5) + a) + .12 * Math.sin(x / (tall * .62) + b));
+  const trace = lift => () => { c.moveTo(-9, base + 9); for (let x = -9; x <= w + 9; x += 6) c.lineTo(x, at(x) + lift); c.lineTo(w + 9, base + 9); };
+  inked(c, ink, trace(0), colours[1]);
   c.save();
   c.clip();
-  for (let i = 0; i < 8; i++) shadow(c, x + next(-.8, .8) * r, y + next(-.8, .8) * r, r * next(.15, .45), .09, .9);
+  inked(c, 0.01, trace(tall * .1), colours[0]);
+  c.setLineDash([ink * 3.5, ink * 3]);
+  c.lineWidth = Math.max(1, ink * .55);
+  c.strokeStyle = colours[2];
+  for (let k = 1; k < 5; k++) { c.beginPath(); for (let x = -9; x <= w + 9; x += 6) c.lineTo(x, at(x) + tall * (.1 + k * .19)); c.stroke(); }
   c.restore();
 }
 
-function mountains(c, w, base, tall, colours, next) {
-  const step = 5, peaks = Array.from({length: Math.ceil(w / 170) + 3}, (_, i) => [i * 170 - 130 + next(-45, 45), tall * next(.55, 1), next(.85, 1.3)]);
-  const ridge = x => Math.max(...peaks.map(([at, high, steep]) => high - Math.abs(x - at) * steep * .72)) + Math.sin(x * .11) * 3 + Math.sin(x * .37) * 1.6;
-  const line = [];
-  for (let x = -step; x <= w + step; x += step) line.push([x, base - Math.max(4, ridge(x))]);
-  poly(c, [...line, [w + step, base], [-step, base]], fade(c, [0, base - tall, 0, base], colours));
-  c.save();  // the side that faces the moon is brighter
-  c.clip();
-  for (const [at, high, steep] of peaks) {
-    const top = base - high;
-    for (let i = 0; i < 26; i++) {
-      const down = next(0, high * .75), side = i % 3 ? -1 : .7, out = down / steep / .72 * next(.1, 1);
-      poly(c, [[at + side * out * .7, top + down * .8], [at + side * out, top + down], [at + side * out * .8 - 5, top + down + next(10, 34)]], side < 0 ? 'rgba(232,240,255,.12)' : 'rgba(20,28,80,.09)');
-    }
-  }
-  c.restore();
-}
-
-function village(c, from, to, base, size, asleep, next) {
+function village(c, from, to, base, size, ink, asleep, next) {
   const homes = [];
-  for (let x = from; x < to; x += size * next(1.5, 3.4)) homes.push([x, size * next(.8, 1.25)]);
+  for (let x = from; x < to; x += size * next(1.7, 3)) homes.push([x, size * next(.85, 1.2)]);
   homes.forEach(([x, s], i) => {
-    const church = i === Math.floor(homes.length * .45), y = base + next(-2, 5);
-    box(c, x, y - s * .62, s, s * .62, '#241f3d');
-    poly(c, [[x - s * .12, y - s * .58], [x + s * .5, y - s * 1.12], [x + s * 1.12, y - s * .58]], '#c5d2f0');
+    const church = i === Math.floor(homes.length * .55), y = base + next(-2, 5), dark = asleep && i % 4;
     if (church) {
-      box(c, x + s * .3, y - s * 1.7, s * .4, s * 1.2, '#2b2547');
-      poly(c, [[x + s * .22, y - s * 1.68], [x + s * .5, y - s * 2.8], [x + s * .78, y - s * 1.68]], '#aebddf');
+      inked(c, ink, () => c.rect(x + s * .3, y - s * 1.7, s * .4, s * 1.7), '#7d1526');
+      inked(c, ink, () => { c.moveTo(x + s * .18, y - s * 1.66); c.lineTo(x + s * .5, y - s * 2.7); c.lineTo(x + s * .82, y - s * 1.66); }, '#e6e2ea');
     }
-    if (asleep && i % 4) return;
-    for (const at of church ? [.42] : [.2, .62]) {
-      const up = church ? 1.45 : .42;
-      box(c, x + s * at, y - s * up, s * .17, s * .22, '#ffd98a');
-      glow(c, x + s * (at + .08), y - s * (up - .1), s * .8, '255,178,80', .6);
+    inked(c, ink, () => c.rect(x, y - s * .66, s, s * .66), church ? '#7d1526' : ['#0F5132', '#8f1a2c', '#5c2a45'][i % 3]);
+    inked(c, ink, () => { c.moveTo(x - s * .16, y - s * .58); c.lineTo(x + s * .5, y - s * 1.18); c.lineTo(x + s * 1.16, y - s * .58); }, '#e6e2ea');
+    for (const at of church ? [.4] : [.16, .6]) {
+      const up = church ? 1.45 : .44;
+      inked(c, ink * .7, () => c.rect(x + s * at, y - s * up, s * .22, s * .24), dark ? '#2b1c33' : '#E9A820');
+      if (!dark) glow(c, x + s * (at + .11), y - s * (up - .12), s * .8, '255,178,80', .5);
     }
+    if (i === 1) inked(c, ink * .7, () => c.rect(x + s * .42, y - s * .3, s * .16, s * .3), '#FF5FA2');  // somebody painted their door pink
   });
 }
 
-function drift(c, w, h, y, wave, colours, next) {
+// One more person waiting for an answer. They wrote it down
+function snowman(c, x, base, s, ink) {
+  shadow(c, x, base, s * .5, .4);
+  const snow = r => fade(c, [x - r, 0, x + r, 0], [[0, '#b9bdd6'], [.6, '#e9eaf4'], [1, '#fff3da']]), ball = (y, r) => inked(c, ink, () => c.arc(x, base - y * s, r * s, 0, TAU), snow(r * s));
+  ball(.3, .33);
+  ball(.8, .25);
+  c.lineWidth = ink * 1.3;
+  for (const [tx, ty] of [[.6, .92], [-.42, .62]]) { c.beginPath(); c.moveTo(x + Math.sign(tx) * s * .22, base - s * .82); c.lineTo(x + tx * s, base - ty * s); c.stroke(); }
+  c.save();
+  c.translate(x + s * .68, base - s * .98);
+  c.rotate(-.16);
+  inked(c, ink, () => c.rect(-s * .17, -s * .12, s * .34, s * .24), '#FFF1CF');
+  c.beginPath();
+  c.moveTo(-s * .17, -s * .12);
+  c.lineTo(0, s * .03);
+  c.lineTo(s * .17, -s * .12);
+  c.lineWidth = ink * .8;
+  c.stroke();
+  c.restore();
+  ball(1.2, .2);
+  inked(c, ink, () => { c.moveTo(x - s * .19, base - s * 1.06); c.quadraticCurveTo(x, base - s * .94, x + s * .2, base - s * 1.08); c.lineTo(x + s * .18, base - s * .97); c.quadraticCurveTo(x, base - s * .84, x - s * .2, base - s * .95); }, '#FF5FA2');
+  inked(c, ink, () => { c.moveTo(x - s * .12, base - s * .94); c.lineTo(x - s * .02, base - s * .92); c.lineTo(x - s * .05, base - s * .62); c.lineTo(x - s * .18, base - s * .65); }, '#FF5FA2');
+  c.fillStyle = COAL;
+  for (const [dx, y, r] of [[.03, 1.26, .026], [.13, 1.26, .026], [.02, .8, .024], [.02, .68, .024]]) { c.beginPath(); c.arc(x + dx * s, base - y * s, r * s, 0, TAU); c.fill(); }
+  inked(c, ink * .8, () => { c.moveTo(x + s * .09, base - s * 1.22); c.lineTo(x + s * .32, base - s * 1.17); c.lineTo(x + s * .09, base - s * 1.15); }, '#E9A820');
+  inked(c, ink, () => { c.moveTo(x - s * .19, base - s * 1.32); c.quadraticCurveTo(x - s * .1, base - s * 1.62, x - s * .26, base - s * 1.66); c.quadraticCurveTo(x + s * .14, base - s * 1.76, x + s * .18, base - s * 1.32); }, '#B3122B');
+  inked(c, ink, () => c.roundRect(x - s * .22, base - s * 1.37, s * .43, s * .09, s * .04), '#FFF1CF');
+}
+
+function drift(c, w, h, y, wave, colours, next, ink = 0) {
   const a = next(0, TAU), b = next(0, TAU), at = x => y + Math.sin(x / 210 + a) * wave + Math.sin(x / 83 + b) * wave * .3;
   const line = [];
   for (let x = 0; x <= w + 8; x += 8) line.push([x, at(x)]);
   poly(c, [...line, [w + 8, h], [0, h]], fade(c, [0, y - wave, 0, y + 150], colours));
-  c.strokeStyle = 'rgba(240,246,255,.5)';
-  c.lineWidth = 1.5;
+  c.strokeStyle = ink ? COAL : 'rgba(255,246,227,.4)';
+  c.lineWidth = ink || 1.5;
   c.beginPath();
   line.forEach(([x, up], i) => i ? c.lineTo(x, up) : c.moveTo(x, up));
   c.stroke();
 }
 
-function stone(c, x, y, w, h, light = '#b9b0ad', dark = '#6d6572') {
-  box(c, x, y, w, h, fade(c, [x, 0, x + w, 0], [[0, light], [.3, '#cfc6bf'], [1, dark]]));
+function stone(c, x, y, w, h, light = '#cdbfae', dark = '#7a6668', ink = 0) {
+  box(c, x, y, w, h, fade(c, [x, 0, x + w, 0], [[0, light], [.3, '#ddd0bd'], [1, dark]]));
   box(c, x, y, w, 1.5, 'rgba(255,255,255,.4)');
-  box(c, x, y + h - 2, w, 2, 'rgba(20,12,28,.45)');
+  box(c, x, y + h - 2, w, 2, 'rgba(27,20,16,.45)');
+  if (ink) inked(c, ink, () => c.rect(x, y, w, h));
 }
 
 function snowOn(c, x, y, w, deep, next) {  // a soft cap, with icicles under it
   c.fillStyle = 'rgba(205,222,255,.85)';
   for (let at = x + 4; at < x + w - 4; at += next(7, 19)) {
     const long = next(deep * .5, deep * 2.1), wide = next(1.4, 3);
-    poly(c, [[at - wide, y], [at + wide, y], [at, y + long]], fade(c, [0, y, 0, y + long], [[0, 'rgba(225,236,255,.95)'], [1, 'rgba(170,205,255,.35)']]));
+    poly(c, [[at - wide, y], [at + wide, y], [at, y + long]], fade(c, [0, y, 0, y + long], [[0, 'rgba(240,236,244,.95)'], [1, 'rgba(205,200,222,.4)']]));
   }
   const line = [[x - 4, y + 2]], steps = Math.max(4, w / 24);
   for (let i = 0; i <= steps; i++) line.push([x + w * i / steps, y - deep * (.72 + .28 * Math.sin(i * 1.7 + x)) * (i === 0 || i >= steps ? .45 : 1)]);
@@ -246,30 +302,30 @@ function snowOn(c, x, y, w, deep, next) {  // a soft cap, with icicles under it
   for (let i = 1; i < line.length - 1; i++) c.quadraticCurveTo(...line[i], (line[i][0] + line[i + 1][0]) / 2, (line[i][1] + line[i + 1][1]) / 2);
   c.lineTo(...line.at(-1));
   c.closePath();
-  c.fillStyle = fade(c, [0, y - deep, 0, y + 2], [[0, '#fbfdff'], [.6, '#d5e1fa'], [1, '#93a8d8']]);
+  c.fillStyle = fade(c, [0, y - deep, 0, y + 2], [[0, '#fdfaf6'], [.6, '#dcd8e6'], [1, '#9d98b6']]);
   c.fill();
 }
 
 function lantern(c, x, y, s, asleep) {
-  c.strokeStyle = '#15110f';
+  c.strokeStyle = COAL;
   c.lineWidth = s * .09;
   c.beginPath();
   c.arc(x, y - s * .82, s * .2, Math.PI, 0);
   c.stroke();
-  poly(c, [[x - s * .42, y - s * .5], [x - s * .14, y - s * .8], [x + s * .14, y - s * .8], [x + s * .42, y - s * .5]], '#1b1613');
-  poly(c, [[x - s * .34, y - s * .48], [x + s * .34, y - s * .48], [x + s * .24, y + s * .5], [x - s * .24, y + s * .5]], asleep ? '#1c2747' : fade(c, [0, y - s * .5, 0, y + s * .5], [[0, '#ffb545'], [.55, '#fff3c4'], [1, '#ff9d2e']]));
+  poly(c, [[x - s * .42, y - s * .5], [x - s * .14, y - s * .8], [x + s * .14, y - s * .8], [x + s * .42, y - s * .5]], COAL);
+  poly(c, [[x - s * .34, y - s * .48], [x + s * .34, y - s * .48], [x + s * .24, y + s * .5], [x - s * .24, y + s * .5]], asleep ? '#2b1c33' : fade(c, [0, y - s * .5, 0, y + s * .5], [[0, '#ffb545'], [.55, '#fff3c4'], [1, '#ff9d2e']]));
   c.lineWidth = s * .055;
   c.beginPath();
   for (const [a, b] of [[-.34, -.24], [0, 0], [.34, .24]]) { c.moveTo(x + s * a, y - s * .48); c.lineTo(x + s * b, y + s * .5); }
   c.stroke();
-  box(c, x - s * .31, y + s * .48, s * .62, s * .1, '#1b1613');
-  poly(c, [[x - s * .15, y + s * .58], [x + s * .15, y + s * .58], [x, y + s * .82]], '#1b1613');
-  poly(c, [[x - s * .4, y - s * .51], [x - s * .13, y - s * .84], [x + s * .13, y - s * .84], [x + s * .4, y - s * .51]], '#e4edff');
+  box(c, x - s * .31, y + s * .48, s * .62, s * .1, COAL);
+  poly(c, [[x - s * .15, y + s * .58], [x + s * .15, y + s * .58], [x, y + s * .82]], COAL);
+  poly(c, [[x - s * .4, y - s * .51], [x - s * .13, y - s * .84], [x + s * .13, y - s * .84], [x + s * .4, y - s * .51]], '#e6e2ea');
   if (!asleep) { glow(c, x, y, s * 1.3, '255,214,130', .85); glow(c, x, y, s * 6, '255,150,60', .5); }
 }
 
 function house(c, w, h, door, ground, narrow, asleep, next) {
-  const d = door.w, left = narrow ? -10 : door.x - d * .7, top = narrow ? door.y - d * .44 : -10, tall = ground - top;
+  const d = door.w, ink = d * .0065, left = narrow ? -10 : door.x - d * .7, top = narrow ? door.y - d * .44 : -10, tall = ground - top;
   const row = Math.max(8, door.h / 36), long = row * 2.5;
   c.save();
   c.beginPath();
@@ -282,15 +338,15 @@ function house(c, w, h, door, ground, narrow, asleep, next) {
     box(c, x + 1, y + 1, long - 2, 1, 'rgba(255,205,190,.16)');
     if (next() < .05) box(c, x + 1, y, long * next(.4, .95), 2, 'rgba(226,236,255,.75)');
   }
-  box(c, left, top, w - left + 10, tall, asleep ? 'rgba(8,16,52,.62)' : fade(c, [0, top, 0, ground], [[0, 'rgba(10,14,48,.6)'], [.5, 'rgba(14,14,44,.34)'], [1, 'rgba(12,14,46,.42)']]));
-  if (!narrow) for (let y = top, n = 0; y < ground; y += row * 3, n++) stone(c, left, y, row * (n % 2 ? 3 : 4.4), row * 3 - 1.5, '#8d8b9d', '#5b586c');
+  box(c, left, top, w - left + 10, tall, asleep ? 'rgba(20,12,28,.66)' : fade(c, [0, top, 0, ground], [[0, 'rgba(27,14,24,.62)'], [.5, 'rgba(27,14,24,.34)'], [1, 'rgba(27,14,24,.44)']]));
+  if (!narrow) for (let y = top, n = 0; y < ground; y += row * 3, n++) stone(c, left, y, row * (n % 2 ? 3 : 4.4), row * 3 - 1.5, '#9b8c86', '#5d4a50', ink);
   c.restore();
 
   // Tall windows, if there is a wall for them
   const room = w - (door.x + d * 1.75);
   if (!narrow && room > d * .4) {
     const wide = Math.min(room * .6, d * .5), x = door.x + d * 1.75 + (room - wide) / 2, y = door.y + door.h * .1, high = door.h * .55;
-    stone(c, x - 12, y - 12, wide + 24, high + 24);
+    stone(c, x - 12, y - 12, wide + 24, high + 24, undefined, undefined, ink);
     box(c, x, y, wide, high, asleep ? '#121c3a' : fade(c, [0, y, 0, y + high], [[0, '#ff9e36'], [.6, '#ffdd8c'], [1, '#ffb84d']]));
     for (let i = 1; i < 3; i++) box(c, x + wide * i / 3 - 2, y, 4, high, '#e9e1d6');
     for (let i = 1; i < 4; i++) box(c, x, y + high * i / 4 - 2, wide, 4, '#e9e1d6');
@@ -301,14 +357,14 @@ function house(c, w, h, door, ground, narrow, asleep, next) {
   // Stone pillars, and a ledge for the snow
   const beam = door.y - d * .24, post = d * .16;
   for (const x of [door.x - d * .33, door.x + d * 1.33 - post]) {
-    stone(c, x, beam, post, ground - beam);
-    for (let i = 1; i < 5; i++) box(c, x + post * i / 5, beam + d * .12, 1.6, ground - beam - d * .24, 'rgba(40,30,50,.35)');
-    stone(c, x - post * .16, beam, post * 1.32, d * .06);
-    stone(c, x - post * .16, ground - d * .1, post * 1.32, d * .1);
+    stone(c, x, beam, post, ground - beam, undefined, undefined, ink);
+    for (let i = 1; i < 5; i++) box(c, x + post * i / 5, beam + d * .12, 1.6, ground - beam - d * .24, 'rgba(27,20,16,.35)');
+    stone(c, x - post * .16, beam, post * 1.32, d * .06, undefined, undefined, ink);
+    stone(c, x - post * .16, ground - d * .1, post * 1.32, d * .1, undefined, undefined, ink);
   }
-  stone(c, door.x - d * .4, beam - d * .1, d * 1.8, d * .12);
-  for (let x = door.x - d * .37; x < door.x + d * 1.36; x += d * .05) box(c, x, beam - d * .015, d * .026, d * .03, '#8b8390');
-  stone(c, door.x - d * .45, beam - d * .13, d * 1.9, d * .045);
+  stone(c, door.x - d * .4, beam - d * .1, d * 1.8, d * .12, undefined, undefined, ink);
+  for (let x = door.x - d * .37; x < door.x + d * 1.36; x += d * .05) box(c, x, beam - d * .015, d * .026, d * .03, '#84716f');
+  stone(c, door.x - d * .45, beam - d * .13, d * 1.9, d * .045, undefined, undefined, ink);
   if (narrow) {  // the edge of the roof
     box(c, 0, top - 6, w, 14, '#3a2622');
     snowOn(c, -10, top - 2, w + 20, d * .1, next);
@@ -321,55 +377,56 @@ export function paintNight(canvas, door, asleep, apart) {
   let [c, w, h] = ready(canvas);
   const [mid, near] = apart ? apart.map(sheet => ready(sheet, canvas)[0]) : [c, c], next = chance(3), narrow = w < 900 && w < innerHeight * 1.2;
   const ground = door.y + door.h, horizon = ground - Math.min(door.h * .2, 90);
+  const ink = Math.max(1.4, door.w * .0065);
   sky(c, w, horizon, asleep, next);
   const edge = narrow ? w : door.x - door.w * .7, size = Math.min(w, innerHeight) * .055;
-  const high = [narrow ? w * .87 : edge - innerHeight * .06, narrow ? Math.max(84, door.y * .3) : innerHeight * .17];
-  moon(c, ...high, size * .8, next);
-  mountains(c, w, horizon, Math.min(horizon * .46, 300), [[0, '#8fa2d8'], [.45, '#5b6cae'], [1, '#6d6da6']], next);
-  mountains(c, w, horizon + 4, Math.min(horizon * .27, 170), [[0, '#6f83c0'], [.5, '#43549a'], [1, '#4b558f']], next);
-  glow(c, w * .3, horizon, w * .5, asleep ? '90,120,200' : '255,150,130', .3, .22);
-  for (let x = -10; x < edge + 30; x += next(6, 15)) fir(c, x, horizon + 5, next(20, 48), next, {colours: ['#1c2a55', '#2a3b6b'], snow: .5});
-  if (apart) glow(c, ...high, size * 2.4, '255,250,232', .6);  // the moon's halo stays with the moon
+  const high = [narrow ? w * .87 : edge - size * 1.5, narrow ? Math.max(64, door.y * .22) : innerHeight * .13];
+  moon(c, ...high, size * (narrow ? .7 : .8), ink, asleep);
+  hills(c, w, horizon + 8, Math.min(horizon * .34, 210), ink, ['#173c30', '#8d8ba6', '#2a5443'], next);
+  hills(c, w, horizon + 10, Math.min(horizon * .19, 120), ink, ['#0F5132', '#b3b0c4', '#2a7350'], next);
   c = mid;
-  drift(c, w, h, horizon - 2, 5, [[0, '#8fa3d6'], [1, '#aebfe6']], next);
-  village(c, edge * .08, edge * .93, horizon + 13, Math.max(13, innerHeight * .026), asleep, next);
-  drift(c, w, h, horizon + 26, 7, [[0, '#a4b6e2'], [1, '#c3d1f0']], next);
-  for (let x = 0; x < edge; x += next(26, 78)) if (Math.abs(x - edge * .5) > edge * .16) fir(c, x, horizon + next(28, 48), next(46, 104), next, {colours: ['#0a1c2e', '#12304a', '#1d4257'], snow: .8});
-  if (!narrow) box(c, 0, 0, edge, horizon, fade(c, [0, 0, edge, 0], [[0, 'rgba(5,10,32,.5)'], [.75, 'rgba(5,10,32,.3)'], [1, 'rgba(5,10,32,0)']]));  // so the words are easy to read
+  drift(c, w, h, horizon + 2, 5, [[0, '#8f8ba8'], [1, '#a5a1bb']], next, ink);
+  village(c, narrow ? 0 : edge * .5, edge * .93, horizon + 14, Math.max(17, innerHeight * .034), ink, asleep, next);
+  drift(c, w, h, horizon + 28, 7, [[0, '#a09cb8'], [1, '#aeabc4']], next, ink);
+  for (let x = edge * .04; x < edge; x += next(58, 120)) if (Math.abs(x - edge * .5) > edge * .2) feltFir(c, x, horizon + next(34, 50), next(56, 96), ink, next);
   c = near;
   house(c, w, h, door, ground, narrow, asleep, next);
-  drift(c, w, h, ground + door.h * .03, 8, [[0, '#bccbee'], [.5, '#d9e4fb'], [1, '#a9bae4']], next);
+  drift(c, w, h, ground + door.h * .03, 8, [[0, '#aeabc6'], [.5, '#bfbdd4'], [1, '#9894b2']], next, ink);
 
   // Steps, worn and swept
   const d = door.w;
   for (const [out, down] of [[.34, .02], [.46, .075]]) {
     const y = ground + door.h * down, tall = door.h * .055;
     shadow(c, door.x + d / 2, y + tall, d * (.7 + out), .5, .07);
-    stone(c, door.x - d * out, y, d * (1 + out * 2), tall, '#a49fae', '#77718a');
-    box(c, door.x - d * out, y, d * (1 + out * 2), tall * .3, '#eef3ff');
+    stone(c, door.x - d * out, y, d * (1 + out * 2), tall, '#c3b5a8', '#7a6668', ink);
+    box(c, door.x - d * out, y, d * (1 + out * 2), tall * .3, '#ebe9f2');
   }
-  drift(c, w, h, ground + door.h * .15, 6, [[0, '#cad7f5'], [.6, '#e4ecfd'], [1, '#aebfe8']], next);
+  drift(c, w, h, ground + door.h * .15, 6, [[0, '#b9b6cf'], [.6, '#c6c4da'], [1, '#908ba9']], next, ink);
   for (const side of [-1, 1]) {  // little trees in urns
     const x = door.x + d / 2 + side * d * .93, base = ground + door.h * .12, tall = door.h * .42;
     shadow(c, x, base + 3, d * .24, .5);
-    fir(c, x, base - d * .13, tall, next, {colours: ['#08211a', '#10382a', '#1f5a3f'], snow: .55, wide: .24});
-    if (!asleep) fairyLights(c, x, base - d * .13, tall, next, 30, .21);
-    poly(c, [[x - d * .1, base - d * .16], [x + d * .1, base - d * .16], [x + d * .065, base], [x - d * .065, base]], fade(c, [x - d * .1, 0, x + d * .1, 0], [[0, '#cbbfb2'], [1, '#5f5768']]));
-    box(c, x - d * .12, base - d * .19, d * .24, d * .04, '#d3c9bf');
+    feltFir(c, x, base - d * .13, tall, ink, next);
+    if (!asleep) fairyLights(c, x, base - d * .13, tall, next, 9, .2);
+    inked(c, ink, () => { c.moveTo(x - d * .1, base - d * .16); c.lineTo(x + d * .1, base - d * .16); c.lineTo(x + d * .065, base); c.lineTo(x - d * .065, base); }, fade(c, [x - d * .1, 0, x + d * .1, 0], [[0, '#c4243c'], [1, '#6d0c1c']]));
+    inked(c, ink, () => c.rect(x - d * .12, base - d * .19, d * .24, d * .04), '#c4243c');
     lantern(c, door.x + d / 2 + side * d * .9 - side * d * .02, door.y + door.h * .27, d * .15, asleep);
   }
   if (!asleep) {
     glow(c, door.x + d / 2, ground + door.h * .1, d * 1.5, '255,165,80', .5, .22);
+    if (!narrow) glow(c, edge + d * .1, ground + door.h * .16, d * 1.5, '233,150,40', .5, .2);  // it reaches round the corner, onto the street's snow
     glow(c, door.x + d / 2, door.y + door.h * .45, d * 1.15, '255,170,80', .22);
   }
-  if (!narrow) for (const [x, tall] of [[w * .015, .62], [w * .075, .4], [w * .125, .27]]) fir(c, x, ground + door.h * (.34 - tall * .2), innerHeight * tall, next, {colours: ['#050f18', '#0a1d26', '#12323a'], snow: 1});
-  for (let i = 0; i < w / 3; i++) {  // snow glitters
+  if (!narrow) {
+    for (const [x, tall] of [[w * .012, .44], [w * .062, .24]]) feltFir(c, x, ground + door.h * (.36 - tall * .2), innerHeight * tall, ink, next);
+    if (h - ground > door.h * .3) snowman(c, edge * .84, ground + door.h * .33, d * .29, ink);
+  }
+  for (let i = 0; i < w / 8; i++) {  // snow glitters
     c.globalAlpha = next(.3, 1);
     box(c, next(0, w), next(ground + door.h * .16, h), 1.3, 1.3, i % 5 ? '#fff' : '#ffe3b3');
   }
   c.globalAlpha = 1;
-  vignette(c, w, h, '3,6,24', asleep ? .7 : .55);
-  if (!apart) glow(c, ...high, size * 2.4, '255,250,232', .6);
+  vignette(c, w, h, '20,11,16', asleep ? .7 : .5);
+  if (!narrow) box(c, w * .84, 0, w * .16, h, fade(c, [w * .84, 0, w, 0], [[0, 'rgba(27,14,20,0)'], [1, 'rgba(27,14,20,.6)']]));  // the edge of the house falls away, so the door is what you see
 }
 
 // ---- Inside

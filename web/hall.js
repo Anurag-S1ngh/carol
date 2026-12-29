@@ -33,7 +33,7 @@ export function start({scenery, gsap, gone}) {
   if (!gl) return null;
   const renderer = new WebGLRenderer({canvas, context: gl});
   renderer.outputColorSpace = LinearSRGBColorSpace;  // the paintings go through untouched
-  renderer.setClearColor(0x0a1533);
+  renderer.setClearColor(0x1a1018);
   scenery.after(canvas);
   document.body.classList.add('hall3d');
 
