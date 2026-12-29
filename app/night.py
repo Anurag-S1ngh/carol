@@ -62,6 +62,32 @@ def save(audio, path):
                    input=np.asarray(audio, dtype="<f4").tobytes(), check=True, timeout=60)
 
 
+def speech(data, speak, line):
+    """Raw speech is saved, so singing it again costs nothing. `line` is (text, voice)."""
+    label = getattr(speak, "label", "deepgram")  # a stand-in is never reused as the real voice
+    folder = data / "speech"
+    folder.mkdir(parents=True, exist_ok=True)
+    file = folder / (hashlib.sha256("|".join((label, *line)).encode()).hexdigest() + ".npy")
+    if not file.exists():
+        np.save(file, np.asarray(speak(line[0], line[1]), dtype=np.float32))
+    return np.load(file).astype(np.float64)
+
+
+def times(text, seconds):
+    """The caption follows the top line. Lower parts may move a word by a fraction of a beat."""
+    return syllables.word_times(text, melody.PARTS["soprano"], melody.REFRAIN_BEATS, seconds,
+                                bend.LEAD * bend.FRAME_MS / 1000, bend.TAIL * bend.FRAME_MS / 1000)
+
+
+def mix(file, seconds, lone, backed):
+    """A song that was sung ahead of time, ready to play."""
+    voice = songs.load(file)
+    if not lone:
+        return band.hall(voice)
+    voice = band.hall(voice, wet=0.1)  # one clean voice, so the band and the echo step back
+    return FORWARD * (voice + 0.6 * band.play(seconds) if backed else voice)
+
+
 def ready_songs(singers):
     """The cast in seat order, if every line they need was sung ahead of time. Else None.
 
@@ -79,18 +105,11 @@ def ready_songs(singers):
 
 def compose(singers, data, speak, run):
     """Sing everything. `singers` come longest waiting first."""
-    audio, speech = data / "audio", data / "speech"
+    audio = data / "audio"
     audio.mkdir(exist_ok=True)
-    speech.mkdir(exist_ok=True)
-
-    label = getattr(speak, "label", "deepgram")  # a stand-in is never reused as the real voice
 
     def say(line):
-        """Raw speech is saved, so singing it again costs nothing."""
-        file = speech / (hashlib.sha256("|".join((label, *line)).encode()).hexdigest() + ".npy")
-        if not file.exists():
-            np.save(file, np.asarray(speak(line[0], line[1]), dtype=np.float32))
-        return np.load(file).astype(np.float64)
+        return speech(data, speak, line)
 
     with concurrent.futures.ThreadPoolExecutor(WORKERS) as pool:
         recorded = ready_songs(singers)
@@ -122,24 +141,14 @@ def compose(singers, data, speak, run):
 
             def make():
                 if recorded:
-                    voice = songs.load(songs.path(s["voice"], text, part, cents))
-                    if lone:  # one clean voice, so the band and the echo step back
-                        voice = band.hall(voice, wet=0.1)
-                        return FORWARD * (voice + 0.6 * band.play(seconds) if backed else voice)
-                else:
-                    notes = (in_reach(melody.PARTS[part], s["hz"]) if text == melody.REFRAIN_ALL
-                             else melody.fit_octave(melody.PARTS[part], s["hz"]))
-                    voice = bend.perform(s["lines"][n], notes, melody.REFRAIN_BEATS, seconds, cents, text)
-                voice = band.hall(voice)
+                    return mix(songs.path(s["voice"], text, part, cents), seconds, lone, backed)
+                notes = (in_reach(melody.PARTS[part], s["hz"]) if text == melody.REFRAIN_ALL
+                         else melody.fit_octave(melody.PARTS[part], s["hz"]))
+                voice = band.hall(bend.perform(s["lines"][n], notes, melody.REFRAIN_BEATS, seconds, cents, text))
                 if backed:
                     voice = voice + band.play(seconds)
                 return FORWARD * voice if lone else voice
             return make
-
-        def times(text, seconds):
-            """The caption follows the top line. Lower parts may move a word by a fraction of a beat."""
-            return syllables.word_times(text, melody.PARTS["soprano"], melody.REFRAIN_BEATS, seconds,
-                                        bend.LEAD * bend.FRAME_MS / 1000, bend.TAIL * bend.FRAME_MS / 1000)
 
         amen = keep("amen", band.amen)
         solo = songs.SOLO if recorded else SOLO

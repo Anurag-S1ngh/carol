@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sing the invented cast's lines ahead of time, into cast/songs. Runs on a Mac or Linux.
+"""Sing the invented cast's lines, and the ones that fit anybody, ahead of time, into cast/songs. Runs on a Mac or Linux.
 
 bin/sing_cast --app /path/to/OpenUtau-Chiaki.app/Contents/MacOS
 
@@ -19,7 +19,7 @@ import time
 import soundfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from app import night, songs  # noqa: E402
+from app import night, songs, yours  # noqa: E402
 from music import bend, melody  # noqa: E402
 from music.pitch import cents_off  # noqa: E402
 
@@ -37,6 +37,8 @@ def jobs():
         for part in sorted(night.parts_needed(seat, len(people))):
             yield voice, melody.REFRAIN_ALL, part, cents, night.REFRAIN
         yield voice, melody.REFRAIN_ONE, "soprano", cents, night.ALONE
+    for name, _, _, text, part, cents, seconds in yours.clips():  # and for visitors who connect their own mail
+        yield f"aura-2-{name}-en", text, part, cents, seconds
 
 
 def main():
@@ -45,8 +47,9 @@ def main():
     options.add_argument("--out", type=pathlib.Path, default=songs.FOLDER)
     options.add_argument("--only", default="", help="only clips whose file name contains this")
     options.add_argument("--space", type=int, default=800, help="stop if fewer MB than this are free")
+    options.add_argument("--most", type=int, default=10, help="clips in one run. The engine eats about half a GB for each, so run it again")
     options = options.parse_args()
-    wanted = [j for j in jobs() if options.only in songs.path(*j[:4]).name
+    wanted = [j for j in dict.fromkeys(jobs()) if options.only in songs.path(*j[:4]).name
               and not songs.path(*j[:4], options.out).exists()]
     print(len(wanted), "to sing", flush=True)
     if not wanted:
@@ -76,7 +79,7 @@ def main():
             return reply
 
         try:
-            for voice, text, part, cents, seconds in wanted:
+            for voice, text, part, cents, seconds in wanted[:options.most]:
                 began = time.monotonic()
                 bpm, notes = songs.score(text, part, seconds, cents)
                 send("new", score={
