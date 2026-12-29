@@ -1,6 +1,6 @@
 # For judges
 
-**Status, Dec 27: not on a Sprite yet, and never tried with real mail, a real model or Deepgram.** Until it is, follow "Try it on a Mac or Linux" in the [README](README.md).
+**Status, Dec 29: the public choir runs on a Sprite, but its link is still private. Never tried with real mail or a real model.** Until the link opens, follow "Try it on a Mac or Linux" in the [README](README.md).
 
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
@@ -23,8 +23,8 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 
 | The page says | Carol |
 |---|---|
-| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol-stage`. **Not deployed yet** |
-| Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **None has been called for real** |
+| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol-stage`. `carol-stage` is running, still private. `carol-home` has passed the tests but serves nothing yet |
+| Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **Only Deepgram has been called for real** |
 | A personal agent | It reads your own inbox each night and works out who you haven't answered |
 | Built during Hack-mas | See the commit history |
 | A link to the code, a demo and a sentence or two | The code is here. A 73 second film of the invented cast is made from [film/](film/README.md). A demo on a Sprite is still to film |
@@ -33,7 +33,7 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 |---|---|
 | Grand and second | One idea you get in a sentence, that works end to end, with the safety rules tested |
 | Ugliest Sweater: "the most gloriously tacky agent anyone builds: interface, design, concept" | A choir in ugly sweaters that sings worse the longer you ignore someone. A talking cake conducts, in a 3D hall. You can poke the singers, or conduct them yourself |
-| Deepgram | At home, every voice starts as Deepgram speech. A spoken reply is written down by Deepgram. The public choir's singing is CHiAKi, not Deepgram. **Written, never run** |
+| Deepgram | At home, every voice starts as Deepgram speech. A spoken reply is written down by Deepgram. The public choir's singing is CHiAKi, not Deepgram. **Speech and transcription both worked on a Sprite on Dec 29.** The private choir itself hasn't run with real mail |
 | Box | The private choir keeps a "box office": one folder a night in your Box, named with the date and two counts. **Written, never run.** It is small: files can't be uploaded, because Box takes uploads on a second address that a connector may not reach |
 | WorkOS | Every decision goes to WorkOS Audit Logs: who decided (you or code) about which singer number. It backs the claim that only code marks someone "answered". **Written, never run** |
 | Pinecone | The private choir remembers what each night sounded like: eight numbers a night, made from how many sing, how long they have waited and how far off the note they are. Then it asks Pinecone which earlier night sounded most like tonight. No text is sent at all. **Written, never run** |

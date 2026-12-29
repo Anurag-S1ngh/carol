@@ -1,5 +1,7 @@
 # What was tried without a Sprite, Dec 26 and 27
 
+**What has since run on a Sprite is in [checks.md](checks.md).** The rest of this page is from before.
+
 Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No gate has passed.** Nothing here ran on a Sprite, with real Gmail, with Deepgram or with a model. Voices were macOS stand-ins on the laptop and `espeak-ng` on Linux.
 
 | Acceptance test | Without a Sprite | Still needed |
@@ -11,7 +13,7 @@ Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No g
 | A5 leaves after you press Send | Yes, with a pretend Gmail. The page checks when you press "I sent it", and every 15 seconds for five minutes after you open the draft | Time it with real Gmail |
 | A6 four sing, two in the wings | Yes | |
 | A7 nobody waiting | Yes | |
-| A8 stage can't reach mail | The stage has no mail routes, and refuses to start if given mail | The connector's refusal, saved from the real stage |
+| A8 stage can't reach mail | The stage has no mail routes, and refuses to start if given mail | Done on Dec 29: [stage-refusal.txt](stage-refusal.txt) |
 | A9 speech service down | The last programme stays up in tests. With the model down, people already confirmed still sing | A real outage or a blocked connector |
 | A10 keyboard only, sound off | Yes, in headless Chrome at 1280 x 720 and 390 x 844 with reduced motion. GitHub repeats it on every pull request | A person using a screen reader |
 

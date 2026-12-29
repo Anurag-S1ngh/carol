@@ -1,0 +1,4 @@
+Checked 2026-12-29 17:04 UTC
+google_workspace connector on carol-stage: none
+Then the stage tried to list Gmail's tools:
+refused: RuntimeError google_workspace connector is available, not connected

@@ -10,7 +10,7 @@
 
 </div>
 
-> **Status: built and tested on a laptop and a Linux cloud machine only.** It has not yet run on a Sprite, with real mail, with a real model or with Deepgram. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+> **Status, Dec 29: the public choir runs on a Sprite, with its link still private, and Deepgram works there.** Carol has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
 
 ## The idea
 
@@ -95,13 +95,13 @@ The stage door page shows who decided what, how many were waiting on day one and
 
 ## Why this needs Sprites
 
-This is the design. None of it has run on a Sprite yet.
+This is the design. The public choir and Deepgram have run on a Sprite. The mail side has not.
 
 - It works at 04:30 and can sleep the rest of the time.
 - Connectors hold the keys for Gmail, Deepgram and the model, so no key is on the machine.
 - Your mail stays on one Sprite. The public demo is a different one, copied before mail is connected.
 
-[bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. They are tested against a pretend `fly`, not a real Sprite yet.
+[bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. The steps for the public choir have run on real Sprites. The mail steps have only met a pretend `fly`.
 
 ## The Hack-mas prizes
 
@@ -141,7 +141,7 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 
 ## Results and known limits
 
-- Not on a Sprite yet, so nothing here has met real mail, a real model, Deepgram, Box, WorkOS or Pinecone.
+- Nothing here has met real mail, a real model, Box, WorkOS or Pinecone. On Dec 29 Fly.io's list of connectors had no Google Workspace for our account.
 - The 3D hall and the game were checked in Chrome at computer and phone sizes, not on a real phone.
 - The game is hidden on phones shorter than 820 pixels.
 - Nobody has yet judged the newest sounds by ear.

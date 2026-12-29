@@ -11,7 +11,7 @@ Merged on December 27, one pull request each. Tests came first, except for task 
 | 1 | A model outage must not cancel the night | People already confirmed sing stock verses. Nobody new is added. A Gmail failure still keeps last night's show |
 | 2 | Rehearse straight after the audition | "Rehearse now" on the stage door page, at home only |
 | 3 | Finish the evidence page | Day one against now, who decided, and each solo's notes. Refrain notes are left out: they change when someone leaves |
-| 4 | Make `bin/deploy` safe to run twice | It keeps the schedule and its time zone, or stops before sending anything. **Still needs a real Sprite** |
+| 4 | Make `bin/deploy` safe to run twice | It keeps the schedule and its time zone, or stops before sending anything. It ran once on a real Sprite on Dec 29. **A second run there is still to do** |
 | 5 | Keep the page checks | `bin/check_page.py`, run by GitHub on every pull request |
 | 6 | Review security and access | Findings and fixes are in [local-results.md](local-results.md) |
 | 7 | Bring the documents up to date | This file, README, JUDGES.md and the results |
