@@ -12,7 +12,9 @@ Gate 0 is **not passed**. It needs all three checks below.
 | Voice test on a Sprite with Deepgram voices | Not run. Needs the Deepgram connector |
 | Scheduled command wakes a sleeping Sprite | Not run yet |
 
-**What they wait for:** the owner connecting Deepgram, then Google. The scheduled wake-up needs neither.
+**What they wait for:** the owner connecting Deepgram. The scheduled wake-up needs nothing more.
+
+**Gmail is blocked on this account.** On Dec 29 the dashboard listed 137 connectors and Google Workspace was not one of them. Custom MCP can't replace it: its form takes no client ID, and Google's login publishes no way for an app to register itself. OpenRouter is listed.
 
 ## Read in the documentation on Dec 26, not yet run
 

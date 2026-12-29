@@ -13,7 +13,10 @@ cd "$(dirname "$0")/.."
 run() { fly sprites exec -s "carol-$1" --no-stdin --timeout 15m -- sh -c "$2"; }
 mail_on() {
   fly sprites connectors find google_workspace -s "carol-$1" --json |
-    python3 -c 'import json, sys; print(json.load(sys.stdin)["match"])'
+    python3 -c 'import json, sys
+found = json.load(sys.stdin)
+other = (found.get("connector") or {}).get("provider", "google_workspace") != "google_workspace"
+print("none" if other else found["match"])'  # it matches loosely, and offers Gemini for this
 }
 no_mail_on_stage() {
   match=$(mail_on stage)

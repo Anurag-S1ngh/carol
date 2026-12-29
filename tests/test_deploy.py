@@ -24,7 +24,7 @@ case "$*" in
       echo "timezone cannot be changed" >&2; exit 1
     fi
     [ -n "$zone" ] && echo "$zone" > "$AUTOMATION" ;;
-  *connectors*) [ "$MATCH" = broken ] && exit 1; echo "{\\"match\\": \\"$MATCH\\"}" ;;
+  *connectors*) [ "$MATCH" = broken ] && exit 1; echo "{\\"match\\": \\"$MATCH\\", \\"connector\\": {\\"provider\\": \\"${FOUND:-google_workspace}\\"}}" ;;
   *mail_tools*) echo "$MAIL" ;;
 esac
 """
@@ -118,6 +118,12 @@ class Deploy(unittest.TestCase):
         code, log = self.deploy("home", match="connected")
         self.assertEqual(code, 0)
         self.assertNotIn("carol-stage", log)
+
+    def test_gemini_is_not_mail(self):
+        """Seen on Dec 29: asked for google_workspace, Fly.io answers with Google Gemini."""
+        self.env["FOUND"] = "gemini"
+        self.assertNotEqual(self.deploy("home", match="connected")[0], 0)
+        self.assertEqual(self.deploy("stage", match="connected")[0], 0)
 
     def test_uncommitted_work_is_not_sent(self):
         (self.repo / "note").write_text("x")

@@ -8,6 +8,22 @@ from unittest import mock
 from app import gateway
 
 
+class Connector(unittest.TestCase):
+    def find(self, provider, match="connected"):
+        gateway.connector_url.cache_clear()
+        self.addCleanup(gateway.connector_url.cache_clear)
+        answer = json.dumps({"match": match, "connector": {"provider": provider, "gateway_base_url": "http://gate/c1/"}})
+        with mock.patch("subprocess.run", return_value=mock.Mock(stdout=answer)):
+            return gateway.connector_url("google_workspace")
+
+    def test_only_the_service_that_was_asked_for(self):
+        self.assertEqual(self.find("google_workspace"), "http://gate/c1")
+        with self.assertRaises(RuntimeError):  # Fly.io matches loosely, and offers Gemini for this
+            self.find("gemini")
+        with self.assertRaises(RuntimeError):
+            self.find("google_workspace", match="restricted")
+
+
 class Mail(unittest.TestCase):
     def setUp(self):
         self.sent = []

@@ -17,6 +17,8 @@ def connector_url(provider):
         check=True, capture_output=True, text=True, timeout=30).stdout)
     if found.get("match") != "connected":
         raise RuntimeError(f"{provider} connector is {found.get('match')}, not connected")
+    if found["connector"]["provider"] != provider:  # it matches loosely: asked for Google mail, it offers Gemini
+        raise RuntimeError(f"{provider} has no connector here")
     return found["connector"]["gateway_base_url"].rstrip("/")
 
 

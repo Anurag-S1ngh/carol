@@ -34,7 +34,10 @@ case "${1:-}" in
   stage)
     # Fork only on a clear answer that mail is not connected.
     match=$(fly sprites connectors find google_workspace -s carol-home --json |
-      python3 -c 'import json, sys; print(json.load(sys.stdin)["match"])')
+      python3 -c 'import json, sys
+found = json.load(sys.stdin)
+other = (found.get("connector") or {}).get("provider", "google_workspace") != "google_workspace"
+print("none" if other else found["match"])')  # it matches loosely, and offers Gemini for this
     case "$match" in
       available|restricted|none) ;;
       *) echo "Mail connector is '$match'. Not forking."; exit 1 ;;
