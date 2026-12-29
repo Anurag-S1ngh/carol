@@ -141,7 +141,7 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 
 ## Depth and play, Dec 27
 
-- The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc, and the hall leans with your mouse or a tilted phone. Phone tilt was not tried on a real phone.
+- The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc. The hall used to lean with your mouse or a tilted phone. The owner had that removed on Dec 29.
 - The choir is an instrument. Tap a singer, or press 1 to 4, and they jump and sing one note of a D chord, as far off the note as they sing. The note is made in the browser. It only sounds between songs.
 - All of it is decoration from `web/depth.js` and GSAP. With reduced motion, or if GSAP does not load, none of it runs and the page works as before.
 - Seen in Chrome at 1280 x 720 and 390 x 844. `bin/check_page.py` passes, including the tap check on every button. Nobody has heard the poked notes.

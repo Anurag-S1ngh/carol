@@ -38,7 +38,7 @@ export function start({scenery, gsap, gone}) {
 
   const layers = [document.createElement('canvas'), document.createElement('canvas')];
   const stage = new Scene(), camera = new Camera(), clock = {value: 0};
-  const view = {s: 1, ox: 0, oy: 0, light: 1}, want = {x: 0, y: 0}, look = {x: 0, y: 0};
+  const view = {s: 1, ox: 0, oy: 0, light: 1};
   let W = 1, H = 1, dist = 800, eyeY = 300, floorY = 0, wallZ = 0, scene = '', door = null, quality = 1, small = false;
   const eye = {value: [0, 0, 1]}, size = {value: [1, 1]}, tint = {value: new Color(1, 1, 1)};
 
@@ -345,12 +345,10 @@ export function start({scenery, gsap, gone}) {
     watch(now - last);
     last = now;
     clock.value += dt;
-    look.x = towards(look.x, want.x, 4, dt);
-    look.y = towards(look.y, want.y, 4, dt);
-    // The page is a window. Things on it stay put, things behind it slide, and the eye may walk up to it
+    // The page is a window. The eye stays still, except when it walks up to the door
     const s = view.s, ox = view.ox, oy = -view.oy;
-    ex = ox + (W / 2 + look.x * Math.min(70, W * .07) - ox) / s;
-    ey = oy + (-eyeY - look.y * 26 - oy) / s;
+    ex = ox + (W / 2 - ox) / s;
+    ey = oy + (-eyeY - oy) / s;
     ez = dist / s;
     const k = 10 / ez, x0 = ox - ox / s, x1 = ox + (W - ox) / s, top = oy - oy / s, bottom = oy + (-H - oy) / s;
     camera.position.set(ex, ey, ez);
@@ -397,7 +395,6 @@ export function start({scenery, gsap, gone}) {
 
   return {
     layers, painted,
-    look(x, y) { want.x = x; want.y = y; },
     through(x, y) {  // the same walk as depth.js gives the porch, so the door stays under the HTML door
       Object.assign(view, {ox: x, oy: y});
       gsap.to(view, {s: 3.4, duration: .85, ease: 'power3.in'});
