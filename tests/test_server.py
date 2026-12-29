@@ -261,6 +261,14 @@ class Home(Base):
         self.assertTrue(newest[0]["running"])
         self.gate.set()
         self.assertEqual(self.finished(before)["ok"], 1)
+        for _ in range(200):  # the result shows a moment before the lock is let go, and the next test needs it
+            try:
+                with night.lock(self.data):
+                    break
+            except night.Busy:
+                time.sleep(0.05)
+        else:
+            self.fail("the rehearsal never let go of its lock")
         self.assertIn("Ada", [s["name"] for s in call(self.base + "/api/programme")[1]["singers"]])
         with self.db:
             self.db.execute("update waiting set status = 'let_go', closed_at = '' where person_id = 90")
