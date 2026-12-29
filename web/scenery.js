@@ -551,6 +551,10 @@ function christmasTree(c, x, base, tall, next) {
     const y = base - tall * (.86 - i * .125), wide = tall * .3 * ((base - y > 0 ? 1 - (base - y) / tall : 1)) * .98;
     for (let j = 0; j <= 30; j++) { const t = j / 30; ball(c, x - wide + wide * 2 * t, y + t * tall * .035 + Math.sin(t * Math.PI) * tall * .035, Math.max(1.4, tall * .0052), ['#fff3c0', '#e0a933', '#6e4506']); }
   }
+  for (let i = 0; i < 4; i++) {  // and gold tinsel, hung in loops
+    const down = .2 + i * .2, y = base - tall + tall * .94 * down, reach = tall * .3 * down ** .85 * .92, slope = tall * (i % 2 ? -.035 : .035);
+    tinsel(c, x - reach, y - slope, x + reach, y + slope, tall * .06, tall * .02, next);
+  }
   for (let i = 0; i < 52; i++) {
     const down = Math.sqrt(next(.02, .92)), out = next(-.88, .88);
     ball(c, x + out * tall * .28 * down ** .85, base - tall + tall * .94 * down + Math.abs(out) * tall * .05, tall * next(.012, .022), GLASS[i % 4]);
@@ -562,6 +566,155 @@ function christmasTree(c, x, base, tall, next) {
   }
   [[-.3, .15, .12, ['#c8203a', '#5c0716'], '#ffe08a'], [.13, .19, .1, ['#1f7a4c', '#06311c'], '#ffd9e8'], [-.13, .13, .16, ['#f1e2c4', '#a48a5f'], '#c8102e'], [.04, .11, .07, ['#7a4bb0', '#2e1450'], '#ffe08a']]
     .forEach(([at, wide, high, colours, ribbon], i) => gift(c, x + at * tall, base + tall * .025 + i * 2, wide * tall, high * tall, colours, ribbon));
+}
+
+function tinsel(c, x1, y1, x2, y2, sag, thick, next) {  // a gold feather garland, brightest where it faces you
+  const at = t => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * sag];
+  for (const [colour, width, reach] of [['#5c3a06', 1.5, 1], ['#b87d14', 1.1, 1], ['#f0c14a', .8, .85], ['#fff0b0', .6, .5]]) {
+    c.strokeStyle = colour;
+    c.lineWidth = Math.max(.6, thick * .14 * width);
+    c.beginPath();
+    for (let i = 0; i < (x2 - x1) * 2.2; i++) {
+      const [x, y] = at(next()), turn = next(0, TAU), far = thick * reach * next(.4, 1);
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(turn) * far, y + Math.sin(turn) * far);
+    }
+    c.stroke();
+  }
+}
+
+// The middle bay is a fireplace. hall.js asks for the same numbers, to make the fire move
+export function hearth(w, floor) {
+  const small = floor < 300 || w < 700, bays = Math.max(2, Math.round(w / (small ? 210 : 330))) | 1, bay = w / bays, wide = Math.min(bay * 1.2, floor * .8);
+  return {small, bays, bay, x: w / 2, wide, shelf: floor * .47, fireW: wide * .66, fireH: floor * .33};
+}
+
+function stocking(c, x, y, s) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(.07);
+  shadow(c, s * .14, s * .62, s * .55, .5, 1.1);
+  c.beginPath();
+  c.moveTo(-s * .2, 0);
+  c.lineTo(s * .2, 0);
+  c.lineTo(s * .2, s * .62);
+  c.bezierCurveTo(s * .22, s * .82, -s * .1, s * 1.12, -s * .36, s * 1.06);
+  c.bezierCurveTo(-s * .56, s, -s * .5, s * .8, -s * .34, s * .74);
+  c.quadraticCurveTo(-s * .2, s * .68, -s * .2, s * .5);
+  c.closePath();
+  c.fillStyle = fade(c, [-s * .3, 0, s * .25, 0], [[0, '#7d0c1c'], [.5, '#cf2138'], [1, '#6d0918']]);
+  c.fill();
+  c.save();
+  c.clip();
+  ball(c, -s * .44, s * .95, s * .17, ['#fff3dc', '#e3cda6', '#a88a5c']);
+  ball(c, s * .22, s * .74, s * .15, ['#fff3dc', '#e3cda6', '#a88a5c']);
+  c.restore();
+  c.beginPath();
+  c.roundRect(-s * .27, -s * .06, s * .54, s * .25, s * .08);
+  c.fillStyle = fade(c, [0, -s * .06, 0, s * .2], [[0, '#fffaf0'], [1, '#cdbb9c']]);
+  c.fill();
+  c.restore();
+}
+
+function bow(c, x, y, s) {
+  for (const side of [-1, 1]) {
+    c.fillStyle = fade(c, [x, y, x + side * s, y], [[0, '#7d0c1c'], [.6, '#de2f46'], [1, '#8f1023']]);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.bezierCurveTo(x + side * s * .5, y - s * .8, x + side * s * 1.2, y - s * .5, x + side * s, y + s * .05);
+    c.quadraticCurveTo(x + side * s * .6, y + s * .4, x, y);
+    c.fill();
+    poly(c, [[x, y], [x + side * s * .25, y], [x + side * s * .7, y + s * 1.15], [x + side * s * .4, y + s]], '#a81529');
+  }
+  ball(c, x, y, s * .22, ['#ff8d9a', '#c3122f', '#4d0410']);
+}
+
+function fireplace(c, w, floor, top, next) {
+  const {x, wide, shelf, fireW, fireH, small} = hearth(w, floor), left = x - wide / 2, mouth = floor - fireH, deep = Math.max(8, floor * .035);
+  // The chimney breast, in dark wood, with a wreath on it
+  shadow(c, x, (top + floor) / 2, wide * .72, .6, floor / wide);
+  box(c, left + wide * .06, top, wide * .88, floor - top, fade(c, [left, 0, left + wide, 0], [[0, '#2a0f08'], [.2, '#5b2816'], [.5, '#6f351d'], [.8, '#5b2816'], [1, '#2a0f08']]));
+  c.strokeStyle = '#b07d2c';
+  c.lineWidth = 2;
+  c.strokeRect(left + wide * .13, top + (shelf - top) * .14, wide * .74, (shelf - top) * .72);
+  const round = Math.min((shelf - top) * .25, wide * .17), high = shelf - round * 1.75;
+  for (const [colour, width] of [['#06200f', 3], ['#12502a', 2], ['#3f9a55', 1.1]]) {
+    c.strokeStyle = colour;
+    c.lineWidth = width;
+    c.beginPath();
+    for (let i = 0; i < round * 11; i++) {
+      const turn = next(0, TAU), out = round * next(.78, 1), lean = turn + next(.4, 1.2);
+      c.moveTo(x + Math.cos(turn) * out, high + Math.sin(turn) * out);
+      c.lineTo(x + Math.cos(turn) * out + Math.cos(lean) * round * .3, high + Math.sin(turn) * out + Math.sin(lean) * round * .3);
+    }
+    c.stroke();
+  }
+  for (let i = 0; i < 12; i++) ball(c, x + Math.cos(i * TAU / 12) * round * .9, high + Math.sin(i * TAU / 12) * round * .9, round * .1, GLASS[i % 4]);
+  bow(c, x, high + round * .85, round * .42);
+  // The surround, in pale stone
+  const stoneAt = [[0, '#8b765c'], [.12, '#d6c2a0'], [.5, '#e6d4b3'], [.88, '#d6c2a0'], [1, '#8b765c']];
+  box(c, left, shelf, wide, floor - shelf, fade(c, [left, 0, left + wide, 0], stoneAt));
+  box(c, left, shelf + deep, wide, mouth - shelf, fade(c, [0, shelf + deep, 0, mouth], [[0, 'rgba(60,30,10,.55)'], [.4, 'rgba(60,30,10,.12)'], [1, 'rgba(120,50,10,.3)']]));
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) box(c, x + side * (fireW / 2 + (wide - fireW) / 2 * (.24 + i * .17)) - 1, mouth + 6, 2, fireH - 18, 'rgba(90,58,24,.4)');
+  // The firebox: brick, lit from below
+  box(c, x - fireW / 2 - 4, mouth - 4, fireW + 8, fireH + 4, '#4a2a16');
+  box(c, x - fireW / 2, mouth, fireW, fireH, '#1c0a05');
+  c.save();
+  c.beginPath();
+  c.rect(x - fireW / 2, mouth, fireW, fireH);
+  c.clip();
+  const brick = Math.max(7, fireH / 11);
+  for (let row = 0; row * brick < fireH; row++) for (let i = -1; i < fireW / brick / 2.4 + 1; i++)
+    box(c, x - fireW / 2 + (i + (row % 2) / 2) * brick * 2.4 + 1, mouth + row * brick + 1, brick * 2.4 - 2, brick - 2, `rgba(${150 + row * 9},${54 + row * 5},24,${next(.28, .5)})`);
+  box(c, x - fireW / 2, mouth, fireW, fireH * .5, fade(c, [0, mouth, 0, mouth + fireH * .5], [[0, 'rgba(8,2,0,.85)'], [1, 'rgba(8,2,0,0)']]));
+  glow(c, x, floor - fireH * .2, fireW * .7, '255,110,28', .6);
+  for (const [colour, tall, count] of [['rgba(226,72,14,.75)', .78, 7], ['rgba(255,150,30,.85)', .6, 6], ['rgba(255,226,120,.95)', .38, 5]]) for (let i = 0; i < count; i++) {
+    const at = x + ((i + .5) / count - .5) * fireW * .62, up = fireH * tall * (1 - Math.abs(i + .5 - count / 2) / count * 1.1) * next(.75, 1), fat = fireW * .075, base = floor - fireH * .14, lean = next(-.6, .6) * fat;
+    c.beginPath();
+    c.moveTo(at + lean, base - up);
+    c.bezierCurveTo(at + fat * .2, base - up * .55, at + fat * 1.5, base - up * .3, at + fat * .7, base);
+    c.lineTo(at - fat * .7, base);
+    c.bezierCurveTo(at - fat * 1.5, base - up * .35, at - fat * .1, base - up * .6, at + lean, base - up);
+    c.fillStyle = colour;
+    c.fill();
+  }
+  c.lineCap = 'round';
+  for (const [from, to, y] of [[-.34, .3, .1], [-.26, .36, .17], [-.2, .16, .24]]) for (const [colour, width] of [['#8a3a10', .115], ['#1a0803', .09], ['#4a200c', .025]]) {
+    c.strokeStyle = colour;
+    c.lineWidth = fireH * width;
+    c.beginPath();
+    c.moveTo(x + from * fireW, floor - fireH * y);
+    c.lineTo(x + to * fireW, floor - fireH * (y + .04));
+    c.stroke();
+  }
+  c.restore();
+  // The shelf, with a garland, candles and stockings
+  box(c, left - wide * .05, shelf - deep * .4, wide * 1.1, deep, fade(c, [0, shelf - deep * .4, 0, shelf + deep * .6], [[0, '#fffaf0'], [.5, '#e2cfae'], [1, '#80684a']]));
+  const count = small ? 3 : 5, size = Math.min((mouth - shelf) * 1.5, wide * .19, floor * .17);
+  for (let i = 0; i < count; i++) stocking(c, x + (i - (count - 1) / 2) * wide * (small ? .27 : .125), shelf + deep * .8, size);
+  for (const side of [-1, 1]) for (const [at, tall] of [[.36, 1], [.43, .7]]) {
+    const cx = x + side * wide * at, up = floor * .05 * tall;
+    box(c, cx - 3, shelf - deep * .4 - up, 6, up, '#fff6e0');
+    flame(c, cx, shelf - deep * .4 - up, Math.max(4, floor * .014));
+  }
+  swag(c, left - wide * .04, x, shelf - deep * .3, deep * .7, next);
+  swag(c, x, left + wide * 1.04, shelf - deep * .3, deep * .7, next);
+  glow(c, x, floor - fireH * .3, wide * 1.3, '255,120,36', .15);
+}
+
+function rug(c, w, top, deep) {  // it lies in front of the fire, seen at the same slant as the boards
+  const wide = Math.min(w * .3, 340), out = y => 1 + y * .5;
+  const strip = (from, to, k, colour) => poly(c, [[w / 2 - wide * k * out(from), top + deep * from], [w / 2 + wide * k * out(from), top + deep * from], [w / 2 + wide * k * out(to), top + deep * to], [w / 2 - wide * k * out(to), top + deep * to]], colour);
+  strip(0, 1, 1, '#a5834c');
+  strip(.02, .98, .98, '#3f0d14');
+  strip(.07, .93, .91, '#8d6530');
+  strip(.085, .915, .895, '#58151d');
+  strip(.2, .8, .74, '#8d6530');
+  strip(.215, .785, .725, '#360a11');
+  for (let row = 0; row < 5; row++) for (let i = -7; i <= 7; i++) {
+    const y = .3 + row * .1, x = w / 2 + (i + (row % 2) / 2) * wide * .1 * out(y), s = wide * .026 * out(y), at = top + deep * y;
+    if (Math.abs(i + .5) < 7) poly(c, [[x, at - s * .5], [x + s, at], [x, at + s * .5], [x - s, at]], row % 2 ? '#87602b' : '#742531');
+  }
 }
 
 function floorboards(c, w, h, top, sharp, canvas, next) {
@@ -592,12 +745,13 @@ function floorboards(c, w, h, top, sharp, canvas, next) {
 // With `front`, one more canvas, the trees and the dark corners are painted on it, so hall.js can stand them nearer
 export function paintHall(canvas, floor, front) {
   let [c, w, h, sharp] = ready(canvas);
-  const next = chance(11), small = floor < 300 || w < 700;
-  const dado = floor * .15, rail = small ? 26 : 34, bays = Math.max(2, Math.round(w / (small ? 210 : 330))) | 1, bay = w / bays;
-  box(c, 0, 0, w, floor, fade(c, [0, 0, 0, floor], [[0, '#4a0a18'], [.45, '#8c1a2c'], [1, '#6a1021']]));
+  const next = chance(11), {small, bays, bay} = hearth(w, floor), middle = (bays - 1) / 2;
+  const dado = floor * .15, rail = small ? 26 : 34;
+  box(c, 0, 0, w, floor, fade(c, [0, 0, 0, floor], [[0, '#2e0d0b'], [.45, '#6e241c'], [1, '#4c1511']]));
   damask(c, w, floor);
   const cornice = rail + (small ? 14 : 24), sill = floor - dado;
   for (let i = 0; i < bays; i++) {
+    if (i === middle) continue;  // the fireplace is there
     const x = bay * (i + .5), wide = Math.min(bay * .5, (sill - cornice) * .62), top = cornice + (sill - cornice) * .13;
     windowOut(c, x, top, wide, sill - top - 6, next);
     for (const side of [-1, 1]) velvet(c, x + side * (wide * .5 + 24), top - 16, wide * .42, sill - top + 14, -side);
@@ -615,24 +769,27 @@ export function paintHall(canvas, floor, front) {
   goldBar(c, 0, sill - 3, w, Math.max(5, dado * .1));
   goldBar(c, 0, floor - Math.max(4, dado * .09), w, Math.max(4, dado * .09));
   const post = Math.max(15, Math.min(bay * .11, 38));
-  for (let i = 0; i <= bays; i++) pillar(c, bay * i, cornice, floor, post);
+  for (let i = 0; i <= bays; i++) if (Math.abs(i - bays / 2) > 1) pillar(c, bay * i, cornice, floor, post);
   // The cornice
-  box(c, 0, 0, w, cornice, fade(c, [0, 0, 0, cornice], [[0, '#4d3a28'], [.6, '#cdb58d'], [1, '#8d734d']]));
+  box(c, 0, 0, w, cornice, fade(c, [0, 0, 0, cornice], [[0, '#3b2a1b'], [.6, '#b89b70'], [1, '#76593a']]));
+  fireplace(c, w, floor, cornice, next);
   for (let x = 0; x < w; x += 15) box(c, x, cornice - 9, 8, 6, '#fff1d2');
   goldBar(c, 0, cornice - 3, w, 5);
   goldBar(c, 0, cornice - 15, w, 3);
   for (let i = 0; i < bays; i++) swag(c, bay * i, bay * (i + 1), cornice + 6, small ? 13 : 30, next);
-  for (let i = 0; i <= bays; i++) if (!small || i % 2) candles(c, bay * i, cornice + (sill - cornice) * .42, Math.max(13, post * .8));
+  for (let i = 0; i <= bays; i++) if (Math.abs(i - bays / 2) > 1 && (!small || i % 2)) candles(c, bay * i, cornice + (sill - cornice) * .42, Math.max(13, post * .8));
   if (!small && w > 1000) for (const side of [-1, 1]) chandelier(c, w / 2 + side * Math.min(w * .4, 620), cornice + 26, Math.min(floor * .16, 96), next);
   floorboards(c, w, h, floor, sharp, canvas, next);
+  if (h - floor > 60) rug(c, w, floor + 26, Math.min(230, (h - floor) * .6));
   c.save();  // moonlight through each window, lying on the floor
   c.globalCompositeOperation = 'lighter';
   for (let i = 0; i < bays; i++) {
+    if (i === middle) continue;
     const x = bay * (i + .5), lean = (x - w / 2) * .35, wide = bay * .22;
     poly(c, [[x - wide, floor], [x + wide, floor], [x + wide * 1.7 + lean, floor + 240], [x - wide * 1.7 + lean, floor + 240]], fade(c, [0, floor, 0, floor + 240], [[0, 'rgba(130,165,255,.2)'], [1, 'rgba(130,165,255,0)']]));
   }
   c.restore();
-  glow(c, w / 2, floor + 40, w * .55, '255,170,80', .34, .3);
+  glow(c, w / 2, floor + 30, w * .55, '255,140,50', .5, .3);
   if (front) c = ready(front, canvas)[0];
   const trees = w >= 900 && floor > 230, tall = Math.min(floor * .84, 620), x = Math.max(50, (w - 1060) / 4 + 14);
   if (trees) {
@@ -640,6 +797,6 @@ export function paintHall(canvas, floor, front) {
     christmasTree(c, w - x, floor + 34, tall, next);
   }
   for (let i = 0; i < 26; i++) glow(c, next(0, w), next(cornice, floor), next(4, 15), '255,214,150', next(.08, .3));  // dust in the light
-  vignette(c, w, h, '18,2,8', .62);
+  vignette(c, w, h, '16,5,2', .66);
   if (trees) for (const at of [x, w - x]) star(c, at, floor + 34 - tall * 1.005, tall * .045);
 }

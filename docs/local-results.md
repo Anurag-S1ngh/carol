@@ -145,6 +145,11 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 - Buttons, cards, the notice and the bottom bar were tidied. On a phone held sideways the conducting game is hidden, because the bottom bar covered it.
 - In Chrome at 1210 x 700, by keyboard alone with reduced motion, the show reached the silence with no page errors. The three pages fit at 1280, 390 and 320 wide. Not seen in Safari, in Firefox or on a real phone.
 
+## A fireplace, Dec 30
+
+- The middle window of the hall is now a fireplace with stockings, a wreath and a rug. The walls are darker wood and the trees have gold tinsel. All of it is drawn in `web/scenery.js`. No picture was copied in.
+- The fire moves. With reduced motion, or without WebGL, it is a still picture.
+
 ## Depth and play, Dec 27
 
 - The hall has depth. You walk in through the door, the choir steps out of the dark one by one and stands in an arc. The hall used to lean with your mouse or a tilted phone. The owner had that removed on Dec 29.
