@@ -65,6 +65,7 @@ function setScene(scene) {
   document.body.dataset.scene = scene;
   $('porch').hidden = scene === 'show';
   $('show').hidden = scene !== 'show';
+  if (scene === 'show') document.querySelector('main').before($('invented')); else $('doorstep').append($('invented'));  // it stays in sight in every scene
   $('doorway').classList.remove('open');
   if (scene !== 'show') depth.leave();
   paint();
@@ -495,9 +496,8 @@ async function start() {
   $('footprints').append(drawFootprints());
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
   singers = [...show.singers];
-  $('invented').hidden = $('connect').hidden = !show.invented;  // at home your mail is already here
-  $('credit').textContent = show.credit || '';
-  $('credit').hidden = !show.credit;
+  $('invented').hidden = $('connect').hidden = $('connect-note').hidden = !show.invented;  // at home your mail is already here
+  $('doorstep').classList.remove('listening');
   $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
   const failed = show.last && !show.last.ok;
   if (!singers.length) {

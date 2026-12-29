@@ -29,7 +29,6 @@
 <canvas id="scenery" aria-hidden="true"></canvas>
 <div id="snow" aria-hidden="true"></div>
 <div id="lights" aria-hidden="true"></div>
-<p id="invented" class="panel" hidden>This choir is invented. No real mail is anywhere near it.</p>
 <main>
   <header>
     <h1>Carol</h1>
@@ -44,12 +43,12 @@
       <div id="bauble" aria-hidden="true"></div>
       <div id="footprints" aria-hidden="true"></div>
     </div>
-    <div class="panel" id="doorstep">
+    <div class="panel listening" id="doorstep">
       <p id="count" tabindex="-1">Listening at the door…</p>
-      <p id="credit" hidden></p>
       <div id="ways">
       <button id="bell" class="big" disabled>Ring the bell</button>
-      <a id="connect" class="button" href="/connect" hidden>Connect your email</a>
+      <a id="connect" class="button" href="/connect">Connect your email</a>
+      <p id="connect-note">For your own inbox. Needs a terminal.</p>
       </div>
       <p id="next" hidden><a href="/stage-door"></a></p>
       <div id="after-show" hidden>
@@ -60,6 +59,7 @@
           <button id="again" hidden>Bring them back</button>
         </div>
       </div>
+      <p id="invented" class="panel">This choir is invented. No real mail is anywhere near it.</p>
     </div>
   </section>
 

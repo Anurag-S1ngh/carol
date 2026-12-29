@@ -95,8 +95,16 @@ async function load() {
     clock(n.started_at), n.running ? 'Rehearsing' : n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
     Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));
 }
+async function thank() {  // whose voice it is, if last night's show has a credit
+  try {
+    const {credit} = await (await fetch('/api/programme')).json();
+    $('credit').textContent = credit || '';
+    $('credit').hidden = !credit;
+  } catch { /* the rest of the page does not need it */ }
+}
 $('rehearse').addEventListener('click', rehearse);
 load();
+thank();
 
 // The page arrives with a little depth: each part tips up into place. Not for reduced motion, and not needed
 if (window.gsap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
