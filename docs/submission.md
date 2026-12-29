@@ -47,7 +47,7 @@ If Carol has run on your real mail by then, you can say so.
 
 Use the invented cast, or get permission from anyone shown. Add captions. Don't fake the send or the bow.
 
-**Recorded on Dec 29:** `out/carol-demo-live.mp4` on the laptop, 80 seconds, not in the repo. It is the live public site on its Sprite, with the page's own sound and captions. The choir is invented and the sends are pretend, and its last card says that the inbox version has not run on real mail. It follows the site, not the table above, which needs a real person and real Gmail.
+**No current recording.** The one from Dec 29 showed the old design and was removed on Dec 30.
 
 ## Before you make the code public
 
