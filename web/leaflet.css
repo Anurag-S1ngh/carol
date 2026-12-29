@@ -8,7 +8,7 @@
 body { margin: 0; padding: 16px; background: #0b1430; color: #1b1410; font: 16px/1.45 Inter, system-ui, sans-serif; }
 nav { max-width: 210mm; margin: 0 auto 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: #FFF6E3; }
 nav p { margin: 0; } nav a { color: inherit; font-weight: 700; text-underline-offset: 4px; padding: 10px 0; }
-button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 20px; border: 0; border-radius: 12px; background: #c4142f; color: #fff; cursor: pointer; }
+button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 20px; border: 1.5px dashed #fff6e3a6; box-shadow: 0 0 0 4px #c4142f; margin: 4px 8px; background: #c4142f; color: #fff; cursor: pointer; }
 button:disabled { background: #7d86a3; cursor: default; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 main { max-width: 210mm; margin: 0 auto; padding: 9mm; background: #FFF1CF; border: 5mm solid; border-image: repeating-linear-gradient(45deg, #B3122B 0 4mm, #FFF1CF 4mm 8mm, #0F5132 8mm 12mm, #FFF1CF 12mm 16mm) 19; print-color-adjust: exact; -webkit-print-color-adjust: exact; }

@@ -8,31 +8,23 @@
 <link rel="stylesheet" href="stage-door.css">
 </head>
 <body>
-<main class="read">
+<main class="letter">
   <p><a href="/">Back to the front door</a></p>
-  <h1>Connect your email</h1>
-  <p id="note">Your inbox gets its own private Carol, on your own machine. You can't connect it on this page: this show is public, and your mail should never be on a site anyone can open.</p>
-  <section><h2>What it does with your mail</h2>
-    <ul>
-      <li>It looks for people who wrote to you and got no answer. You choose who joins the choir.</li>
-      <li>It can save a draft for you. It has no way to send one. You press Send in Gmail.</li>
-      <li>A singer leaves when your reply is found in your Sent mail.</li>
-      <li>Some mail text goes to the AI model you connect, and your spoken replies go to Deepgram.</li>
-    </ul>
-  </section>
-  <section><h2>Set up your private Carol</h2>
-    <p>You need a Fly.io account with a card, a Deepgram account and a Gmail address. Today this takes a terminal.</p>
+  <section>
+    <h1>Connect your email</h1>
+    <p>Not here, sorry. Anyone can walk up to this door, so it never touches real mail. The four singers behind it are made up.</p>
+    <p>Your own choir lives on a private machine that only you can open. Each night it reads your Gmail for people you never answered, and asks you which of them should sing. When you write back, it finds your reply in Sent and that singer goes home.</p>
+    <p>It can save you a draft, but it can't send. Parts of your mail go to the AI model you connect, and anything you say out loud goes to Deepgram.</p>
+    <p><strong>It has not been tried on a real inbox yet,</strong> only on invented mail. You would be early.</p>
+    <hr>
+    <p>If you're comfortable in a terminal, and have a Fly.io account with a card on it:</p>
     <ol>
-      <li>Get the code from <a href="https://github.com/Anurag-S1ngh/carol">GitHub</a> and sign in with <code>fly auth login</code>.</li>
-      <li>Make your private machine: <code>bin/step0 home</code></li>
-      <li>In the Fly.io dashboard, connect Deepgram and OpenRouter. Give both the name prefix <code>carol-home</code>.</li>
-      <li>Connect Gmail there too, for <code>carol-home</code> only. The <a href="https://github.com/Anurag-S1ngh/carol/blob/main/docs/plan/10-SETUP.md#5-connect-gmail">setup guide</a> has each step.</li>
-      <li>Check that it can draft and can't send: <code>bin/step0 mail</code></li>
-      <li>Start it: <code>bin/deploy home</code>. It rehearses every night at 04:30.</li>
+      <li>Get <a href="https://github.com/Anurag-S1ngh/carol">the code</a> and run <code>fly auth login</code>.</li>
+      <li>Run <code>bin/step0 home</code>. That makes your machine, called carol-home.</li>
+      <li>In the Fly.io dashboard, connect Deepgram, OpenRouter and Gmail. Name prefix <code>carol-home</code> for all three. Gmail is the fiddly one, so <a href="https://github.com/Anurag-S1ngh/carol/blob/main/docs/plan/10-SETUP.md#5-connect-gmail">here are the steps</a>.</li>
+      <li>Run <code>bin/step0 mail</code>. It checks that Carol can draft and can't send.</li>
+      <li>Run <code>bin/deploy home</code>. They rehearse at 04:30.</li>
     </ol>
-  </section>
-  <section><h2>Before you start</h2>
-    <p>The private version is built and tested with invented mail. It has not been tried on a real inbox yet. It works with Gmail only.</p>
   </section>
 </main>
 </body>
