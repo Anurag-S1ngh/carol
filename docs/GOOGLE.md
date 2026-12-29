@@ -1,5 +1,7 @@
 # Let visitors connect their Gmail
 
+**Done for the public site on Dec 30. The app is published, without Google's review.**
+
 You need this once. It gives you a client ID, which is not a secret. **There is no client secret in this setup.** If Google shows you one, leave it alone.
 
 1. Open https://console.cloud.google.com/projectcreate and make a new project called Carol. Use a new one: the limit of 100 people can never be reset.
@@ -11,7 +13,7 @@ You need this once. It gives you a client ID, which is not a secret. **There is 
    - `http://localhost`
    - `http://localhost:8080`
 6. Copy the **client ID**. It ends in `.apps.googleusercontent.com`.
-7. **Audience**: while it says **Testing**, only the test users you list can sign in. Add yourself and try it. Then press **Publish app**, so that anyone can, up to 100 people in total.
+7. **Audience**: while it says **Testing**, only the test users you list can sign in. Add yourself and try it. Before you can publish, **Branding** needs your home page and your privacy page, which is `/connect`. Then press **Publish app**, so that anyone can, up to 100 people in total.
 
 Try it here first:
 

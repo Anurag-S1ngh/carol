@@ -10,7 +10,7 @@
 
 </div>
 
-> **Status, Dec 29: the public choir is live on a Sprite: https://carol-stage-cangg.sprites.app** Deepgram works there. Carol has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
+> **Status, Dec 30: the public choir is live on a Sprite: https://carol-stage-cangg.sprites.app** Deepgram works there. One real Gmail has connected in the browser. The private version has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
 
 ## The idea
 
@@ -141,11 +141,11 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 
 ## Connect your own Gmail on the public site
 
-A visitor can swap the invented choir for people they haven't answered. [web/gmail.js](web/gmail.js) runs in their browser with Google's `gmail.metadata` permission: who wrote and when, never the words. It picks from songs that fit anybody, made by [app/yours.py](app/yours.py). To switch it on, follow [docs/GOOGLE.md](docs/GOOGLE.md). **It has only met a pretend Google so far.**
+A visitor can swap the invented choir for people they haven't answered. [web/gmail.js](web/gmail.js) runs in their browser with Google's `gmail.metadata` permission: who wrote and when, never the words. It picks from songs that fit anybody, made by [app/yours.py](app/yours.py). It is on at the public site. [docs/GOOGLE.md](docs/GOOGLE.md) says how it was set up. **On Dec 30 one real Gmail connected and its choir came out. Finding a real reply has only been tested with a pretend Google.**
 
 ## Results and known limits
 
-- Nothing here has met real mail, a real model, Box, WorkOS or Pinecone. On Dec 29 Fly.io's list of connectors had no Google Workspace for our account.
+- Apart from that one Gmail in the browser, nothing here has met real mail, a real model, Box, WorkOS or Pinecone. On Dec 29 Fly.io's list of connectors had no Google Workspace for our account.
 - The 3D hall and the game were checked in Chrome at computer and phone sizes, not on a real phone.
 - The game is hidden on phones shorter than 820 pixels.
 - Nobody has yet judged the newest sounds by ear.

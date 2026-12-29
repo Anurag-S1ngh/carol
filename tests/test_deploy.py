@@ -158,7 +158,7 @@ class Deploy(unittest.TestCase):
 
 @unittest.skipUnless((ROOT / ".git").exists(), "needs the repo, not an uploaded copy")
 class Bundle(unittest.TestCase):
-    """A Sprite refuses a file upload that is too big. 34 MB was refused on Dec 29 with HTTP 413."""
+    """A Sprite refuses a file upload that is too big. 34 MB was refused on Dec 29 with HTTP 413. 6.1 MB went through on Dec 30."""
 
     def test_both_scripts_leave_out_what_a_sprite_never_uses(self):
         for script in ("bin/step0", "bin/deploy"):
@@ -167,7 +167,7 @@ class Bundle(unittest.TestCase):
                                   cwd=ROOT, capture_output=True, check=True).stdout
             with tarfile.open(fileobj=io.BytesIO(sent)) as bundle:
                 names = bundle.getnames()
-            self.assertLess(len(sent), 5_000_000, script)
+            self.assertLess(len(sent), 8_000_000, script)
             self.assertIn("app/main.py", names)
             self.assertTrue(any(n.startswith("cast/songs/") for n in names))
             self.assertFalse([n for n in names if n.startswith(("film/", "docs/media/", ".claude/"))])

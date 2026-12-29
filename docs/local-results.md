@@ -207,7 +207,7 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 
 ## Connect your Gmail in the browser, Dec 30
 
-Built and tested against a pretend Google. **No real Google account has signed in yet.** The visitor's browser asks Google for who and when, picks up to four people, and dresses them as the four recorded voices. `tests/gmail_rules.mjs` checks who counts as waiting. `bin/check_page.py` connects the pretend Gmail by keyboard, writes back to three people, and fails if our server is sent a name or an address.
+Built and tested against a pretend Google. **On Dec 30 one real Gmail connected on the public site: it looked at 100 conversations, offered people, and their choir came out.** Finding a real reply has not been seen working yet, only with the pretend Google. The visitor's browser asks Google for who and when, picks up to four people, and dresses them as the four recorded voices. `tests/gmail_rules.mjs` checks who counts as waiting. `bin/check_page.py` connects the pretend Gmail by keyboard, writes back to three people, and fails if our server is sent a name or an address.
 
 What it can't do:
 
