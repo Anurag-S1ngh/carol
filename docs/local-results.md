@@ -145,6 +145,14 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 - Buttons, cards, the notice and the bottom bar were tidied. On a phone held sideways the conducting game is hidden, because the bottom bar covered it.
 - In Chrome at 1210 x 700, by keyboard alone with reduced motion, the show reached the silence with no page errors. The three pages fit at 1280, 390 and 320 wide. Not seen in Safari, in Firefox or on a real phone.
 
+## The entry screen, Dec 30
+
+- One main button. "Connect your email" is now a quiet link under it. The voice credit moved to the stage door page. The line that says the choir is invented is part of the text at the door, and still at the top during the show.
+- The street is drawn in the same ink and colours as the door. The door has 27 baubles, not 36, and one bow, not two.
+- Checked in Chrome on one Mac, at 1440 x 900, 1280 x 800, 1024 x 768, 768 x 1024, 390 x 844, 360 x 740 and 844 x 390. The lowest text contrast against the pixels behind the letters was 5.6 to 1. The snow moves, so this is two moments, not every moment. Nothing moves when the choir is counted. At 200% zoom nothing is cut off. With reduced motion two pictures 1.7 seconds apart were the same.
+- Not checked: Safari, Firefox, a real phone, a screen reader, or whether a stranger knows what to press in five seconds.
+- The sound button shows "Sound on" but its name for a screen reader is "Mute". Someone who uses voice control has to say "Mute".
+
 ## Paper and cloth, Dec 30
 
 - The buttons, cards and bar lost their icons, gradients, pills and big round corners. Main buttons are stitched cloth labels, the rest is plain paper. `/connect` is now one letter.

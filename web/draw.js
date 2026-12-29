@@ -428,8 +428,8 @@ export function drawFrame() {
     return [326 + Math.sin(d / 28) * 4, 50 + d - 710, 1.57];
   };
   put(pine(along, 420, 25, next));
-  for (let i = 0; i < 15; i++) {
-    const [x, y] = along((i + .5) / 15), ball = bauble('hung', i, x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
+  for (let i = 0; i < 19; i++) {
+    const [x, y] = along((i + .5) / 19), ball = bauble('hung', i, x + (i % 2 ? 7 : -7), y + 4, [10, 13, 8][i % 3]);
     put(ball);
     if (i % 4 === 1) {  // now and then one catches the light
       const star = el('path', {class: 'glint', d: `M${x - 3} ${y - 14}l2.200 6.800 6.800 2.200-6.800 2.200-2.200 6.800-2.200-6.800-6.800-2.200 6.800-2.200z`, fill: '#fff'});

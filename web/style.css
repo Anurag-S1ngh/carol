@@ -262,7 +262,7 @@ label { font-weight: 700; }
   h1 { font-size: 74px; } body[data-scene=show] h1 { font-size: 36px; }
   #tagline { margin: 8px auto 0; font-size: 22px; }
   #doorway { --w: min(270px, 70vw, 23vh); margin-top: calc(var(--w) * .6); }
-  #porch { gap: 0; } #doorstep { margin-top: -58px; position: relative; z-index: 2; } body:not([data-scene=show]) #lights .right { display: none; }
+  #porch { gap: 0; } #doorstep { margin-top: -68px; position: relative; z-index: 2; } body:not([data-scene=show]) #lights .right { display: none; }
   #choir { --fig: clamp(100px, calc(17vh - 32px), 200px); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .singer { max-width: none; }
   .singer h2 { font-size: 16px; line-height: 1.2; } .singer p { font-size: 14px; line-height: 1.2; margin: 0; }
