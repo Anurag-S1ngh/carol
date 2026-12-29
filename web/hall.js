@@ -5,6 +5,7 @@
 // and the page keeps its flat picture.
 import {WebGLRenderer, Scene, Camera, Mesh, Points, PlaneGeometry, BufferGeometry, BufferAttribute, ShaderMaterial, CanvasTexture, Color,
   AdditiveBlending, CustomBlending, NoBlending, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, LinearFilter, NoColorSpace, LinearSRGBColorSpace} from './vendor/three.min.js';
+import {hearth} from './scenery.js';
 
 const LAMP = [1, .78, .45], TACKY = [[1, .37, .64], [.91, .66, .13], [1, .96, .89], [.49, .88, 1], [1, .31, .25]];
 const NOISE = `
@@ -86,6 +87,12 @@ export function start({scenery, gsap, gone}) {
   const SPILL = `uniform float uLevel; uniform vec3 uColor; varying vec2 vUv;
     void main() { float v = 1. - vUv.y, wide = mix(.2, .5, v), d = abs(vUv.x - .5) / wide;
       gl_FragColor = vec4(uColor * (1. - smoothstep(.2, 1., d)) * smoothstep(0., .08, v) * (1. - v) * (1. - v) * uLevel, 1.); }`;
+  const FIRE = `uniform float uLevel, uTime; varying vec2 vUv; ${NOISE}
+    void main() { vec2 p = vec2((vUv.x - .5) * 2., vUv.y);
+      float lick = noise(vec2(p.x * 3.2, p.y * 2.4 - uTime * 1.9)) * .65 + noise(vec2(p.x * 7. + 9., p.y * 5. - uTime * 3.1)) * .35;
+      float heat = (1. - p.y * 1.15) * (1. - p.x * p.x * 1.25) + (lick - .5) * 1.1 * (.35 + p.y);
+      float a = smoothstep(.3, .78, heat) * smoothstep(0., .1, p.y) * (1. - smoothstep(.75, 1., p.y));
+      gl_FragColor = vec4(mix(vec3(.85, .2, .03), vec3(1., .72, .24), smoothstep(.45, .95, heat)) * a * uLevel, 1.); }`;
   const POOL = `uniform float uLevel; uniform vec3 uColor; varying vec2 vUv;
     void main() { float d = length(vUv - .5) * 2.; gl_FragColor = vec4(uColor * (1. - smoothstep(.25, 1., d)) * uLevel, 1.); }`;
 
@@ -103,6 +110,8 @@ export function start({scenery, gsap, gone}) {
   const ripples = [0, 1, 2].map(() => Object.assign(glowing(RING, 4), {age: 9}));
   ripples.forEach(ripple => { ripple.rotation.x = -Math.PI / 2; });
   const aunt = glowing(ROUND, 4), doorGlow = glowing(ROUND, 4), spill = glowing(SPILL, 4), lanterns = [glowing(ROUND, 4), glowing(ROUND, 4)];
+  const fire = glowing(FIRE, 2), fireLight = glowing(ROUND, 2);
+  fireLight.material.uniforms.uColor.value.setRGB(1, .5, .16);
   aunt.material.uniforms.uColor.value.setRGB(1, .55, .7);
   spill.geometry.translate(0, -.5, 0);
   let auntLevel = 0, doorLevel = 0;
@@ -326,6 +335,13 @@ export function start({scenery, gsap, gone}) {
     tint.value.setScalar(view.light * house * dusk);
   }
 
+  function lightFire() {  // on the wall, over the painted flames
+    const {x, wide, fireW, fireH} = hearth(W, floorY), far = (dist - wallZ) / dist, t = clock.value;
+    const put = (mesh, px, py, wide, high, level) => { const [ax, ay, az] = at(px, py, wallZ); place(mesh, ax, -ay, wide * far, high * far, level * view.light, az); };
+    put(fire, x, floorY - fireH * .53, fireW * .8, fireH * .86, .5);
+    put(fireLight, x, floorY - fireH * .3, wide * 3, wide * 2.4, .16 + .035 * Math.sin(t * 7.3) * Math.sin(t * 3.1) + .025 * Math.sin(t * 11.7));
+  }
+
   function lightDoor(dt) {
     const open = scene === 'door' && document.getElementById('doorway').classList.contains('open'), lit = scene === 'door' ? 1 : 0, d = door.w;
     doorLevel = towards(doorLevel, open ? 1 : 0, open ? 1.6 : 6, dt);
@@ -357,7 +373,7 @@ export function start({scenery, gsap, gone}) {
     const box = lightsBox.getBoundingClientRect();
     halos.material.uniforms.uShift.value = [box.x + scrollX, box.y + scrollY];
     air.uLevel.value = view.light;
-    if (scene === 'show') lightSingers(dt); else lightDoor(dt);
+    if (scene === 'show') { lightSingers(dt); lightFire(); } else { lightDoor(dt); fire.visible = fireLight.visible = false; }
     for (const mesh of [doorGlow, spill, ...lanterns]) if (scene === 'show') mesh.visible = false;
     renderer.render(stage, camera);
   }

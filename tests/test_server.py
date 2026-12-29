@@ -338,7 +338,7 @@ class Stage(Base):
         self.assertNotIn("three", page)  # it is loaded late, by hall.js, never by the page itself
         hall = urllib.request.urlopen(self.base + "/hall.js").read().decode()
         imports = re.findall(r"from '([^']+)'", hall)
-        self.assertEqual(imports, ["./vendor/three.min.js"])
+        self.assertEqual(imports, ["./vendor/three.min.js", "./scenery.js"])
         self.assertNotRegex(hall, r"https?://")
         with urllib.request.urlopen(self.base + "/vendor/three.min.js") as reply:
             self.assertIn("javascript", reply.headers["Content-Type"])
@@ -484,7 +484,8 @@ class FirstVisit(unittest.TestCase):
         page = (server.WEB / "index.html").read_text()
         for part in re.findall(r"^import .* from '\./(.+?)';", (server.WEB / "show.js").read_text(), re.M):
             self.assertIn(f'<link rel="modulepreload" href="{part}">', page)
-        self.assertIn('<link rel="preload" href="fonts/Merienda.ttf" as="font" type="font/ttf" crossorigin>', page)
+        for font in ('GrandHotel', 'Figtree'):
+            self.assertIn(f'<link rel="preload" href="fonts/{font}.ttf" as="font" type="font/ttf" crossorigin>', page)
         self.assertRegex(page, r'property="og:image" content="https://')  # other sites need the whole address
 
 
