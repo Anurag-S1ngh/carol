@@ -45,14 +45,14 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 
 Use the invented cast, or get permission from anyone shown. Add captions. Don't fake the send or the bow.
 
-A rough 53-second screen recording is in `out/demo-draft.mp4` on the laptop that made it, not in the repo. It has stand-in voices, the invented cast and a pretend send. Use it to plan the real one. Don't submit it as proof of Sprites, Gmail or Deepgram.
+**Recorded on Dec 29:** `out/carol-demo-live.mp4` on the laptop, 80 seconds, not in the repo. It is the live public site on its Sprite, with the page's own sound and captions. The choir is invented and the sends are pretend, and its last card says that the inbox version has not run on real mail. It follows the site, not the table above, which needs a real person and real Gmail.
 
 ## Before you make the code public
 
 - [x] Licence: MIT, for our own code only
-- [ ] The commits carry the author's email address. Decide if that may be public
+- [x] The commits carry two email addresses. The owner chose to make them public
 - [ ] The submitter owns the Fly.io account
-- [ ] Update the status lines in README.md and JUDGES.md
+- [x] Status lines in README.md and JUDGES.md
 
 # Listener sheet, for Gates 0, 3 and 6
 

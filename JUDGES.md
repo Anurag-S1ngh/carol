@@ -27,7 +27,7 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 | Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **Only Deepgram has been called for real** |
 | A personal agent | It reads your own inbox each night and works out who you haven't answered |
 | Built during Hack-mas | See the commit history |
-| A link to the code, a demo and a sentence or two | The code is here. A 73 second film of the invented cast is made from [film/](film/README.md). A demo on a Sprite is still to film |
+| A link to the code, a demo and a sentence or two | The code is here. A 73 second film of the invented cast is made from [film/](film/README.md). A demo of the live site on its Sprite is recorded, for the entry's post |
 
 | Prize | Why Carol might fit |
 |---|---|
