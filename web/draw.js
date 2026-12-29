@@ -445,7 +445,8 @@ export function drawFrame() {
 
 export function decorate(snow, lights) {
   for (let i = 0; i < 40; i++) {  // small and faint far away, big and quick up close
-    const flake = document.createElement('i'), near = (i * 7 % 10) / 10, size = 4 + near * near * 13;
+    const flake = document.createElement('i'), near = (i * 7 % 10) / 10, words = i * 37 % 100 < 42, size = 4 + near * near * (words ? 3 : 8);  // small and few where the words are
+    if (words && i % 2) continue;
     Object.assign(flake.style, {left: `${(i * 37 + i % 3 * 5) % 100}%`, width: `${size}px`, height: `${size}px`, opacity: .55 + near * .4,
       animationDuration: `${22 - near * 11}s`, animationDelay: `${-(i * 3.7) % 22}s`});
     flake.style.setProperty('--sway', `${(i % 2 ? 1 : -1) * (20 + i * 11 % 50)}px`);
@@ -456,8 +457,9 @@ export function decorate(snow, lights) {
     svg.append(...[['#06150c', 4], ['#1C7A40', 1.8]].map(([stroke, width]) => line(d, stroke, width, {'vector-effect': 'non-scaling-stroke'})));
     lights.append(svg);
   };
-  const bulb = (i, spot, turn) => {
+  const bulb = (i, spot, turn, side = '') => {
     const light = document.createElement('i');
+    light.className = side;
     Object.assign(light.style, spot);
     light.style.setProperty('--c', BULBS[i % 6]);
     light.style.setProperty('--wait', `${-(i * 7 % 13) / 5}s`);
@@ -469,7 +471,7 @@ export function decorate(snow, lights) {
   const down = Array.from({length: 9}, (_, i) => 8 + i * 11);
   for (const name of ['left', 'right']) wire(name, '0 0 24 100', 'M12 0' + down.map((y, i) => `Q${i % 2 ? 18 : 4} ${y - 5} 11 ${y}`).join('') + 'V100');
   across.forEach(([x, y], i) => bulb(i, {left: `calc(${x / 10}% - 7px)`, top: `${y - 1}px`}, i % 2 ? 7 : -8));
-  down.forEach((y, i) => { bulb(i + 2, {left: '4px', top: `${y}%`}, -38); bulb(i + 5, {right: '4px', top: `${y}%`}, 38); });
+  down.forEach((y, i) => { bulb(i + 2, {left: '4px', top: `${y}%`}, -38, 'left'); bulb(i + 5, {right: '4px', top: `${y}%`}, 38, 'right'); });
 }
 
 export function drawLetter() {

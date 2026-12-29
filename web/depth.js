@@ -9,13 +9,9 @@ export function stage(built) {  // hall.js draws the scenery now. Or null: it ha
   hall = built;
 }
 
-export function title() {  // the letters of "Carol" tumble into place
-  const h1 = document.querySelector('h1');
-  if (!on || h1.querySelector('span')) return;
-  const word = h1.textContent;
-  h1.setAttribute('aria-label', word);
-  h1.replaceChildren(...[...word].map(letter => Object.assign(document.createElement('span'), {textContent: letter, ariaHidden: 'true'})));
-  gsap.from(h1.children, {rotationX: -100, y: -50, opacity: 0, transformOrigin: '50% 0', duration: 1.1, stagger: .09, ease: 'back.out(2.2)'});
+export function title() {  // the words settle once, top to bottom
+  if (!on) return;
+  gsap.from(['h1', '#tagline', '#count', '#ways', '#invented'], {y: 12, opacity: 0, duration: .45, stagger: .07, ease: 'power2.out', clearProps: 'transform,opacity'});
 }
 
 function stand() {  // each singer turns toward the middle of the hall

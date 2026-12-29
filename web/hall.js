@@ -129,9 +129,9 @@ export function start({scenery, gsap, gone}) {
     return shape;
   };
   const air = {uTime: clock, uBox: {value: [1, 1, -1, 1]}, uDist: {value: 800}, uPx: {value: 1}, uInside: {value: 0}, uLevel: {value: 1},
-    uSpots: {value: new Float32Array(12)}, uHigh: {value: 1}};
+    uSpots: {value: new Float32Array(12)}, uHigh: {value: 1}, uWords: {value: 0}};
   const weather = new Points(specks(innerWidth < 700), shader(air, `
-    attribute vec4 aSeed; uniform float uTime, uDist, uPx, uInside, uHigh; uniform vec4 uBox; uniform vec3 uSpots[4];
+    attribute vec4 aSeed; uniform float uTime, uDist, uPx, uInside, uHigh, uWords; uniform vec4 uBox; uniform vec3 uSpots[4];
     varying float vSoft, vShine;
     void main() {
       float fast = .5 + aSeed.w, tall = uBox.y + 80.;
@@ -143,6 +143,10 @@ export function start({scenery, gsap, gone}) {
       gl_Position = projectionMatrix * seen;
       float near = uDist / max(-seen.z, 40.), blur = abs(near - 1.) * mix(5., 3., uInside);
       float wide = mix(2.5 + 7. * aSeed.w * aSeed.w, 1.6 + 2.6 * aSeed.w, uInside) * near + blur;
+      if (uInside < .5) {  // no fat flakes, and fewer of them over the words
+        float over = 1. - smoothstep(uWords * .8, uWords, (gl_Position.x / gl_Position.w * .5 + .5) * uBox.x);
+        wide = min(wide, mix(16., 7., over)) * (1. - over * step(.4, fract(aSeed.x * 7.3 + aSeed.w)));
+      }
       gl_PointSize = min(wide * uPx, 96.);
       vSoft = clamp(blur / wide, .25, .95);
       float shine = mix(.5 + .45 * aSeed.w, .1 + .16 * sin(uTime * (.6 + fast) + aSeed.x * 60.), uInside) / (1. + blur * mix(.22, .1, uInside));
@@ -239,7 +243,8 @@ export function start({scenery, gsap, gone}) {
     air.uInside.value = scene === 'show' ? 1 : 0;
     air.uHigh.value = H;
     halos.material.uniforms.uLevel.value = scene === 'silence' ? 0 : 1;
-    halos.material.uniforms.uWide.value = small ? 84 : 150;
+    halos.material.uniforms.uWide.value = small ? 84 : scene === 'show' ? 150 : 96;  // outside there are words to read
+    air.uWords.value = scene !== 'show' && innerWidth >= 1024 ? W * .41 : 0;
     resize();
     findBulbs();
   }
