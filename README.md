@@ -154,8 +154,8 @@ Text from mail that passes the code filters goes to the model through OpenRouter
 
 ## Licence
 
-Our own code is under the [MIT licence](LICENSE). It does not cover work by other people, which keeps its own terms: GSAP and three.js in `web/vendor`, the Figtree and Grand Hotel fonts, Remotion, the coding-agent notes in `.claude` (see `.claude/licenses`), and the sung clips in `cast/songs`, which follow CHiAKi's voice terms.
+Our own code is under the [MIT licence](LICENSE). It does not cover work by other people, which keeps its own terms: GSAP and three.js in `web/vendor`, the Inter and Style Script fonts, Remotion, the coding-agent notes in `.claude` (see `.claude/licenses`), and the sung clips in `cast/songs`, which follow CHiAKi's voice terms.
 
 ## Credits
 
-Tune: "Good King Wenceslas", from 1582, public domain. Fonts: Grand Hotel and Figtree, SIL Open Font License (licences in `web/fonts`). The film still uses Merienda. Animation: GSAP 3.15.1, kept in `web/vendor`, free under its standard no-charge licence (gsap.com/standard-license). It is not open source. 3D: three.js, MIT licence, also in `web/vendor`. Film: Remotion, which has its own licence and is not open source.
+Tune: "Good King Wenceslas", from 1582, public domain. Fonts: Style Script and Inter, SIL Open Font License (licences in `web/fonts`). The film still uses Merienda. Animation: GSAP 3.15.1, kept in `web/vendor`, free under its standard no-charge licence (gsap.com/standard-license). It is not open source. 3D: three.js, MIT licence, also in `web/vendor`. Film: Remotion, which has its own licence and is not open source.

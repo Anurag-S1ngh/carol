@@ -15,8 +15,8 @@
 <meta name="theme-color" content="#0b2c1b">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<link rel="preload" href="fonts/GrandHotel.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/StyleScript.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="draw.js">
 <link rel="modulepreload" href="scenery.js">
 <link rel="modulepreload" href="sound.js">
@@ -46,7 +46,7 @@
     </div>
     <div class="panel" id="doorstep">
       <p id="count" tabindex="-1">Listening at the door…</p>
-      <button id="bell" class="big" disabled>Ring the bell</button>
+      <button id="bell" class="big" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2.2 2.2 0 0 0 4 0"/></svg>Ring the bell</button>
       <p id="next" hidden><a href="/stage-door"></a></p>
       <div id="after-show" hidden>
         <p id="thought"></p>
@@ -87,10 +87,10 @@
 </main>
 
 <nav class="panel" aria-label="Sound and pages">
-  <button id="mute" aria-pressed="false">Mute</button>
-  <button id="skip" disabled>Skip</button>
-  <button id="encore" disabled>Sing again</button>
-  <a href="/stage-door">Stage door<span id="auditions"></span></a>
+  <button id="mute" aria-pressed="false"><svg class="icon on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="icon off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>Mute</button>
+  <button id="skip" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg>Skip</button>
+  <button id="encore" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.500M4 4v4.500h4.500"/></svg>Sing again</button>
+  <a href="/stage-door"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12v.5"/></svg><span>Stage door<span id="auditions"></span></span></a>
 </nav>
 
 <dialog id="reply" aria-labelledby="reply-title">
