@@ -481,7 +481,6 @@ function closedDoor(failed) {
 async function start() {
   decorate($('snow'), $('lights'));
   depth.title();
-  depth.follow();
   addEventListener('keydown', event => {  // 1 to 4 play the choir, unless you are writing
     const s = singers[+event.key - 1];
     if (!s || $('reply').open || $('show').hidden || event.ctrlKey || event.metaKey || event.altKey || event.target.matches('input, textarea')) return;
