@@ -14,19 +14,21 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 
 ## What your agent does
 
-> Every voice in this choir is someone I haven't answered. The longer I leave them, the worse they sing, and a singer only goes home when my reply is really sent. It rehearses overnight on a Fly.io Sprite and has no way to send mail itself.
+> Carol is a choir of the people you haven't answered. The longer you leave them, the worse they sing, and each one goes home when you write back. The public choir is invented. It runs on a Fly.io Sprite, is set to rehearse there every night, and uses the Deepgram connector. The private version, for your own inbox, is built and tested on invented mail only. It can write a draft but has no way to send one.
 
 > Singing: CHiAKi (DiffSinger), https://chiaki.ch/en/character/chiaki
 
 ## The post
 
-> Every voice in this choir is someone I haven't answered. 🎄
+> Meet Carol, a tacky choir of everyone you haven't answered. 🎄
 >
-> The longer I leave them, the worse they sing. Each goes home only when I really reply.
+> The longer you leave them, the worse they sing. Write back, and they go home.
 >
-> It rehearses overnight on a @flydotio Sprite.
+> This choir is invented, and it lives on a @flydotio Sprite. Ring the bell: https://carol-stage-cangg.sprites.app
 >
-> Open the door: https://carol-stage-cangg.sprites.app
+> Vocal: CHiAKi (DiffSinger)
+
+If Carol has run on your real mail by then, you can say so.
 
 ## Video, 60 seconds
 
