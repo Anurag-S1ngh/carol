@@ -143,8 +143,9 @@ export function start({scenery, gsap, gone}) {
       gl_Position = projectionMatrix * seen;
       float near = uDist / max(-seen.z, 40.), blur = abs(near - 1.) * mix(5., 3., uInside);
       float wide = mix(2.5 + 7. * aSeed.w * aSeed.w, 1.6 + 2.6 * aSeed.w, uInside) * near + blur;
-      if (uInside < .5) {  // no fat flakes, and fewer of them over the words
-        float over = 1. - smoothstep(uWords * .8, uWords, (gl_Position.x / gl_Position.w * .5 + .5) * uBox.x);
+      float over = 0.;
+      if (uInside < .5) {  // no fat flakes, and fewer and fainter ones over the words
+        over = 1. - smoothstep(uWords * .8, uWords, (gl_Position.x / gl_Position.w * .5 + .5) * uBox.x);
         wide = min(wide, mix(16., 7., over)) * (1. - over * step(.4, fract(aSeed.x * 7.3 + aSeed.w)));
       }
       gl_PointSize = min(wide * uPx, 96.);
@@ -156,7 +157,7 @@ export function start({scenery, gsap, gone}) {
         for (int i = 0; i < 4; i++) lit += uSpots[i].y * (1. - smoothstep(0., uSpots[i].z, abs(on.x - uSpots[i].x)));
         shine = max(shine, 0.) * (1. + 7. * lit);
       }
-      vShine = shine;
+      vShine = shine * (1. - .6 * over);
     }`, `uniform float uInside, uLevel; varying float vSoft, vShine;
     void main() { float d = length(gl_PointCoord - .5) * 2.; float a = (1. - smoothstep(1. - vSoft, 1., d)) * vShine * uLevel;
       gl_FragColor = mix(vec4(vec3(.93, .96, 1.) * a, a), vec4(vec3(1., .82, .55) * a, 0.), uInside); }`, CustomBlending));
@@ -244,7 +245,7 @@ export function start({scenery, gsap, gone}) {
     air.uHigh.value = H;
     halos.material.uniforms.uLevel.value = scene === 'silence' ? 0 : 1;
     halos.material.uniforms.uWide.value = small ? 84 : scene === 'show' ? 150 : 96;  // outside there are words to read
-    air.uWords.value = scene !== 'show' && innerWidth >= 1024 ? W * .41 : 0;
+    air.uWords.value = scene === 'show' ? 0 : W * (innerWidth >= 1024 ? .41 : 1.4);
     resize();
     findBulbs();
   }

@@ -445,7 +445,7 @@ export function drawFrame() {
 
 export function decorate(snow, lights) {
   for (let i = 0; i < 40; i++) {  // small and faint far away, big and quick up close
-    const flake = document.createElement('i'), near = (i * 7 % 10) / 10, words = i * 37 % 100 < 42, size = 4 + near * near * (words ? 3 : 8);  // small and few where the words are
+    const flake = document.createElement('i'), near = (i * 7 % 10) / 10, words = innerWidth < 1024 || i * 37 % 100 < 42, size = 4 + near * near * (words ? 3 : 8);  // small and few where the words are
     if (words && i % 2) continue;
     Object.assign(flake.style, {left: `${(i * 37 + i % 3 * 5) % 100}%`, width: `${size}px`, height: `${size}px`, opacity: .55 + near * .4,
       animationDuration: `${22 - near * 11}s`, animationDelay: `${-(i * 3.7) % 22}s`});

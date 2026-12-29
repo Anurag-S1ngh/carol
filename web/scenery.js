@@ -418,7 +418,7 @@ export function paintNight(canvas, door, asleep, apart) {
   }
   if (!narrow) {
     for (const [x, tall] of [[w * .012, .44], [w * .062, .24]]) feltFir(c, x, ground + door.h * (.36 - tall * .2), innerHeight * tall, ink, next);
-    if (h - ground > door.h * .3) snowman(c, edge * .84, ground + door.h * .33, d * .29, ink);
+    if (w >= 1024) snowman(c, edge * .87, ground + door.h * .33, d * .29, ink);
   }
   for (let i = 0; i < w / 8; i++) {  // snow glitters
     c.globalAlpha = next(.3, 1);

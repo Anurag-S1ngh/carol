@@ -26,7 +26,8 @@ export async function through() {  // you walk in through the door
   if (!on) return;
   const at = document.getElementById('doorway').getBoundingClientRect();
   const origin = el => { const box = el.getBoundingClientRect(); return `${at.x + at.width / 2 - box.x}px ${at.y + at.height * .55 - box.y}px`; };
-  const parts = ['#porch', '#scenery', 'header'].map(q => document.querySelector(q));
+  const beside = getComputedStyle(document.getElementById('porch')).display === 'contents';  // on a wide screen the porch has no box of its own
+  const parts = [...(beside ? ['#doorway', '#doorstep'] : ['#porch']), '#scenery', 'header'].map(q => document.querySelector(q));
   hall?.through(at.x + at.width / 2 + scrollX, at.y + at.height * .55 + scrollY);
   parts.forEach(el => gsap.set(el, {transformOrigin: origin(el)}));
   await gsap.to(parts, {scale: 3.4, duration: .85, ease: 'power3.in'});
