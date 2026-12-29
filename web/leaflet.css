@@ -1,25 +1,26 @@
 /* Ugly on purpose, but easy to read. Dark words on pale paper, so it also survives a black and white printer */
-@font-face { font-family: Figtree; src: url(fonts/Figtree.ttf); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: "Grand Hotel"; src: url(fonts/GrandHotel.ttf); font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/Inter-ext.woff2); font-weight: 400 800; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Inter; src: url(fonts/Inter.woff2); font-weight: 400 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Style Script"; src: url(fonts/StyleScript.woff2); font-display: swap; }
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; padding: 16px; background: #0b1430; color: #1b1410; font: 16px/1.45 Figtree, system-ui, sans-serif; }
+body { margin: 0; padding: 16px; background: #0b1430; color: #1b1410; font: 16px/1.45 Inter, system-ui, sans-serif; }
 nav { max-width: 210mm; margin: 0 auto 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: #FFF6E3; }
 nav p { margin: 0; } nav a { color: inherit; font-weight: 700; text-underline-offset: 4px; padding: 10px 0; }
-button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 20px; border: 0; border-radius: 99px; background: #FFC65C; color: #1b1410; cursor: pointer; }
+button { font: inherit; font-weight: 700; min-height: 44px; padding: 6px 20px; border: 0; border-radius: 12px; background: #c4142f; color: #fff; cursor: pointer; }
 button:disabled { background: #7d86a3; cursor: default; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 main { max-width: 210mm; margin: 0 auto; padding: 9mm; background: #FFF1CF; border: 5mm solid; border-image: repeating-linear-gradient(45deg, #B3122B 0 4mm, #FFF1CF 4mm 8mm, #0F5132 8mm 12mm, #FFF1CF 12mm 16mm) 19; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 header { text-align: center; } header p { margin: 0; font-weight: 700; } #date { color: #0F5132; } #billing { font-size: 18px; }
-h1 { margin: 0; font: 400 104px/1 "Grand Hotel", Figtree, cursive; color: #B3122B; text-shadow: 2px 2px 0 #E9A820; transform: rotate(-3deg); }
-h2 { margin: 0; font-size: 26px; line-height: 1.2; color: #0F5132; }
+h1 { margin: 16px 0 0; font: 400 104px/1 "Style Script", Inter, cursive; color: #B3122B; text-shadow: 2px 2px 0 #E9A820; transform: rotate(-3deg); }
+h2 { margin: 0; font: 400 40px/1 "Style Script", Inter, cursive; color: #0F5132; }
 #singers { list-style: none; margin: 5mm 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
 li { display: flex; gap: 3mm; align-items: center; padding: 3mm; border: 3px dashed #B3122B; background: #fff8e6; break-inside: avoid; }
 li:nth-child(odd) { transform: rotate(-1deg); } li:nth-child(even) { transform: rotate(1deg); border: 5px double #0F5132; }
 li svg { width: 30mm; height: auto; flex: none; } li p { margin: 1.5mm 0 0; font-size: 14px; overflow-wrap: anywhere; } li .verse { font-size: 17px; font-weight: 700; }
 .box::before { content: ""; display: inline-block; width: 4mm; height: 4mm; margin-right: 2mm; border: 2px solid; background: #fff; vertical-align: -0.5mm; }
-section { text-align: center; background: #B3122B; color: #FFF6E3; padding: 3mm; transform: rotate(.7deg); } section h2 { color: inherit; font-size: 18px; } #refrain { margin: 1mm 0 0; font-size: 26px; font-weight: 900; line-height: 1.25; }
+section { text-align: center; background: #B3122B; color: #FFF6E3; padding: 3mm; transform: rotate(.7deg); } section h2 { color: inherit; font: 600 18px/1.2 Inter, system-ui, sans-serif; } #refrain { margin: 1mm 0 0; font-size: 26px; font-weight: 900; line-height: 1.25; }
 footer { margin-top: 5mm; text-align: center; font-size: 13px; } footer p { margin: 1mm 0; }
 @media (max-width: 640px) { #singers { grid-template-columns: 1fr; } main { padding: 5mm 4mm; } h1 { font-size: 84px; } }
 @media print {

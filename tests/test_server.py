@@ -484,8 +484,8 @@ class FirstVisit(unittest.TestCase):
         page = (server.WEB / "index.html").read_text()
         for part in re.findall(r"^import .* from '\./(.+?)';", (server.WEB / "show.js").read_text(), re.M):
             self.assertIn(f'<link rel="modulepreload" href="{part}">', page)
-        for font in ('GrandHotel', 'Figtree'):
-            self.assertIn(f'<link rel="preload" href="fonts/{font}.ttf" as="font" type="font/ttf" crossorigin>', page)
+        for font in ('StyleScript', 'Inter'):
+            self.assertIn(f'<link rel="preload" href="fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>', page)
         self.assertRegex(page, r'property="og:image" content="https://')  # other sites need the whole address
 
 

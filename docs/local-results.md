@@ -141,7 +141,7 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 
 ## Two fonts, Dec 30
 
-- The title is now in Grand Hotel and everything else in Figtree, instead of Merienda for both. The two files are 128 KB, where one was 226 KB. The film and the pictures in the README still show Merienda.
+- Headings are now in Style Script and everything else in Inter, instead of Merienda for both. A visitor downloads 79 KB of fonts, where it was 226 KB. Names with letters outside Western European add 85 KB. The film and the pictures in the README still show Merienda.
 - Buttons, cards, the notice and the bottom bar were tidied. On a phone held sideways the conducting game is hidden, because the bottom bar covered it.
 - In Chrome at 1210 x 700, by keyboard alone with reduced motion, the show reached the silence with no page errors. The three pages fit at 1280, 390 and 320 wide. Not seen in Safari, in Firefox or on a real phone.
 
