@@ -160,7 +160,7 @@ A third optional record keeper in `app/partners.py`, with the same rules as Box 
 
 ## Connect your email, Dec 30
 
-- The public door has a second button. It opens `/connect`, a page of words that explains the private version and its setup. It has no form and never signs anyone in. Nobody has followed its steps from start to finish yet.
+- The public door has a second button. It opens `/connect`, a page of words that explains the private version and its setup. It had no form and never signed anyone in. Later the same day it was replaced: see "Connect your Gmail in the browser".
 
 ## A fireplace, Dec 30
 
@@ -204,6 +204,19 @@ The stage door page links to a leaflet of this morning's show: who sings, their 
 ## The season recording, Dec 27
 
 At home, the chorus is kept each time the choir changes, and joined into one recording on the stage door page. Tested with a different hum for each singer: the right voices are heard in each part, and the last part is the band alone. In Chrome, with the pretend inbox, four choirs made 40 seconds. It has not been tried over real nights. The recordings hold no names, but they stay in the data folder until you delete `data/season`.
+
+## Connect your Gmail in the browser, Dec 30
+
+Built and tested against a pretend Google. **No real Google account has signed in yet.** The visitor's browser asks Google for who and when, picks up to four people, and dresses them as the four recorded voices. `tests/gmail_rules.mjs` checks who counts as waiting. `bin/check_page.py` connects the pretend Gmail by keyboard, writes back to three people, and fails if our server is sent a name or an address.
+
+What it can't do:
+
+- It has no words to go on, so it can't tell a thank-you note from a question. You untick who doesn't belong.
+- It reads 100 conversations at a time and your last 80 sent messages. It can offer someone you answered long ago in another conversation.
+- It only looks in the Primary tab. If that is empty, it looks in the whole inbox.
+- Everyone gets one of four voices and four lines that fit anybody. Names are shown, not sung.
+- Google shows a warning, because it hasn't reviewed the app. At most 100 people can ever sign in without that review.
+- Google may refuse work and school accounts, and may limit or stop the app.
 
 ## Not measured
 

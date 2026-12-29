@@ -1,0 +1,98 @@
+// The rules a visitor's browser uses to decide who is waiting. Run by tests/test_yours.py. All mail here is invented.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {addresses, answered, choir, firstName, look, people, waiting} from '../web/gmail.js';
+
+const NOW = Date.parse('2026-12-30T12:00:00Z'), DAY = 864e5, ME = new Set(['me@home.example']);
+let made = 0;
+const mail = (from, to, days, {labels = ['INBOX'], ...headers} = {}) => ({id: `m${++made}`, labelIds: labels, internalDate: String(NOW - days * DAY),
+  payload: {headers: [['From', from], ['To', to], ...Object.entries(headers)].map(([name, value]) => ({name, value}))}});
+const mine = (to, days, more = {}) => mail('Me <me@home.example>', to, days, {labels: ['SENT'], ...more});
+const thread = (...messages) => ({id: `t${made}`, messages});
+const who = (messages, sent = []) => waiting(thread(...messages), ME, sent, NOW);
+const MEERA = 'Meera Kapoor <meera@friend.example>', TO_ME = 'me@home.example';
+
+test('someone you never answered is waiting, since their first letter', () => {
+  const found = who([mail(MEERA, TO_ME, 41), mail(MEERA, TO_ME, 20)]);
+  assert.deepEqual([found.name, found.address, found.days, found.letters], ['Meera', 'meera@friend.example', 41, 2]);
+});
+test('your reply ends it, and a later letter starts it again', () => {
+  assert.equal(who([mail(MEERA, TO_ME, 41), mine(MEERA, 40)]), null);
+  assert.equal(who([mail(MEERA, TO_ME, 41), mine(MEERA, 40), mail(MEERA, TO_ME, 9)]).days, 9);
+});
+test('a reply in another conversation counts too', () => {
+  assert.equal(who([mail(MEERA, TO_ME, 41)], [mine(MEERA, 12)]), null);
+  assert.equal(who([mail(MEERA, TO_ME, 41)], [mine(MEERA, 60)]).before, true);
+});
+test('a draft, a copy or a forged sender is not an answer', () => {
+  assert.equal(who([mail(MEERA, TO_ME, 41), mine(MEERA, 3, {labels: ['DRAFT']})]).days, 41);
+  assert.equal(who([mail(MEERA, TO_ME, 41)], [mine('else@friend.example', 12, {Cc: MEERA})]).days, 41);
+  assert.equal(answered(mail('Me <me@home.example>', MEERA, 1), 'meera@friend.example', NOW - 41 * DAY), false);
+  assert.equal(answered(mine(MEERA, 1), 'meera@friend.example', NOW - 41 * DAY), true);
+  assert.equal(answered(mine(MEERA, 50), 'meera@friend.example', NOW - 41 * DAY), false);
+});
+test('machines, lists, crowds and strangers to your address stay out', () => {
+  for (const from of ['no-reply@shop.example', 'Billing <billing@shop.example>', 'newsletter@shop.example']) assert.equal(who([mail(from, TO_ME, 9)]), null, from);
+  for (const more of [{'List-Unsubscribe': '<x>'}, {'List-Id': 'x'}, {'Auto-Submitted': 'auto-generated'}, {Precedence: 'bulk'}])
+    assert.equal(who([mail(MEERA, TO_ME, 9, more)]), null, JSON.stringify(more));
+  assert.equal(who([mail(MEERA, TO_ME, 9, {'Auto-Submitted': 'no'})]).days, 9);
+  assert.equal(who([mail(MEERA, Array.from({length: 11}, (_, i) => `a${i}@x.example`).concat(TO_ME).join(', '), 9)]), null);
+  assert.equal(who([mail(MEERA, 'team@work.example', 9)]), null);
+});
+test('three days is the shortest wait, a year the longest', () => {
+  assert.equal(who([mail(MEERA, TO_ME, 2.9)]), null);
+  assert.equal(who([mail(MEERA, TO_ME, 3)]).days, 3);
+  assert.equal(who([mail(MEERA, TO_ME, 366)]), null);
+});
+test('names survive commas, quotes and encoding, and hostile ones are only text', () => {
+  assert.deepEqual(addresses('"Kapoor, Meera" <Meera@Friend.example>, gus@friend.example'),
+    [{name: 'Kapoor, Meera', address: 'meera@friend.example'}, {name: '', address: 'gus@friend.example'}]);
+  assert.equal(firstName('Kapoor, Meera', 'x@y.example'), 'Meera');
+  assert.equal(firstName('=?UTF-8?B?Wm/DqyBCZWxs?=', 'x@y.example'), 'Zoë');
+  assert.equal(firstName('=?utf-8?Q?Zo=C3=AB_Bell?=', 'x@y.example'), 'Zoë');
+  assert.equal(firstName('', 'gus.b@friend.example'), 'Gus');
+  assert.equal(firstName('x'.repeat(90), 'x@y.example').length, 24);
+  assert.deepEqual(addresses('nonsense'), []);
+  assert.equal(waiting({id: 't', messages: [{id: 'm'}]}, ME, [], NOW), null);
+  assert.equal(waiting({id: 't'}, ME, [], NOW), null);
+});
+test('one person sings once, and people you have written to come first', () => {
+  const found = people([thread(mail('Gus <gus@friend.example>', TO_ME, 90)), thread(mail(MEERA, TO_ME, 5)), thread(mail(MEERA, TO_ME, 41))], ME, [mine(MEERA, 200)], NOW);
+  assert.deepEqual(found.map(p => [p.name, p.days, p.known]), [['Meera', 41, true], ['Gus', 90, false]]);
+});
+
+const level = cents => ({cents_off: cents, solo: 's', alone: 'a', refrain_parts: {}});
+const songs = {people: Object.fromEntries(['juno', 'cora', 'orpheus', 'zeus'].map((n, i) => [n, {verse: n, verse_times: [], notes: [],
+  levels: {0: level(0), 25: level(i % 2 ? -25 : 25), 50: level(i % 2 ? -50 : 50), 90: level(i % 2 ? -90 : 90)}}])),
+  seats: {1: ['juno'], 2: ['juno', 'zeus'], 3: ['juno', 'cora', 'zeus'], 4: ['juno', 'cora', 'orpheus', 'zeus']},
+  intros: {0: ['a', 'b'], 25: ['c', 'd'], 50: ['e', 'f'], 90: ['g', 'h']}, farewells: {0: 'w', 25: 'x', 50: 'y', 90: 'z'}};
+test('days decide how badly they sing, at the same steps as music/pitch.py', () => {
+  const at = days => Math.abs(choir([{name: 'A', address: 'a@x.example', days, letters: 1, since: 0}], songs)[0].cents_off);
+  assert.deepEqual([3, 6, 7, 29, 30, 89, 90, 365].map(at), [0, 0, 25, 25, 50, 50, 90, 90]);
+});
+test('two singers as late as each other get different introductions', () => {
+  const four = choir([40, 50, 60, 70].map((days, i) => ({name: `P${i}`, address: `${i}@x.example`, days, letters: 1, since: 0})), songs);
+  assert.deepEqual(four.map(s => s.verse), ['juno', 'cora', 'orpheus', 'zeus']);
+  assert.deepEqual(four.map(s => s.intro), ['e', 'f', 'e', 'f']);
+  assert.deepEqual(four.map(s => s.id), ['y5', 'y6', 'y7', 'y8']);  // a letter and a number, or draw.js has no face
+});
+
+test('it asks Google only for who and when, and never sends anything', async () => {
+  const asked = [];
+  globalThis.fetch = async (url, options = {}) => {
+    asked.push([String(url), options.method || 'GET']);
+    const path = new URL(url).pathname.split('/me/')[1], id = path.split('/')[1];
+    const body = path === 'profile' ? {emailAddress: 'Me@Home.example'}
+      : path === 'messages' ? {messages: [{id: 's1'}]} : path === 'messages/s1' ? mine('x@y.example', 100)
+      : path === 'threads' ? {threads: [{id: 'a'}, {id: 'b'}], nextPageToken: 'more'} : {id, messages: [mail(id === 'a' ? MEERA : 'no-reply@x.example', TO_ME, 41)]};
+    return {ok: true, status: 200, json: async () => body};
+  };
+  const found = await look(() => {}, NOW);
+  assert.deepEqual([found.people.map(p => p.name), found.looked, found.more], [['Meera'], 2, true]);
+  for (const [url, method] of asked) {
+    assert.equal(method, 'GET');
+    assert.equal(new URL(url).origin, 'https://gmail.googleapis.com');
+    assert.doesNotMatch(url, /snippet|format=(full|raw)|Subject/i);
+    if (/(messages|threads)\/\w/.test(url)) assert.match(url, /format=metadata.*fields=/);
+  }
+});

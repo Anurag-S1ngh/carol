@@ -6,6 +6,7 @@ import pathlib
 from app import store, waiting
 
 CAST = pathlib.Path(__file__).resolve().parent.parent / "cast" / "cast.json"
+GOOGLE_CLIENT = "351862311961-3ap5ehrjagbc0trgk4gbjvg79bvkgbro.apps.googleusercontent.com"  # not a secret: Google shows it to every visitor. Empty: no visitor can connect their Gmail
 TRIES = 5  # recordings per visitor
 SENDS_PER_DAY = 5000
 SENDS_EACH = 10

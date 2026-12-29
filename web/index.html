@@ -22,6 +22,7 @@
 <link rel="modulepreload" href="sound.js">
 <link rel="modulepreload" href="depth.js">
 <link rel="modulepreload" href="conduct.js">
+<link rel="modulepreload" href="gmail.js">
 <script defer src="vendor/gsap.min.js"></script>
 <script type="module" src="show.js"></script>
 </head>
@@ -47,8 +48,8 @@
       <p id="count" tabindex="-1">Listening at the door…</p>
       <div id="ways">
       <button id="bell" class="big" disabled>Ring the bell</button>
-      <a id="connect" class="button" href="/connect">Connect your email</a>
-      <p id="connect-note">For your own inbox. Needs a terminal.</p>
+      <button id="connect" hidden>Connect your Gmail</button>
+      <p id="connect-note" hidden>It sees who and when, never the words.</p>
       </div>
       <p id="next" hidden><a href="/stage-door"></a></p>
       <div id="after-show" hidden>
@@ -110,6 +111,13 @@
     <button id="use-typed">Use these words</button>
     <p id="sent-already" hidden>Already sent it from Gmail? <button id="look" class="plain">Check my sent mail</button></p>
   </div>
+  <div id="step-yours" hidden>
+    <p>Write back in your own Gmail, to the address they wrote from. Then come back here.</p>
+    <div class="row">
+      <a id="open-thread" class="button big" target="_blank" rel="noopener noreferrer">Open it in Gmail</a>
+      <button id="wrote-back">I wrote back</button>
+    </div>
+  </div>
   <div id="step-draft" hidden>
     <p id="heard"></p>
     <label for="draft">Your reply. Change anything.</label>
@@ -136,6 +144,29 @@
     </div>
   </details>
   <button id="close-reply" class="plain">Close</button>
+</dialog>
+<dialog id="yours" aria-labelledby="yours-title">
+  <h2 id="yours-title">Connect your Gmail</h2>
+  <div id="yours-ask">
+    <p>Carol finds people you haven't answered, and they become the choir.</p>
+    <ul>
+      <li>It reads who wrote to you and when. Google never gives it the words.</li>
+      <li>Your mail goes from Google to this browser. It never reaches our server, and closing the tab forgets it.</li>
+      <li>It can't write, send or delete anything.</li>
+    </ul>
+    <p><strong>Google will warn you that it hasn't checked this app.</strong> That's true. This is a hackathon demo. To go on, press Advanced, then the link to Carol.</p>
+    <div class="row"><button id="sign-in" class="big" disabled>Sign in with Google</button> <a href="/connect">What it reads, in full</a></div>
+  </div>
+  <form id="yours-pick" hidden>
+    <fieldset>
+      <legend>Who should sing?</legend>
+      <p>Pick up to four. Leave out anyone you wouldn't joke about.</p>
+      <ul id="waiting"></ul>
+    </fieldset>
+    <div class="row"><button id="let-in" class="big">Ring the bell</button> <button type="button" id="further" class="plain">Look further back</button></div>
+  </form>
+  <p id="yours-status" role="status" tabindex="-1"></p>
+  <button id="close-yours" class="plain">Close</button>
 </dialog>
 <noscript><p class="panel">The choir needs JavaScript to sing.</p></noscript>
 </body>

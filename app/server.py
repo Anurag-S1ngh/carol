@@ -10,7 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import night, reply, season, stage, store, waiting
+from app import night, reply, season, stage, store, waiting, yours
 from music import melody
 from music.pitch import cents_off
 
@@ -18,9 +18,15 @@ WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 MOST_BYTES = 2_000_000
 MOST_WORDS = 3000
 NONSENSE = (KeyError, OverflowError, RecursionError, TypeError, ValueError)
+POLICY = ("default-src 'self'; img-src 'self' data:; object-src 'none';"
+          " base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+# Only for the public front door, and only for a visitor who connects their own Gmail. Their browser talks
+# to Google itself. This server never does, and it is never told what the browser saw.
+GOOGLE = (POLICY + "; script-src 'self' https://accounts.google.com/gsi/client"
+          "; style-src 'self' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/"
+          "; connect-src 'self' https://accounts.google.com/gsi/ https://gmail.googleapis.com https://oauth2.googleapis.com/revoke")
 HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none';"
-                               " base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy": POLICY,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
@@ -56,11 +62,13 @@ async def words_of(request, field):
     return text.strip()
 
 
-def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_voice=200):
+def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_voice=200, google=""):
     if mode not in ("home", "stage"):
         raise ValueError(f"unknown mode {mode!r}")
     if mode == "stage" and gmail:
         raise ValueError("the stage must never be given mail")
+    if mode == "home" and google:
+        raise ValueError("home has your mail already, so nobody signs in")
     if mode == "home" and not gmail:
         raise ValueError("home needs mail")
     if mode == "home" and not speak:
@@ -94,6 +102,8 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         else:
             answer = await call_next(request)
         answer.headers.update(HEADERS)
+        if google and request.url.path == "/":  # Google's window needs to know which site asked, never which page
+            answer.headers.update({"Content-Security-Policy": GOOGLE, "Referrer-Policy": "origin"})
         if request.url.path.startswith("/api/"):
             answer.headers["Cache-Control"] = "no-store"
         return answer
@@ -105,13 +115,14 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         count = {status: base.execute("select count(*) from waiting where status = ?", (status,)).fetchone()[0]
                  for status in ("audition", "quiet")}
         return {**show, "invented": mode == "stage", "longest": longest, "auditions": count["audition"],
+                "google": google if yours.catalogue(data) else "",  # not a secret: Google shows it to everyone
                 "quiet": count["quiet"], "last": night.last(base),
                 "answered": (waiting.tally(base) or {"answered": 0})["answered"]}
 
     @app.get("/audio/{name}")
     def audio(name: str):
         file = data / "audio" / name
-        if not re.fullmatch(r"r\d+-[\w-]+\.mp3", name) or not file.is_file():
+        if not re.fullmatch(r"(r\d+|yours)-[\w-]+\.mp3", name) or not file.is_file():
             raise HTTPException(404)
         return FileResponse(file, media_type="audio/mpeg",
                             headers={"Cache-Control": "private, max-age=86400"})
@@ -175,6 +186,13 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
                 "season": choirs, "refrain": [melody.REFRAIN_ALL, melody.REFRAIN_ONE]}
 
     if mode == "stage":
+        @app.get("/api/yours")
+        def songs_for_anybody():  # the same answer for everyone. The visitor's browser does the rest
+            found = yours.catalogue(data)
+            if not found:
+                raise HTTPException(503, "The choir hasn't learned your songs yet. Try again later.")
+            return found
+
         @app.post("/api/stage/{session}/send")
         async def mock_send(session: str, request: Request):
             if not re.fullmatch(r"[\w-]{8,64}", session):
@@ -287,7 +305,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         return FileResponse(WEB / "stage-door.html")
 
     @app.get("/connect")
-    def connect():  # words only. This page never signs anyone in
+    def connect():  # words only. The signing in happens at the front door
         return FileResponse(WEB / "connect.html")
 
     @app.get("/leaflet")

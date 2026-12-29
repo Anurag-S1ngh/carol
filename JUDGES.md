@@ -9,6 +9,7 @@ One minute: ring the bell, answer Meera, and listen for the missing voice.
 | Box, WorkOS and Pinecone never get a name or a word of mail | [app/partners.py](app/partners.py) | `python -m unittest tests.test_partners` |
 | It can't send mail | [app/gateway.py](app/gateway.py) | `python -m unittest tests.test_gateway` |
 | Singers leave only after a real reply | [app/waiting.py](app/waiting.py) | `python -m unittest tests.test_waiting` |
+| A visitor can connect their own Gmail, and our server is told nothing. **Only tried with a pretend Google** | [web/gmail.js](web/gmail.js) | `python -m unittest tests.test_yours` |
 | The public stage has no mail routes | [app/server.py](app/server.py) | `python -m unittest tests.test_server` |
 | A failed model doesn't cancel the night | [app/night.py](app/night.py) | `python -m unittest tests.test_night` |
 | A keyboard is enough to answer everyone | [bin/check_page.py](bin/check_page.py) | See the top of that file. It takes about two minutes |

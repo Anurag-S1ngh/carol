@@ -99,7 +99,7 @@ This is the design. The public choir and Deepgram have run on a Sprite. The mail
 
 - It works at 04:30 and can sleep the rest of the time.
 - Connectors hold the keys for Gmail, Deepgram and the model, so no key is on the machine.
-- Your mail stays on one Sprite. The public demo is a different one, copied before mail is connected.
+- Your mail stays on one Sprite. The public demo is a different one, copied before mail is connected. A visitor who connects their own Gmail there reads it in their own browser, and the Sprite never sees it.
 
 [bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. The steps for the public choir have run on real Sprites. The mail steps have only met a pretend `fly`.
 
@@ -138,6 +138,10 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 | `cast/` | The invented choir and its clips |
 | `film/` | A 73 second film, made with Remotion |
 | `tests/` | Invented mail, a pretend Gmail and a pretend `fly` |
+
+## Connect your own Gmail on the public site
+
+A visitor can swap the invented choir for people they haven't answered. [web/gmail.js](web/gmail.js) runs in their browser with Google's `gmail.metadata` permission: who wrote and when, never the words. It picks from songs that fit anybody, made by [app/yours.py](app/yours.py). To switch it on, follow [docs/GOOGLE.md](docs/GOOGLE.md). **It has only met a pretend Google so far.**
 
 ## Results and known limits
 

@@ -3,6 +3,7 @@ import {paintHall, paintNight} from './scenery.js';
 import * as sound from './sound.js';
 import * as depth from './depth.js';
 import * as conduct from './conduct.js';
+import * as gmail from './gmail.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -269,13 +270,18 @@ async function silence(justNow) {
   sound.stop();
   setScene('silence');
   const more = show.auditions || show.quiet;  // not on stage, but still waiting
-  $('count').textContent = more ? 'Nobody is left singing.' : 'Nobody is waiting for you.';
+  $('count').textContent = more || show.yours ? 'Nobody is left singing.' : 'Nobody is waiting for you.';
   if (more) pointTo(show.auditions ? `${people(show.auditions)} to audition` : `${show.quiet} waiting quietly`);
   $('bell').hidden = true;
   $('after-show').hidden = false;
-  $('again').hidden = $('share').hidden = $('write').hidden = !show.invented;
+  $('again').hidden = $('share').hidden = !show.invented && !show.yours;
+  $('write').hidden = !show.invented;
+  if (show.yours) {
+    $('again').textContent = 'Back to the start';
+    gmail.handBack().then(back => { $('invented').textContent = back ? 'Carol has given Google back its key to your mail.' : 'Close this tab and Carol forgets your mail.'; });
+  }
   // On the stage it was pretend, so point at the real thing. At home, count what code found
-  $('thought').textContent = show.invented ? 'That was pretend. Who did you think of?'
+  $('thought').textContent = show.yours ? 'Those were real people.' : show.invented ? 'That was pretend. Who did you think of?'
     : show.answered ? `${people(show.answered)} answered so far. Code found every reply in your sent mail.` : '';
   $('encore').disabled = $('skip').disabled = true;
   if (justNow) $('count').focus();
@@ -314,6 +320,7 @@ const status = words => { $('reply-status').textContent = words; };
 function step(name) {
   $('step-say').hidden = name !== 'say';
   $('step-draft').hidden = name !== 'draft';
+  $('step-yours').hidden = name !== 'yours';
 }
 
 function openReply(singer) {
@@ -324,7 +331,9 @@ function openReply(singer) {
   clearInterval(watching);
   $('reply-title').textContent = `Answer ${singer.name}`;
   $('reply-when').textContent = [`They wrote ${singer.days} days ago.`, ...(singer.why || [])].join(' ');
-  $('reply-quote').textContent = singer.quote;
+  $('reply-quote').textContent = singer.quote || '';
+  $('reply-quote').hidden = !singer.quote;
+  if (show.yours) $('open-thread').href = gmail.link(singer);
   const face = drawSinger(singer);
   face.setAttribute('viewBox', '38 -12 124 124');
   $('stamp').replaceChildren(face);
@@ -339,14 +348,14 @@ function openReply(singer) {
     button.addEventListener('click', () => { $('typed').value = `${line} `; $('typed').focus(); });
     return button;
   }));
-  $('sent-already').hidden = show.invented;
+  $('sent-already').hidden = show.invented || show.yours;
   $('save').textContent = show.invented ? 'Send it (pretend)' : 'Put this draft in Gmail';
   $('after').hidden = true;
   $('other-ways').hidden = show.invented;
   $('other-ways').open = false;
   $('hold').disabled = !(navigator.mediaDevices && window.MediaRecorder);
   if ($('hold').disabled) $('hold-help').textContent = "This browser can't record. Type it instead.";
-  step(kept.drafting ? 'draft' : 'say');
+  step(show.yours ? 'yours' : kept.drafting ? 'draft' : 'say');
   status('');
   $('reply').showModal();
   depth.unfold($('reply'));
@@ -441,9 +450,14 @@ async function check(asked, loud) {
   if (!singers.includes(asked)) return clearInterval(watching);
   if (loud) status('Checking your sent mail.');
   try {
-    if ((await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) leave(asked);
+    if (show.yours ? await gmail.check(asked) : (await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) leave(asked);
     else if (loud) status(`Not in your sent mail yet. ${asked.name} stays.`);
-  } catch (error) { if (loud) status(error.message); }
+  } catch (error) {
+    if (!(error instanceof gmail.SignedOut)) { if (loud) status(error.message); return; }
+    clearInterval(watching);  // Google's pass lasts an hour
+    if (loud) gmail.signIn().then(() => check(asked, true), problem => status(problem.message));
+    else status('Google signed you out. Press "I wrote back" to sign in again.');
+  }
 }
 
 function watch() {  // every 15 seconds for five minutes after you open the draft
@@ -496,7 +510,9 @@ async function start() {
   $('footprints').append(drawFootprints());
   try { show = await api('/api/programme'); } catch { $('count').textContent = 'The door is stuck. Reload the page.'; return; }
   singers = [...show.singers];
-  $('invented').hidden = $('connect').hidden = $('connect-note').hidden = !show.invented;  // at home your mail is already here
+  $('invented').hidden = !show.invented;  // at home your mail is already here
+  $('connect').hidden = $('connect-note').hidden = !show.google;
+  if (show.google) $('invented').textContent = 'This choir is invented. Connected mail stays in your browser.';
   $('doorstep').classList.remove('listening');
   $('auditions').textContent = show.auditions ? ` (${show.auditions} to audition)` : '';
   const failed = show.last && !show.last.ok;
@@ -527,6 +543,75 @@ async function sentSince() {
   if (singers.length) $('count').textContent = `${voices(singers.length + show.wings)} behind this door. ${gone}`;
   else if (show.wings) { $('count').textContent = `${gone} ${voices(show.wings)} warming up for tomorrow.`; $('bell').hidden = true; }
   else { await silence(false); $('count').textContent = `${gone} Nobody is waiting for you.`; }
+}
+
+// Your own Gmail. This browser reads it, and picks from songs that fit anybody
+
+const yours = words => { $('yours-status').textContent = words; };
+let found = [];
+
+async function openYours() {
+  $('yours').showModal();
+  depth.unfold($('yours'));
+  yours('');
+  try { await gmail.prepare(show.google); $('sign-in').disabled = false; } catch (error) { yours(error.message); }
+}
+
+function offer({people, looked, more}) {
+  const ticked = new Set([...$('waiting').querySelectorAll(':checked')].map(box => box.value)), first = !found.length;
+  found = people.slice(0, 12);
+  $('waiting').replaceChildren(...found.map(p => {
+    const line = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), more = document.createElement('small');
+    box.type = 'checkbox';
+    box.value = p.address;
+    box.checked = ticked.has(p.address) || (first && p.known && found.filter(o => o.known).indexOf(p) < gmail.MOST);
+    more.textContent = [`${p.days} days`, p.letters > 1 && `wrote ${p.letters} times`, p.before && 'you have written to them before'].filter(Boolean).join(', ');
+    label.append(box, Object.assign(document.createElement('span'), {textContent: p.name}), more);
+    label.title = p.address;
+    line.append(label);
+    return line;
+  }));
+  $('yours-ask').hidden = true;
+  $('yours-pick').hidden = false;
+  $('yours-pick').querySelector('fieldset').hidden = $('let-in').hidden = !found.length;
+  $('further').hidden = !more;
+  yours(`Carol looked at your newest ${looked} conversations${found.length ? '.' : ' and found nobody waiting. Well done.'}`);
+  pickable();
+}
+
+function pickable() {
+  const boxes = [...$('waiting').querySelectorAll('input')], n = boxes.filter(b => b.checked).length;
+  boxes.forEach(b => { b.disabled = !b.checked && n >= gmail.MOST; });
+  $('let-in').disabled = !n;
+}
+
+async function search(further) {
+  $('sign-in').disabled = $('further').disabled = true;
+  try {
+    if (!further) { yours('Waiting for you in the Google window…'); await gmail.signIn(); }
+    yours('Looking through your sent mail…');
+    let told = 0;  // a screen reader hears every change, so only say it now and then
+    offer(await gmail.look((done, all) => { if (done >= told) { yours(`Looking at conversation ${done} of ${all}…`); told = done + 25; } }, Date.now(), further));
+    ($('waiting').querySelector('input') || $('yours-status')).focus();
+  } catch (error) {
+    if (error instanceof gmail.SignedOut) { $('yours-pick').hidden = true; $('yours-ask').hidden = false; }
+    yours(error.message);
+  } finally { $('sign-in').disabled = $('further').disabled = false; }
+}
+
+async function letIn() {
+  const chosen = found.filter(p => [...$('waiting').querySelectorAll(':checked')].some(box => box.value === p.address));
+  sound.unlock();
+  $('let-in').disabled = true;
+  try {
+    singers = gmail.choir(chosen, await api('/api/yours'));
+    show = {...show, yours: true, invented: false, singers: [...singers], wings: 0, auditions: 0, quiet: 0};
+  } catch (error) { yours(error.message); $('let-in').disabled = false; return; }
+  $('invented').textContent = 'These people are real. Your mail stays in this browser.';
+  $('count').textContent = `${voices(singers.length)} behind this door.`;
+  $('connect').hidden = $('connect-note').hidden = true;
+  $('yours').close();
+  openDoor();
 }
 
 async function buildHall() {  // late, so the first picture is never kept waiting. Not for reduced motion
@@ -570,12 +655,21 @@ $('save').addEventListener('click', save);
 $('redo').addEventListener('click', () => { step('say'); status(''); $('hold').focus(); });
 $('open').addEventListener('click', watch);
 $('i-sent-it').addEventListener('click', () => check(answering, true));
+$('open-thread').addEventListener('click', watch);
+$('wrote-back').addEventListener('click', () => check(answering, true));
+$('connect').addEventListener('click', openYours);
+$('sign-in').addEventListener('click', () => search(false));
+$('further').addEventListener('click', () => search(true));
+$('waiting').addEventListener('change', pickable);
+$('yours-pick').addEventListener('submit', event => { event.preventDefault(); letIn(); });
+$('close-yours').addEventListener('click', async () => { await depth.fold($('yours')); $('yours').close(); });
+addEventListener('pagehide', gmail.letGo);
 const closeReply = async () => { await depth.fold($('reply')); $('reply').close(); };
 $('close-reply').addEventListener('click', closeReply);
 $('reply').addEventListener('cancel', event => { if (depth.on) { event.preventDefault(); closeReply(); } });  // Escape folds it too
 $('look').addEventListener('click', () => check(answering, true));
 $('reply').addEventListener('close', () => { stopRecording(); keepWords(); });
 document.querySelectorAll('[data-end]').forEach(button => button.addEventListener('click', async () => {
-  try { if ((await api(`/api/waiting/${answering.id.slice(1)}/${button.dataset.end}`, {})).left) leave(answering); } catch (error) { status(error.message); }
+  try { if (show.yours || (await api(`/api/waiting/${answering.id.slice(1)}/${button.dataset.end}`, {})).left) leave(answering); } catch (error) { status(error.message); }
 }));
 start();

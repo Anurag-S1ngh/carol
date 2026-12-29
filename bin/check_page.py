@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Play the whole public show in Chrome with only a keyboard, at two window sizes at once.
 
+A third visitor connects a pretend Gmail. Google is replaced here, so this says nothing about the real one.
+
 A development tool, not something Carol needs to run. It takes about three minutes, because
 the show is played at its real speed. It needs Google Chrome or Chromium, and one package:
 
@@ -9,6 +11,7 @@ the show is played at its real speed. It needs Google Chrome or Chromium, and on
 """
 import asyncio
 import contextlib
+import json
 import os
 import pathlib
 import shutil
@@ -33,7 +36,7 @@ def stage():
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     with tempfile.TemporaryDirectory() as data:
-        env = {**os.environ, "CAROL_LOCAL": "1", "CAROL_MODE": "stage", "CAROL_DATA": data}
+        env = {**os.environ, "CAROL_LOCAL": "1", "CAROL_MODE": "stage", "CAROL_DATA": data, "CAROL_GOOGLE_CLIENT": "pretend-client"}
         subprocess.run([sys.executable, "bin/rehearse"], cwd=ROOT, env=env, check=True)
         web = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port),
                                 "--log-level", "warning"], cwd=ROOT, env=env)
@@ -194,6 +197,93 @@ async def depth(chrome, url):
         return False
 
 
+SIGN_IN = """window.google = {accounts: {oauth2: {hasGrantedAllScopes: () => true, revoke: (token, done) => done({successful: true}),
+    initTokenClient: options => ({requestAccessToken: () => setTimeout(() => options.callback({access_token: 'pretend'}), 50)})}}};"""
+
+
+def pretend_gmail(replies):
+    """Three people waiting and one newsletter. `replies` are addresses you have written back to."""
+    now, letters = time.time(), {"a": ("Meera <meera@friend.example>", 41), "b": ("Tomas <tomas@friend.example>", 118),
+                                 "c": ("Gus <gus@friend.example>", 9), "d": ("no-reply@shop.example", 20)}
+
+    def letter(name, sender, to, days, label):
+        return {"id": name, "labelIds": [label], "internalDate": str(int((now - days * 86400) * 1000)),
+                "payload": {"headers": [{"name": "From", "value": sender}, {"name": "To", "value": to}]}}
+
+    async def answer(route):
+        path = route.request.url.split("/me/")[1].split("?")[0]
+        kind, _, name = path.partition("/")
+        if kind == "profile":
+            body = {"emailAddress": "me@home.example"}
+        elif kind == "threads":
+            body = ({"id": name, "messages": [letter(name, letters[name][0], "me@home.example", letters[name][1], "INBOX")]}
+                    if name else {"threads": [{"id": n} for n in letters]})
+        else:
+            sent = ["old@friend.example", "meera@friend.example"]
+            days = [300, 200] + [0] * len(replies)
+            sent += replies
+            body = (letter(name, "me@home.example", sent[int(name)], days[int(name)], "SENT") if name
+                    else {"messages": [{"id": str(n)} for n in range(len(sent))]})
+        await route.fulfill(content_type="application/json", body=json.dumps(body), headers={"Access-Control-Allow-Origin": "*"})
+    return answer
+
+
+async def connect(chrome, url):
+    """Someone connects their Gmail, meets their own choir, writes back to everyone and hands back the key."""
+    context = await chrome.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    visitor, replies, told = Visitor(await context.new_page(), (390, 844)), [], []
+    page = visitor.page
+    page.on("request", lambda r: r.url.startswith(url) and told.append(r.url + (r.post_data or "")))
+    try:
+        await page.route("https://accounts.google.com/gsi/client", lambda route: route.fulfill(content_type="text/javascript", body=SIGN_IN))
+        await page.route("https://gmail.googleapis.com/**", pretend_gmail(replies))
+        await page.goto(url)
+        await visitor.until("the bell is ready", "!document.getElementById('bell').disabled")
+        for stop in ("#connect", "#sign-in"):
+            await visitor.tab_to(stop)
+            await page.keyboard.press("Enter")
+            await visitor.look_around()
+            await visitor.until(f"{stop} worked", "!document.getElementById('sign-in').disabled")
+        await visitor.until("three people are offered, and no shop", "document.querySelectorAll('#waiting li').length === 3")
+        shown = await page.evaluate("[...document.querySelectorAll('#waiting label')].map(l => l.innerText.replace(/\\s+/g, ' ').trim() + l.querySelector('input').checked)")
+        assert shown[0].startswith("Meera 41 days") and shown[0].endswith("true") and shown[1].endswith("false"), shown
+        for box in await page.locator("#waiting input").all():
+            await box.check()
+        (ROOT / "out").mkdir(exist_ok=True)
+        await page.screenshot(path=ROOT / "out" / "page-connect.png")
+        await visitor.tab_to("#let-in")
+        await page.keyboard.press("Enter")
+        await visitor.until("your own choir came out", "document.querySelectorAll('.singer').length === 3")
+        words = await page.evaluate("document.body.innerText")
+        assert "Meera" in words and "stays in this browser" in words and "This choir is invented" not in words
+        await visitor.tab_to("#skip")
+        await page.keyboard.press("Enter")
+        for left in (2, 1, 0):
+            who = await page.evaluate("document.querySelector('.singer h2').textContent")
+            await visitor.tab_to(".singer button")
+            await page.keyboard.press("Enter")
+            link = await page.evaluate("document.getElementById('open-thread').href")
+            assert link.startswith("https://mail.google.com/mail/"), link
+            await visitor.tab_to("#wrote-back")
+            await page.keyboard.press("Enter")
+            await visitor.until(f"{who} stays until there is a reply", "document.getElementById('reply-status').textContent.includes('Not in your sent mail yet')")
+            replies.append(f"{who.lower()}@friend.example")
+            await page.keyboard.press("Enter")
+            if left:
+                await visitor.until(f"{who} left, {left} still singing", f"document.querySelectorAll('.singer').length === {left} && !document.querySelector('.singer button').disabled")
+        await visitor.until("silence", "document.body.dataset.scene === 'silence'")
+        await visitor.until("the key went back to Google", "document.getElementById('invented').textContent.includes('given Google back its key')")
+        await visitor.look_around()
+        leaked = [t for t in told for secret in ("eera", "omas", "gus", "friend.example", "home.example", "pretend") if secret in t]
+        assert not leaked, f"our server was told: {leaked}"
+        assert not visitor.troubles, visitor.troubles
+        return True
+    except Exception as error:
+        visitor.say(f"FAILED: {error} {visitor.troubles}")
+        await page.screenshot(path=ROOT / "out" / "page-connect-failed.png")
+        return False
+
+
 async def main():
     found = next(filter(None, map(shutil.which, ("google-chrome", "chromium", "chromium-browser"))), None)
     if not found:
@@ -201,7 +291,7 @@ async def main():
     with stage() as url:
         async with async_playwright() as tools:
             chrome = await tools.chromium.launch(executable_path=found)
-            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url))
+            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url), connect(chrome, url))
             await chrome.close()
     print("ok" if all(good) else "FAILED")
     return all(good)

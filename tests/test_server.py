@@ -335,12 +335,12 @@ class Stage(Base):
         self.assertNotIn('id="credit"', door)
         self.assertIn('id="credit"', urllib.request.urlopen(self.base + "/stage-door").read().decode())
 
-    def test_the_door_leads_to_a_page_about_your_own_inbox_that_asks_for_nothing(self):
+    def test_the_page_about_your_mail_says_what_is_read_and_asks_for_nothing(self):
         door = urllib.request.urlopen(self.base + "/").read().decode()
         self.assertIn('href="/connect"', door)
         page = urllib.request.urlopen(self.base + "/connect").read().decode()
         self.assertIn("not been tried on a real inbox", page)
-        for control in ("<form", "<input", "<script", "accounts.google.com"):  # a public page must never take a sign-in
+        for control in ("<form", "<input", "<script", "accounts.google.com"):  # the signing in happens at the front door
             self.assertNotIn(control, page)
 
     def test_the_3d_library_is_served_from_here_and_no_script_comes_from_another_site(self):

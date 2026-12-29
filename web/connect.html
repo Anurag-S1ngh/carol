@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect your email. Carol</title>
+<title>Your mail and Carol</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="stage-door.css">
 </head>
@@ -11,20 +11,21 @@
 <main class="letter">
   <p><a href="/">Back to the front door</a></p>
   <section>
-    <h1>Connect your email</h1>
-    <p>Not here, sorry. Anyone can walk up to this door, so it never touches real mail. The four singers behind it are made up.</p>
-    <p>Your own choir lives on a private machine that only you can open. Each night it reads your Gmail for people you never answered, and asks you which of them should sing. When you write back, it finds your reply in Sent and that singer goes home.</p>
-    <p>It can save you a draft, but it can't send. Parts of your mail go to the AI model you connect, and anything you say out loud goes to Deepgram.</p>
-    <p><strong>It has not been tried on a real inbox yet,</strong> only on invented mail. You would be early.</p>
+    <h1>Your mail and Carol</h1>
+    <p>You can meet the invented choir without connecting anything. If you connect your Gmail at the front door, the choir becomes people you haven't answered.</p>
+    <h2>What it reads</h2>
+    <p>Your address, and from your newest Primary conversations and sent mail: who it is from, who it is to, when, and whether a machine or a mailing list sent it. Not the subject. Google doesn't let Carol see the words.</p>
+    <h2>Where it goes</h2>
+    <p>From Google straight to your browser. Our server never gets your mail, your address or anyone's name. No AI model sees them. Nothing is saved, shared or sold, and closing the tab forgets it.</p>
+    <h2>What it can't do</h2>
+    <p>Write, send, change or delete mail. You write back in Gmail yourself. Then Carol looks for your reply in your sent mail, and that singer goes home.</p>
+    <h2>Taking it back</h2>
+    <p>Carol gives its key back to Google when the last singer leaves, and tries to when you close the tab. The key stops working after about an hour anyway. You can also remove Carol in <a href="https://myaccount.google.com/connections">your Google account</a>.</p>
+    <h2>What to expect</h2>
+    <p>This is a hackathon demo, and Google hasn't checked it, so Google warns you first. A work or school account may not allow it. Carol reads 100 conversations at a time and your last 80 sent messages, so it can miss an older reply. You choose who sings.</p>
     <hr>
-    <p>If you're comfortable in a terminal, and have a Fly.io account with a card on it:</p>
-    <ol>
-      <li>Get <a href="https://github.com/Anurag-S1ngh/carol">the code</a> and run <code>fly auth login</code>.</li>
-      <li>Run <code>bin/step0 home</code>. That makes your machine, called carol-home.</li>
-      <li>In the Fly.io dashboard, connect Deepgram, OpenRouter and Gmail. Name prefix <code>carol-home</code> for all three. Gmail is the fiddly one, so <a href="https://github.com/Anurag-S1ngh/carol/blob/main/docs/plan/10-SETUP.md#5-connect-gmail">here are the steps</a>.</li>
-      <li>Run <code>bin/step0 mail</code>. It checks that Carol can draft and can't send.</li>
-      <li>Run <code>bin/deploy home</code>. They rehearse at 04:30.</li>
-    </ol>
+    <h2>Run your own Carol</h2>
+    <p>The full version lives on your own private machine, looks every night and can save a draft for you. Parts of your mail then go to the AI model you connect, and what you say out loud goes to Deepgram. <strong>It has not been tried on a real inbox yet.</strong> You need a terminal and a Fly.io account with a card on it. <a href="https://github.com/Anurag-S1ngh/carol">The code and the steps are on GitHub</a>.</p>
   </section>
 </main>
 </body>
