@@ -11,19 +11,16 @@
 set -eu
 cd "$(dirname "$0")/.."
 run() { fly sprites exec -s "carol-$1" --no-stdin --timeout 15m -- sh -c "$2"; }
-mail_on() {
-  fly sprites connectors find google_workspace -s "carol-$1" --json |
+connected() {  # one line for each connector this Sprite can use, as provider@host
+  fly sprites connectors list -s "carol-$1" --json |
     python3 -c 'import json, sys
-found = json.load(sys.stdin)
-other = (found.get("connector") or {}).get("provider", "google_workspace") != "google_workspace"
-print("none" if other else found["match"])'  # it matches loosely, and offers Gemini for this
+for c in json.load(sys.stdin)["connections"]: print(c["provider"] + "@" + (c.get("upstream_host") or ""))'
 }
-no_mail_on_stage() {
-  match=$(mail_on stage)
-  case "$match" in
-    available|restricted|none) ;;
-    *) echo "Mail connector on the stage is '$match'. Stopping."; exit 1 ;;
-  esac
+no_mail_on_stage() {  # a voice and a model are fine. Anything else might be mail, whatever it is called
+  match=$(connected stage)
+  if echo "$match" | grep -vE '^((deepgram|openrouter)@.*)?$'; then
+    echo "The stage can reach the connector above. Stopping."; exit 1
+  fi
 }
 choose_zone() {  # Fly.io can't move an automation to another zone, so find out before sending anything
   saved=$(fly sprites automations list "carol-$1" --json) || { echo "Couldn't read the schedule. Stopping."; exit 1; }
@@ -62,7 +59,7 @@ deploy() {
 case "${1:-}" in
   stage) no_mail_on_stage; deploy stage ;;
   home)
-    if [ "$(mail_on home)" != connected ]; then echo "Connect Google to carol-home first."; exit 1; fi
+    if ! connected home | grep -qE '^google_workspace@|^custom_api@gmailmcp\.googleapis\.com$'; then echo "Connect Gmail to carol-home first."; exit 1; fi
     deploy home ;;
   night) place "${2:-}"; fly sprites automations run "carol-$2" rehearsal ;;
   log)
@@ -72,7 +69,7 @@ case "${1:-}" in
   refusal)
     no_mail_on_stage
     { date -u '+Checked %Y-%m-%d %H:%M UTC'
-      echo "google_workspace connector on carol-stage: $match"
+      echo "Every connector carol-stage can use:" $match
       echo "Then the stage tried to list Gmail's tools:"
       run stage 'cd ~/carol && ~/venv/bin/python -c "
 from app import gateway

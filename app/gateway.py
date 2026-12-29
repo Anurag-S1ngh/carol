@@ -10,15 +10,15 @@ import numpy as np
 
 
 @functools.lru_cache
-def connector_url(provider):
+def connector_url(asked, provider=None):
     """Ask the Sprite for a connector's address. Only works inside a Sprite."""
     found = json.loads(subprocess.run(
-        ["sprite-env", "connectors", "find", provider],
+        ["sprite-env", "connectors", "find", asked],
         check=True, capture_output=True, text=True, timeout=30).stdout)
     if found.get("match") != "connected":
-        raise RuntimeError(f"{provider} connector is {found.get('match')}, not connected")
-    if found["connector"]["provider"] != provider:  # it matches loosely: asked for Google mail, it offers Gemini
-        raise RuntimeError(f"{provider} has no connector here")
+        raise RuntimeError(f"{asked} connector is {found.get('match')}, not connected")
+    if found["connector"]["provider"] != (provider or asked):  # it matches loosely: asked for Google mail, it offers Gemini
+        raise RuntimeError(f"{asked} has no connector here")
     return found["connector"]["gateway_base_url"].rstrip("/")
 
 
@@ -36,13 +36,22 @@ def speak(text, voice):
 
 # Self mode has no send tool, but it can also trash mail and make filters.
 # These four are all Carol needs, so these four are all it can call.
+MAIL_HOST = "gmailmcp.googleapis.com"
 MAIL_PATH = "/mcp/v1self"
 MAIL_TOOLS = frozenset({"search_threads", "get_thread", "get_message", "create_draft"})
 
 
+def mail_url():
+    """Fly.io's Google connector or, where it isn't offered, a Custom API one the owner made for Gmail's address."""
+    try:
+        return connector_url("google_workspace") + MAIL_PATH
+    except RuntimeError:
+        return connector_url(MAIL_HOST, "custom_api") + MAIL_PATH
+
+
 def _mail_request(method, params):
     request = urllib.request.Request(
-        connector_url("google_workspace") + MAIL_PATH,
+        mail_url(),
         data=json.dumps({"jsonrpc": "2.0", "id": 1,
                          "method": method, "params": params}).encode(),
         headers={"Content-Type": "application/json",

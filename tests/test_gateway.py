@@ -23,6 +23,21 @@ class Connector(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.find("google_workspace", match="restricted")
 
+    def test_mail_can_come_through_a_connector_made_by_hand(self):
+        def run(command, **_):
+            asked = command[-1]
+            hand = {"provider": self.provider, "gateway_base_url": "http://gate/hand"}
+            found = {"match": "connected", "connector": hand} if asked == gateway.MAIL_HOST else {"match": "none"}
+            return mock.Mock(stdout=json.dumps(found))
+        for self.provider, works in (("custom_api", True), ("gemini", False)):
+            gateway.connector_url.cache_clear()
+            self.addCleanup(gateway.connector_url.cache_clear)
+            with mock.patch("subprocess.run", run):
+                if works:
+                    self.assertEqual(gateway.mail_url(), "http://gate/hand/mcp/v1self")
+                else:
+                    self.assertRaises(RuntimeError, gateway.mail_url)
+
 
 class Mail(unittest.TestCase):
     def setUp(self):

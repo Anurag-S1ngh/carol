@@ -1,5 +1,6 @@
 """bin/deploy against a pretend fly, in a throwaway copy of the repo."""
 import io
+import json
 import os
 import pathlib
 import subprocess
@@ -24,10 +25,17 @@ case "$*" in
       echo "timezone cannot be changed" >&2; exit 1
     fi
     [ -n "$zone" ] && echo "$zone" > "$AUTOMATION" ;;
-  *connectors*) [ "$MATCH" = broken ] && exit 1; echo "{\\"match\\": \\"$MATCH\\", \\"connector\\": {\\"provider\\": \\"${FOUND:-google_workspace}\\"}}" ;;
+  *"connectors list"*)
+    [ "$CONNECTED" = broken ] && exit 1
+    [ "$CONNECTED" = silent ] && exit 0
+    echo "{\\"available\\": [], \\"restricted\\": [], \\"connections\\": [$CONNECTED]}" ;;
   *mail_tools*) echo "$MAIL" ;;
 esac
 """
+
+DEEPGRAM = ("deepgram", "api.deepgram.com")
+GOOGLE = ("google_workspace", "gmailmcp.googleapis.com")
+BY_HAND = ("custom_api", "gmailmcp.googleapis.com")
 
 
 class Deploy(unittest.TestCase):
@@ -49,9 +57,11 @@ class Deploy(unittest.TestCase):
                      ["-c", "user.name=t", "-c", "user.email=t@t.example", "commit", "-qm", "x"]):
             subprocess.run(["git", *args], cwd=self.repo, check=True)
 
-    def deploy(self, *args, match="none", mail="refused: RuntimeError", typed=""):
+    def deploy(self, *args, connected=(), mail="refused: RuntimeError", typed=""):
+        if not isinstance(connected, str):
+            connected = ", ".join(json.dumps({"provider": p, "upstream_host": h}) for p, h in connected)
         done = subprocess.run(["sh", "bin/deploy", *args], cwd=self.repo, input=typed, text=True,
-                              capture_output=True, env={**self.env, "MATCH": match, "MAIL": mail})
+                              capture_output=True, env={**self.env, "CONNECTED": connected, "MAIL": mail})
         return done.returncode, self.log.read_text() if self.log.exists() else ""
 
     def test_stage_is_served_and_scheduled_but_stays_private(self):
@@ -105,25 +115,27 @@ class Deploy(unittest.TestCase):
         self.assertNotIn("push", log)
 
     def test_stage_never_goes_up_with_mail_or_without_a_clear_answer(self):
-        for match in ("connected", "broken", ""):
+        for connected in ([GOOGLE], [BY_HAND], [DEEPGRAM, BY_HAND], [("nightmail", "x")], "broken", "silent"):
             for step in ("stage", "open", "refusal"):
                 self.log.unlink(missing_ok=True)
-                code, log = self.deploy(step, match=match, typed="open\n")
-                self.assertNotEqual(code, 0, (step, match))
+                code, log = self.deploy(step, connected=connected, typed="open\n")
+                self.assertNotEqual(code, 0, (step, connected))
                 self.assertNotIn("register", log)
                 self.assertNotIn("public", log)
 
     def test_home_needs_mail(self):
-        self.assertNotEqual(self.deploy("home", match="available")[0], 0)
-        code, log = self.deploy("home", match="connected")
-        self.assertEqual(code, 0)
-        self.assertNotIn("carol-stage", log)
+        self.assertNotEqual(self.deploy("home", connected=[DEEPGRAM])[0], 0)
+        for mail in (GOOGLE, BY_HAND):
+            code, log = self.deploy("home", connected=[DEEPGRAM, mail])
+            self.assertEqual(code, 0)
+            self.assertNotIn("carol-stage", log)
+        self.assertNotEqual(self.deploy("home", connected=[("custom_api", "api.other.example")])[0], 0)
 
     def test_gemini_is_not_mail(self):
-        """Seen on Dec 29: asked for google_workspace, Fly.io answers with Google Gemini."""
-        self.env["FOUND"] = "gemini"
-        self.assertNotEqual(self.deploy("home", match="connected")[0], 0)
-        self.assertEqual(self.deploy("stage", match="connected")[0], 0)
+        self.assertNotEqual(self.deploy("home", connected=[("gemini", "generativelanguage.googleapis.com")])[0], 0)
+
+    def test_stage_may_have_a_voice_and_a_model(self):
+        self.assertEqual(self.deploy("stage", connected=[DEEPGRAM, ("openrouter", "openrouter.ai")])[0], 0)
 
     def test_uncommitted_work_is_not_sent(self):
         (self.repo / "note").write_text("x")

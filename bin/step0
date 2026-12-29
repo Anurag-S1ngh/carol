@@ -32,16 +32,13 @@ case "${1:-}" in
     mkdir -p out && fly sprites file pull -s carol-home -r /home/sprite/carol/out/voice-test out/deepgram
     ;;
   stage)
-    # Fork only on a clear answer that mail is not connected.
-    match=$(fly sprites connectors find google_workspace -s carol-home --json |
+    # Fork only on a clear answer that nothing but a voice or a model is connected.
+    match=$(fly sprites connectors list -s carol-home --json |
       python3 -c 'import json, sys
-found = json.load(sys.stdin)
-other = (found.get("connector") or {}).get("provider", "google_workspace") != "google_workspace"
-print("none" if other else found["match"])')  # it matches loosely, and offers Gemini for this
-    case "$match" in
-      available|restricted|none) ;;
-      *) echo "Mail connector is '$match'. Not forking."; exit 1 ;;
-    esac
+for c in json.load(sys.stdin)["connections"]: print(c["provider"] + "@" + (c.get("upstream_host") or ""))')
+    if echo "$match" | grep -vE '^((deepgram|openrouter)@.*)?$'; then
+      echo "carol-home can reach the connector above. Not forking."; exit 1
+    fi
     fly sprites fork carol-home --name carol-stage
     ;;
   mail)
