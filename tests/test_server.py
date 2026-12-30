@@ -339,7 +339,7 @@ class Stage(Base):
         door = urllib.request.urlopen(self.base + "/").read().decode()
         self.assertIn('href="/connect"', door)
         page = urllib.request.urlopen(self.base + "/connect").read().decode()
-        self.assertIn("not been tried on a real inbox", page)
+        self.assertIn("not yet on a Sprite", page)
         for control in ("<form", "<input", "<script", "accounts.google.com"):  # the signing in happens at the front door
             self.assertNotIn(control, page)
 

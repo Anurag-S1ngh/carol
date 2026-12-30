@@ -1,6 +1,6 @@
 # The waiting list
 
-Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate 2 is not passed**: nothing here has met real Gmail or a real model.
+Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate 2 is not passed**: it has met one real inbox and a real model on a laptop, on Dec 30, but not on a Sprite. See [One real inbox](local-results.md#one-real-inbox-dec-30).
 
 - All 40 invented threads give the expected result. Their model answers are scripted, so this tests our code and says nothing about how well a model judges people.
 - 14 key rules were broken on purpose, one at a time, to see if a test noticed. The first run caught 13. The test for extra model fields was weak and was fixed.

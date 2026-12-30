@@ -60,14 +60,14 @@ Deepgram then wrote down what it heard. This is one run and a machine, not the t
 
 ## More live checks, late on Dec 29
 
-- **A sleeping Sprite woke by itself.** A temporary schedule on `carol-stage` ran the nightly command at 23:21 in India. The Sprite was suspended at 23:20:01, ran at 23:21:04, exited 0 and was suspended again when looked at, at 23:22:20. The rehearsal took 2 seconds and made no calls to Deepgram, because it already had every line. The temporary schedule is deleted. The real one, at 04:30, has not come round yet.
+- **A sleeping Sprite woke by itself.** A temporary schedule on `carol-stage` ran the nightly command at 23:21 in India. The Sprite was suspended at 23:20:01, ran at 23:21:04, exited 0 and was suspended again when looked at, at 23:22:20. The rehearsal took 2 seconds and made no calls to Deepgram, because it already had every line. The temporary schedule is deleted. The real one ran at 04:30:02 on Dec 30, on the public Sprite, with nobody there. It took 1.1 seconds and called nothing, because every line was saved already. The [rehearsal log](https://carol-cangg.sprites.app/stage-door) shows it.
 - **A spoken reply on the live site.** Headless Chrome at phone size used the page's own recorder. A computer voice stood in for the microphone. The draft came 2.5 seconds after letting go, every word right, and one singer left. A silent recording was refused with the joke about silence.
 - **The private choir on `carol-home`,** with an invented inbox, real Deepgram voices and a real server: 13 of 13 checks. The rehearsal took 8 seconds and 11 calls. A singer stayed before any reply, stayed when there was only a draft, and left once the reply was in sent mail. Only the four allowed Gmail tools were asked for. The inbox and the opinions about it were pretend, so this says nothing about real Gmail or a real model.
 - `bin/deploy home` refused to run without Gmail.
 
 On the laptop, the conducting game was finished at 1280 and 390 pixels wide, and the three pages fit at 1280, 390 and 320.
 
-Still never tried: real Gmail, a real model, Box, WorkOS, Pinecone, Safari, Firefox, a real phone or microphone, a screen reader, and listeners.
+Still never tried on a Sprite: real Gmail and a real model. Both were tried on a laptop on Dec 30: see [One real inbox](local-results.md#one-real-inbox-dec-30). Still never tried anywhere: OpenRouter, Box, WorkOS, Pinecone, Safari, Firefox, a real phone or microphone, a screen reader, and listeners.
 
 ## Read in the documentation on Dec 26, not yet run
 
