@@ -3,10 +3,10 @@
 const SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me/', DAY = 864e5;
 const HEADERS = ['From', 'To', 'Cc', 'List-Id', 'List-Unsubscribe', 'Auto-Submitted', 'Precedence'];
-const MESSAGE = 'id,labelIds,internalDate,payload/headers';  // named one by one, so Google leaves out the preview text
+const MESSAGE = 'id,threadId,labelIds,internalDate,payload/headers';  // named one by one, so Google leaves out the preview text
 const AUTOMATIC = /no[-_.]?reply|do[-_.]?not[-_.]?reply|notification|newsletter|mailer-daemon|^support$|^billing$/;  // as in app/waiting.py
 export const MOST = 4;
-const THREADS = 100, SENT = 80;  // Google allows 6000 units a minute. A conversation costs 40, a message 20
+const THREADS = 100, SENT = 80, TALKS = 40;  // Google allows 6000 units a minute. A conversation costs 40, a message 20
 
 // Signing in
 
@@ -159,13 +159,16 @@ export async function look(progress, now = Date.now(), further = false) {
   if (!further) labels = ['INBOX', 'CATEGORY_PERSONAL'];
   let page = await list(labels);
   if (!further && !page.threads) page = await list(labels = ['INBOX']);  // no Primary tab in this inbox
-  const found = page.threads || [];
+  // In a busy inbox 100 conversations can be one day, so the ones you wrote in lately are opened too
+  const talks = further ? [] : [...new Set(sent.map(m => m.threadId).filter(Boolean))].slice(0, TALKS);
+  const found = [...new Set([...talks, ...(page.threads || []).map(t => t.id)])].filter(id => !threads.some(t => t.id === id));
   let done = 0;
-  threads.push(...await each(found, async t => {
-    const thread = await letter(`threads/${t.id}`, `id,messages(${MESSAGE})`);
+  const opened = await each(found, async id => {
+    const thread = await letter(`threads/${id}`, `id,messages(${MESSAGE})`);
     progress(++done, found.length);
     return thread;
-  }));
+  });
+  threads.push(...opened.filter(t => t.messages?.some(m => has(m, 'INBOX'))));  // archived means you are done with it
   next = page.nextPageToken;
   return {people: people(threads, me, sent, now), looked: threads.length, more: !!next};
 }

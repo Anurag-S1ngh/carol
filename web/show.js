@@ -575,7 +575,7 @@ function offer({people, looked, more}) {
   $('yours-pick').hidden = false;
   $('yours-pick').querySelector('fieldset').hidden = $('let-in').hidden = !found.length;
   $('further').hidden = !more;
-  yours(`Carol looked at your newest ${looked} conversations${found.length ? '.' : ' and found nobody waiting. Well done.'}`);
+  yours(`Carol looked at ${looked} conversations${found.length ? '.' : more ? ' and found nobody waiting in them. Older mail may hold someone.' : ' and found nobody waiting. Well done.'}`);
   pickable();
 }
 

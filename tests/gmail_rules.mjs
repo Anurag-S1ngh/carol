@@ -96,3 +96,24 @@ test('it asks Google only for who and when, and never sends anything', async () 
     if (/(messages|threads)\/\w/.test(url)) assert.match(url, /format=metadata.*fields=/);
   }
 });
+
+test('a busy inbox does not bury someone you write to', async () => {
+  const gus = id => ({id, messages: [mail('Gus <gus@friend.example>', TO_ME, 60), mine('gus@friend.example', 50), mail('Gus <gus@friend.example>', TO_ME, 48)]});
+  const archived = {id: 'old', messages: [mail(MEERA, TO_ME, 41, {labels: []})]};
+  const opened = [];
+  globalThis.fetch = async url => {
+    const path = new URL(url).pathname.split('/me/')[1], id = path.split('/')[1];
+    if (path.startsWith('threads/')) opened.push(id);
+    const body = path === 'profile' ? {emailAddress: 'me@home.example'}
+      : path === 'messages' ? {messages: [{id: 's1'}, {id: 's2'}, {id: 's3'}]}
+      : path.startsWith('messages/') ? {...mine('gus@friend.example', 50), id, threadId: id === 's3' ? 'old' : 'talk'}
+      : path === 'threads' ? {threads: new URL(url).searchParams.get('pageToken') ? [{id: 'talk'}, {id: 'b'}] : [{id: 'a'}], nextPageToken: 'more'}
+      : id === 'talk' ? gus(id) : id === 'old' ? archived : {id, messages: [mail('no-reply@x.example', TO_ME, 0)]};
+    return {ok: true, status: 200, json: async () => body};
+  };
+  const first = await look(() => {}, NOW);
+  assert.deepEqual(first.people.map(p => [p.name, p.days]), [['Gus', 48]]);
+  assert.equal(first.looked, 2);  // what you archived is done with, so it isn't counted
+  assert.equal((await look(() => {}, NOW, true)).looked, 3);
+  assert.equal(opened.filter(id => id === 'talk').length, 1);  // never opened twice
+});
