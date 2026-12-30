@@ -1,24 +1,42 @@
 <div align="center">
 
-# Carol
+<a href="https://carol-cangg.sprites.app"><img src="docs/media/banner.jpg" width="100%" alt="Carol. Every voice in this choir is someone you haven't answered. The longer you leave them, the worse they sing. Four singers in ugly sweaters stand by a fire."></a>
 
-**Every voice in this choir is someone you haven't answered.<br>The longer you leave them, the worse they sing.**
+### [Ring the bell: carol-cangg.sprites.app](https://carol-cangg.sprites.app)
 
-<img src="docs/media/enter.gif" width="820" alt="The door opens on a snowy night and the view moves into a hall, where four singers in ugly sweaters arrive one by one">
+[![test](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml/badge.svg)](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml)
 
-[The idea](#the-idea) · [Look around](#look-around) · [Try it](#try-it-on-a-mac-or-linux-with-no-account) · [How it decides](#how-it-decides) · [Prizes](#the-hack-mas-prizes) · [Limits](#results-and-known-limits) · [For judges](JUDGES.md)
+[Proof](#what-hack-mas-asks-and-the-proof) · [Real mail](#it-has-met-a-real-inbox) · [Prizes](#prize-by-prize) · [Look around](#look-around) · [Try it](#try-it-with-no-account) · [How it decides](#how-it-decides) · [Limits](#what-is-not-proven)
 
 </div>
 
-> **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Deepgram works there. One real Gmail has connected in the browser. The private version has not yet met real mail or a real model. Every picture here shows the invented choir on the local stage. See [what was tried](docs/local-results.md) and [what blocks Step 0](docs/checks.md).
-
-## The idea
-
 You know who you haven't written back to. A list of them would not help. A choir of them might.
 
-Carol is a personal agent for a Fly.io Sprite. Overnight it finds people still waiting for your reply. You say yes or no to each at an audition. Then it gives them a verse and a dreadful sweater, and rehearses them in four-part harmony. You answer out loud, it drafts in Gmail, and **you** press Send. When code finds the sent reply, that singer goes home.
+**Carol is a personal agent that finds the people still waiting for your reply and turns them into a choir.** Each one gets a verse and a dreadful sweater. The longer they have waited, the further off the note they sing. You answer, **you** press Send, code finds your reply in sent mail, and that singer goes home. The prize for answering everyone is silence.
 
-The prize for answering everyone is silence.
+<img src="docs/media/enter.gif" width="100%" alt="The door opens on a snowy night and the view moves into a hall, where four singers in ugly sweaters arrive one by one">
+
+<img src="docs/media/stitch.svg" width="100%" alt="">
+
+## What Hack-mas asks, and the proof
+
+The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no scoring sheet. So this table follows its rules.
+
+| The page asks for | What Carol does | Proof |
+|---|---|---|
+| **A personal agent** | Finds who you haven't answered, asks you who may sing, drafts your reply, notices when you sent it | ✅ Ran on [one real inbox](#it-has-met-a-real-inbox), Dec 30, on a laptop |
+| **Runs on a Sprite** | The public choir lives on one and is set to rehearse at 04:30 every night | ✅ [Open it](https://carol-cangg.sprites.app). The first scheduled night, Dec 30, started by itself at 04:30:02 in India. See the [rehearsal log](https://carol-cangg.sprites.app/stage-door) |
+| **At least one Sprites connector** | Deepgram speaks and listens through one. No key is on the machine | ✅ Speech and transcription ran on a Sprite, Dec 29: [checks](docs/checks.md#voice-test-on-a-sprite-dec-29) |
+| **Built during Hack-mas** | First commit on Dec 26 | ✅ [Commit history](https://github.com/Anurag-S1ngh/carol/commits/main) |
+| **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), MIT [licence](LICENSE) |
+
+**What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
+
+## Why it needs a Sprite and its connectors
+
+- **It works while you sleep, and sleeps while you work.** On Dec 29 a suspended Sprite woke for a scheduled rehearsal, finished, and was suspended again when we looked 76 seconds after it woke.
+- **It holds no keys.** The connector keeps Deepgram's key, so there is none on the machine to steal. Gmail and the model are written to work the same way.
+- **It keeps your mail on a machine of its own.** The public choir is a different Sprite, forked before any mail is connected. It tried to reach Gmail and was [refused](docs/stage-refusal.txt).
 
 ```mermaid
 flowchart LR
@@ -31,25 +49,72 @@ flowchart LR
   G --> H[The singer goes home]
 ```
 
+<img src="docs/media/stitch.svg" width="100%" alt="">
+
+## It has met a real inbox
+
+One of us let Carol loose on their own Gmail on Dec 30. Names are covered. The days are real.
+
+<img src="docs/media/real-choir.jpg" width="100%" alt="Four singers on stage under the line: These people are real. Your mail stays in this browser. Their names are covered. They have waited 313, 48, 29 and 22 days.">
+
+**In the browser, with live Gmail**
+
+| We checked | Result |
+|---|---|
+| Who is waiting | 6 people, for 22 to 357 days |
+| Does an unanswered person stay? | Yes, all 6 |
+| Does a real reply count? | Yes. Two people had been answered late, after 6 and 4 days. Carol found both replies in sent mail |
+| Where the mail went | Every mail request went to Google. None went to our server |
+
+It also found a bug. In a busy inbox the newest 100 conversations were one day of mail, so the first try found nobody and said "well done". Carol now opens the conversations you wrote in as well.
+
+**The private choir, with a real model**
+
+| We checked | Result |
+|---|---|
+| 54 real conversations | Code passed 6 to the model. The model turned down 5. One person was left, waiting 48 days, and they sang |
+| One old conversation, played back from minutes before its reply was sent | The model said they were waiting. They sang. They stayed until the reply, left after it, and the hall was empty |
+
+**How the private runs were done:** on a laptop, with recorded answers from that Gmail, Claude Sonnet 5.6 reached without the OpenRouter connector, and a stand-in voice. A script gave the "yes" at the audition. The mail stays private, so you can't repeat these two. You can [connect your own Gmail](https://carol-cangg.sprites.app). [Everything we measured](docs/local-results.md#one-real-inbox-dec-30).
+
+<img src="docs/media/stitch.svg" width="100%" alt="">
+
+## Prize by prize
+
+| Prize | Why Carol fits | How far it got |
+|---|---|---|
+| **Grand and second** | One idea you get in a sentence, and a reason to come back until it is quiet | ✅ [Live](https://carol-cangg.sprites.app), [tested on every pull request](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml), and [tried on a real inbox](#it-has-met-a-real-inbox) |
+| **Ugliest Sweater** | Tacky in the interface, the design *and* the concept: knitted sweaters with one bulb for every week of waiting, a talking cake called Aunt Marzipan, and singing that gets worse on purpose | ✅ [Live](https://carol-cangg.sprites.app) |
+| **Deepgram** | Speaks every line the private choir sings, and writes down the reply you say out loud | ✅ Both ran on a Sprite. A spoken reply became a draft in 2.5 seconds with every word right. A computer voice did the speaking |
+| **Box** | A box office: one folder a night, named with the date and two counts | 🧶 Written and [tested](tests/test_partners.py), never called for real |
+| **WorkOS** | An audit line for each decision, saying whether you or code made it | 🧶 Written and tested, never called for real |
+| **Pinecone** | Eight numbers a night, so Carol can say which earlier night sounded most like this one | 🧶 Written and tested, never called for real |
+
+[JUDGES.md](JUDGES.md) lists every claim with the file and the command that checks it.
+
+<img src="docs/media/stitch.svg" width="100%" alt="">
+
 ## Look around
+
+These pictures show the invented choir.
+
+### Answer one
+
+Say it out loud or type it. On the public stage the sending is pretend. At home it saves a draft in your Gmail, and only you can send it.
+
+<img src="docs/media/answer.gif" width="100%" alt="A reply is written in a striped letter and posted to Ines, and she leaves while the other three keep singing">
 
 ### Conduct them
 
 While the choir rests, it is an instrument. Tap a singer, or press 1 to 4, and they jump and sing a note, as far off as they always are. Or conduct the refrain and play all 13 notes yourself.
 
-<img src="docs/media/conduct.gif" width="820" alt="Singers jump as they are poked, then a numbered badge moves from singer to singer as the refrain is played">
-
-### Answer one
-
-Say it out loud or type it. On the public stage the sending is pretend. At home it saves a real draft in your Gmail, and only you can send it.
-
-<img src="docs/media/answer.gif" width="820" alt="A reply is written in a striped letter, a note flies to Ines, and she walks off while the other three keep singing">
+<img src="docs/media/conduct.gif" width="100%" alt="Singers jump as they are poked, then a numbered badge moves from singer to singer as the refrain is played">
 
 ### More of the house
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/singing.jpg" alt="Four singers on stage under spotlights, with a talking cake reading out the captions"><br><b>The hall.</b> Built in WebGL behind real buttons and captions. Lights follow whoever sings.</td>
+<td width="50%"><img src="docs/media/singing.jpg" alt="Four singers in front of a fire, with a talking cake reading out the captions"><br><b>The hall.</b> Built in WebGL behind real buttons and captions. Lights follow whoever sings.</td>
 <td width="50%"><img src="docs/media/conduct.jpg" alt="The conducting game, with the next notes shown as numbers"><br><b>Conducting.</b> The next notes hang in the air as lamps. Nothing is timed.</td>
 </tr>
 <tr>
@@ -58,15 +123,17 @@ Say it out loud or type it. On the public stage the sending is pretend. At home 
 </tr>
 <tr>
 <td><img src="docs/media/stage-door.jpg" alt="A table of every singer, why they are here and who decided"><br><b>The stage door.</b> Why each singer is here, how badly they sing, and who decided.</td>
-<td><img src="docs/media/phones.jpg" alt="Three phone screens: the door, the hall and the conducting game"><br><b>On a phone.</b> The same show in your hand.</td>
+<td><img src="docs/media/phones.jpg" alt="Three phone screens: the door, the hall and the letter"><br><b>On a phone.</b> The same show in your hand.</td>
 </tr>
 </table>
 
 **It works for everyone.** Every word is captioned. A keyboard is enough. If you ask for less motion, the hall stays still. Without WebGL you get a flat, drawn stage with the same buttons.
 
-## Try it on a Mac or Linux, with no account
+<img src="docs/media/stitch.svg" width="100%" alt="">
 
-You need Python 3.10 to 3.13 and `ffmpeg`. On Linux you also need `espeak-ng` for the stand-in voices, plus a C++ compiler and the Python headers. On Debian and Ubuntu, `bin/setup` installs all of it.
+## Try it with no account
+
+On a Mac or Linux you need Python 3.10 to 3.13 and `ffmpeg`. On Linux you also need `espeak-ng` for the stand-in voices, plus a C++ compiler and the Python headers. On Debian and Ubuntu, `bin/setup` installs all of it.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -74,13 +141,9 @@ export CAROL_LOCAL=1
 .venv/bin/python bin/rehearse                              # the invented choir learns its parts
 .venv/bin/python -m uvicorn app.main:app --port 8080       # http://localhost:8080
 .venv/bin/python -m tests.local_home                       # the private side, pretend inbox, port 8081
-.venv/bin/python -m unittest                               # every test
+bin/test                                                   # every test
 .venv/bin/python bin/check_page.py                         # the whole show in Chrome, by keyboard. See the top of the file
 ```
-
-## What it can't do: send mail
-
-`app/gateway.py` can call four Gmail tools: search, read a thread, read a message, create a draft. It uses only Gmail's self-mode address, which offers no send, reply or forward tool.
 
 ## How it decides
 
@@ -91,30 +154,19 @@ export CAROL_LOCAL=1
 | How badly they sing | Days waited, nothing else | [music/pitch.py](music/pitch.py) |
 | When they leave as "answered" | Code, from your sent mail. You can also let someone go, but that never counts as answered | [app/waiting.py](app/waiting.py) |
 
+**It has no way to send mail.** `app/gateway.py` can call four Gmail tools: search, read a thread, read a message, create a draft. It uses only Gmail's self-mode address, which offers no send, reply or forward tool.
+
 The stage door page shows who decided what, how many were waiting on day one and how many are left. If the model is down, the choir still sings, with stock verses. From there you can print the morning's programme and, at home, hear the season so far: the same chorus as the choir grew and shrank. More in [docs/waiting-list.md](docs/waiting-list.md).
 
-## Why this needs Sprites
+## Connect your own Gmail on the public site
 
-This is the design. The public choir and Deepgram have run on a Sprite. The mail side has not.
+You can swap the invented choir for people you haven't answered. [web/gmail.js](web/gmail.js) runs in your browser with Google's `gmail.metadata` permission: who wrote and when, never the words. It picks from songs that fit anybody, made by [app/yours.py](app/yours.py). Google hasn't reviewed the app and will warn you. [docs/GOOGLE.md](docs/GOOGLE.md) says how it was set up.
 
-- It works at 04:30 and can sleep the rest of the time.
-- Connectors hold the keys for Gmail, Deepgram and the model, so no key is on the machine.
-- Your mail stays on one Sprite. The public demo is a different one, copied before mail is connected. A visitor who connects their own Gmail there reads it in their own browser, and the Sprite never sees it.
+## Where your words go
 
-[bin/step0](bin/step0) and [bin/deploy](bin/deploy) set this up. The steps for the public choir have run on real Sprites. The mail steps have only met a pretend `fly`.
-
-## The Hack-mas prizes
-
-Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full table.
-
-| Prize | What Carol does for it |
-|---|---|
-| Grand, second | A personal agent that reads your inbox, decides with code and never sends |
-| Ugliest Sweater | Knitted sweaters, a cake that conducts, and singing that gets worse |
-| Deepgram | Speaks every line your private choir sings, and writes down your spoken reply |
-| Box | One folder a night: the date and two counts |
-| WorkOS | An audit line for each decision, saying whether you or code made it |
-| Pinecone | Eight numbers a night, so Carol can say which earlier night sounded most like this one |
+- **On the public site:** your mail goes from Google to your browser, and nowhere else.
+- **At home:** text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol.
+- **If you connect them:** Box gets one folder a night named with the date and two counts. WorkOS gets a line for each decision with a singer's number. Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
 
 ## How the choir sings
 
@@ -122,11 +174,26 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 
 **Your private choir** sings new lines every night, so for now it bends speech instead. Carol speaks each line, then the WORLD vocoder splits it into pitch, tone and breath. Code finds the syllables, places each on a note of the carol and stretches the vowels. A small band made in code plays underneath. Four recordings play as separate tracks, so one voice can leave while the rest carry on.
 
-## Things I only learned by building it
+### Things I only learned by building it
 
 - Stretching a sentence evenly over a tune sounds dreadful, and not in the funny way. Each syllable has to land on its note.
 - Four singers must count the same syllables. One stray "n" turned "answer us" into mush.
 - With six singers, a visitor could never reach the silence. Four is the right number.
+- A pretend inbox is always tidy. A real one hid everybody behind one day of mail.
+
+<img src="docs/media/stitch.svg" width="100%" alt="">
+
+## What is not proven
+
+- **Real mail on a Sprite.** On Dec 29 Fly.io's list of connectors had no Google Workspace for our account. The mail setup steps have only met a pretend `fly`.
+- **A reply sent while the choir was singing.** Both real replies were already in sent mail.
+- **A draft saved in a real Gmail.** Only the pretend one has received drafts.
+- **Many inboxes.** Two real Gmails have connected, and only one was checked closely. Without the words, the browser version can't tell a thank-you from a question, so you untick who doesn't belong.
+- **OpenRouter, Box, WorkOS and Pinecone** have not been called for real.
+- **Real phones, Safari and Firefox.** The hall and the game were checked in Chrome at computer and phone sizes. The game is hidden on phones shorter than 820 pixels.
+- **Your ears.** Nobody has yet judged the newest sounds.
+
+The full list is in [docs/local-results.md](docs/local-results.md).
 
 ## Find your way around
 
@@ -138,23 +205,7 @@ Nothing below has been called for real yet. [JUDGES.md](JUDGES.md) has the full 
 | `cast/` | The invented choir and its clips |
 | `film/` | A 73 second film, made with Remotion |
 | `tests/` | Invented mail, a pretend Gmail and a pretend `fly` |
-
-## Connect your own Gmail on the public site
-
-A visitor can swap the invented choir for people they haven't answered. [web/gmail.js](web/gmail.js) runs in their browser with Google's `gmail.metadata` permission: who wrote and when, never the words. It picks from songs that fit anybody, made by [app/yours.py](app/yours.py). It is on at the public site. [docs/GOOGLE.md](docs/GOOGLE.md) says how it was set up. **On Dec 30 one real Gmail connected and its choir came out. Finding a real reply has only been tested with a pretend Google.**
-
-## Results and known limits
-
-- Apart from that one Gmail in the browser, nothing here has met real mail, a real model, Box, WorkOS or Pinecone. On Dec 29 Fly.io's list of connectors had no Google Workspace for our account.
-- The 3D hall and the game were checked in Chrome at computer and phone sizes, not on a real phone.
-- The game is hidden on phones shorter than 820 pixels.
-- Nobody has yet judged the newest sounds by ear.
-
-The full list is in [docs/local-results.md](docs/local-results.md). For judges: [JUDGES.md](JUDGES.md).
-
-## Where your words go
-
-Text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol. If you connect Box, WorkOS or Pinecone to the private choir, Box gets one folder a night named with the date and two counts, WorkOS gets a line for each decision with a singer's number, and Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
+| `bin/` | [step0](bin/step0) and [deploy](bin/deploy) set up the Sprites |
 
 ## Licence
 

@@ -14,7 +14,7 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 
 ## What your agent does
 
-> Carol is a choir of the people you haven't answered. The longer you leave them, the worse they sing, and each one goes home when you write back. The public choir is invented. It runs on a Fly.io Sprite, is set to rehearse there every night, and uses the Deepgram connector. The private version, for your own inbox, is built and tested on invented mail only. It can write a draft but has no way to send one.
+> Carol is a choir of the people you haven't answered. The longer you leave them, the worse they sing, and each one goes home when you write back. The public choir is invented. It runs on a Fly.io Sprite, is set to rehearse there every night, and uses the Deepgram connector. The private version, for your own inbox, has been tried on one real inbox on a laptop, not yet on a Sprite. It can write a draft but has no way to send one.
 
 > Singing: CHiAKi (DiffSinger), https://chiaki.ch/en/character/chiaki
 
@@ -28,7 +28,7 @@ Anything in [square brackets] is not known yet. Fill it from real results only.
 >
 > Vocal: CHiAKi (DiffSinger)
 
-If Carol has run on your real mail by then, you can say so.
+You can say that Carol has met one real inbox. Don't say that it did so on a Sprite.
 
 ## Video, 60 seconds
 
@@ -47,7 +47,7 @@ If Carol has run on your real mail by then, you can say so.
 
 Use the invented cast, or get permission from anyone shown. Add captions. Don't fake the send or the bow.
 
-**No current recording.** The one from Dec 29 showed the old design and was removed on Dec 30.
+**Recorded on Dec 30:** `out/carol-demo-live.mp4` on the owner's laptop, 81 seconds, not in the repo. It shows the live public site. The choir is invented and the sends are pretend. Its last card says that the inbox version has not run on real mail, which is no longer true of the laptop runs, so change that card before posting.
 
 ## Before you make the code public
 

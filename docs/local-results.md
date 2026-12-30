@@ -1,6 +1,6 @@
 # What was tried without a Sprite, Dec 26 and 27
 
-**What has since run on a Sprite is in [checks.md](checks.md).** The rest of this page is from before.
+**What has since run on a Sprite is in [checks.md](checks.md).** What has met a real inbox is under [One real inbox](#one-real-inbox-dec-30). The rest of this page is from before.
 
 Steps 2 to 7 were built before Gate 0 passed, with the owner's agreement. **No gate has passed.** Nothing here ran on a Sprite, with real Gmail, with Deepgram or with a model. Voices were macOS stand-ins on the laptop and `espeak-ng` on Linux.
 
@@ -207,23 +207,48 @@ At home, the chorus is kept each time the choir changes, and joined into one rec
 
 ## Connect your Gmail in the browser, Dec 30
 
-Built and tested against a pretend Google. **On Dec 30 one real Gmail connected on the public site: it looked at 100 conversations, offered people, and their choir came out.** Finding a real reply has not been seen working yet, only with the pretend Google. The visitor's browser asks Google for who and when, picks up to four people, and dresses them as the four recorded voices. `tests/gmail_rules.mjs` checks who counts as waiting. `bin/check_page.py` connects the pretend Gmail by keyboard, writes back to three people, and fails if our server is sent a name or an address.
+Built and tested against a pretend Google. **On Dec 30 one real Gmail connected on the public site: it looked at 100 conversations, offered people, and their choir came out.** A second real Gmail showed that this was too few for a busy inbox: see [One real inbox](#one-real-inbox-dec-30). The visitor's browser asks Google for who and when, picks up to four people, and dresses them as the four recorded voices. `tests/gmail_rules.mjs` checks who counts as waiting. `bin/check_page.py` connects the pretend Gmail by keyboard, writes back to three people, and fails if our server is sent a name or an address.
 
 What it can't do:
 
 - It has no words to go on, so it can't tell a thank-you note from a question. You untick who doesn't belong.
-- It reads 100 conversations at a time and your last 80 sent messages. It can offer someone you answered long ago in another conversation.
+- It reads your last 80 sent messages, up to 40 conversations you wrote in, and your inbox 100 conversations at a time. It can offer someone you answered long ago in another conversation.
 - It only looks in the Primary tab. If that is empty, it looks in the whole inbox.
 - Everyone gets one of four voices and four lines that fit anybody. Names are shown, not sung.
 - Google shows a warning, because it hasn't reviewed the app. At most 100 people can ever sign in without that review.
 - Google may refuse work and school accounts, and may limit or stop the app.
+
+## One real inbox, Dec 30
+
+One of us tried Carol on their own Gmail. It holds no names, addresses or words here, on purpose. The recorded mail stays private, so the second half can't be repeated by anyone else.
+
+**In the browser, with live Gmail.** The live site first, then the fixed search from this repository on a laptop.
+
+| | Newest 100 conversations only | With the conversations you wrote in |
+|---|---|---|
+| Conversations opened | 100, all from about one day | 140, of which 121 were still in the inbox |
+| People offered | 0 | 6, waiting 22, 29, 48, 168, 313 and 357 days |
+
+- Pressing "Look further back" eight times on the live site, to 900 conversations and Nov 5, filled the list, which holds 12. Most of them were strangers.
+- Google slowed the search down 37 times. Carol waited and asked again, and every call was answered in the end: 223 for one search. It took a minute or more.
+- Every request made while searching went to `gmail.googleapis.com`. None went to our server.
+- Four of the six were chosen and sang, at 90, 50, 25 and 25 cents off the note.
+- **Not answered:** `check()` was asked about all six. It said no six times.
+- **Answered:** two people in that mailbox had been answered late, after 6 and 4 days. `waiting()` offered both of them as of just before the reply. `check()` then found each reply in live sent mail, and neither was offered as of just after it.
+- Not seen: a reply sent while the choir was on stage.
+
+**The private choir, on a laptop.** The code in `app/` ran on recorded answers from the same Gmail, read through a different Gmail connection. The model was Claude Sonnet 5.6, asked through Claude's own command line and not through OpenRouter. The voice was a stand-in. A script said "yes" at the audition.
+
+- **Today's inbox:** 54 conversations. Code passed 6 to the model, the model turned down 5, and one person was left, waiting 48 days. The rehearsal took 28 seconds, with 72 calls to Gmail and one to the model for the verse. They hadn't been answered, and they stayed.
+- **One old conversation, played back:** the clock was set to minutes before a real reply. The model said they were waiting, and was unsure if they were a person, so the audition asked "do you know this person?". They sang. The check before the reply let nobody go. The check after it marked them "answered", and nobody was left on stage.
+- **Another old conversation:** the model said its writer was not a person. The owner had answered it. With that opinion overruled by hand, the reply was found in the same way.
 
 ## Not measured
 
 - Whether anyone laughs, understands the words or notices a voice leaving
 - Safari, Firefox and real phones, including how they record sound
 - Cost of a night
-- An unattended night
+- A night with real mail on a Sprite
 
 ## Known limits, worst first
 

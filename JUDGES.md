@@ -1,6 +1,6 @@
 # For judges
 
-**Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** One real Gmail has connected in the browser. The private version has never been tried with real mail or a real model. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
+**Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Carol has met one real inbox, in the browser and on a laptop with a real model: [what happened](docs/local-results.md#one-real-inbox-dec-30). It has not yet read real mail on a Sprite. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
@@ -8,25 +8,25 @@ One minute: ring the bell, answer Meera, and listen for the missing voice.
 |---|---|---|
 | Box, WorkOS and Pinecone never get a name or a word of mail | [app/partners.py](app/partners.py) | `python -m unittest tests.test_partners` |
 | It can't send mail | [app/gateway.py](app/gateway.py) | `python -m unittest tests.test_gateway` |
-| Singers leave only after a real reply | [app/waiting.py](app/waiting.py) | `python -m unittest tests.test_waiting` |
-| A visitor can connect their own Gmail, and our server is told nothing. **One real Gmail has connected. Finding a real reply is only tested with a pretend Google** | [web/gmail.js](web/gmail.js) | `python -m unittest tests.test_yours` |
+| Singers leave as "answered" only after a reply in sent mail | [app/waiting.py](app/waiting.py) | `python -m unittest tests.test_waiting` |
+| A visitor can connect their own Gmail, and our server is told nothing. **Tried on a real inbox: six people waiting, two late replies found** | [web/gmail.js](web/gmail.js) | `python -m unittest tests.test_yours` |
 | The public stage has no mail routes | [app/server.py](app/server.py) | `python -m unittest tests.test_server` |
 | A failed model doesn't cancel the night | [app/night.py](app/night.py) | `python -m unittest tests.test_night` |
 | A keyboard is enough to answer everyone | [bin/check_page.py](bin/check_page.py) | See the top of that file. It takes about two minutes |
 | The stage won't go up if mail is connected | [bin/deploy](bin/deploy) | `python -m unittest tests.test_deploy` |
 | Pitch depends only on days waited | [music/pitch.py](music/pitch.py) | `python -m unittest tests.test_music` |
 
-These tests use invented mail, a pretend Gmail and a pretend `fly`. GitHub runs all of them on every pull request. What has not been tried for real is in [docs/local-results.md](docs/local-results.md).
+`bin/test` runs all of them at once. They use invented mail, a pretend Gmail and a pretend `fly`. GitHub runs all of them on every pull request. What has not been tried for real is in [docs/local-results.md](docs/local-results.md).
 
 ## What the contest asks, and where Carol stands
 
-Read from the live contest page, fly.io/hackmas, on December 27. The page gives two rules and the prizes. It gives no scoring sheet, so the right-hand column is our own reading.
+Read from the live contest page, fly.io/hackmas, on December 27 and again on December 30. The page gives two rules and the prizes. It gives no scoring sheet, so the right-hand column is our own reading.
 
 | The page says | Carol |
 |---|---|
-| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol`. `carol` is live and public. It is a copy of `carol-stage`, which still answers at the old, longer address. `carol-home` has passed the tests but serves nothing yet |
-| Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **Only Deepgram has been called for real** |
-| A personal agent | It reads your own inbox each night and works out who you haven't answered |
+| Runs on a Sprite | Written for two Sprites, `carol-home` and `carol`. `carol` is live and public, and its first scheduled night ran by itself at 04:30 on Dec 30. It is a copy of `carol-stage`, which still answers at the old, longer address. `carol-home` has passed the tests but serves nothing yet |
+| Uses at least one Sprites connector | Written for three: Google Workspace (Gmail in self mode), Deepgram and OpenRouter. No key is in the code. **Only Deepgram has been called through one.** It speaks and listens on the Sprite |
+| A personal agent | It reads your own inbox each night and works out who you haven't answered. Tried on one real inbox, on a laptop |
 | Built during Hack-mas | See the commit history |
 | A link to the code, a demo and a sentence or two | The code is here. A 73 second film of the invented cast is made from [film/](film/README.md). A demo of the live site on its Sprite is recorded, for the entry's post |
 
@@ -34,7 +34,7 @@ Read from the live contest page, fly.io/hackmas, on December 27. The page gives 
 |---|---|
 | Grand and second | One idea you get in a sentence, that works end to end, with the safety rules tested |
 | Ugliest Sweater: "the most gloriously tacky agent anyone builds: interface, design, concept" | A choir in ugly sweaters that sings worse the longer you ignore someone. A talking cake conducts, in a 3D hall. You can poke the singers, or conduct them yourself |
-| Deepgram | At home, every voice starts as Deepgram speech. A spoken reply is written down by Deepgram. The public choir's singing is CHiAKi, not Deepgram. **Speech and transcription both worked on a Sprite on Dec 29.** The private choir itself hasn't run with real mail |
+| Deepgram | At home, every voice starts as Deepgram speech. A spoken reply is written down by Deepgram. The public choir's singing is CHiAKi, not Deepgram. **Speech and transcription both worked on a Sprite on Dec 29.** The private choir hasn't yet used Deepgram and real mail together |
 | Box | The private choir keeps a "box office": one folder a night in your Box, named with the date and two counts. **Written, never run.** It is small: files can't be uploaded, because Box takes uploads on a second address that a connector may not reach |
 | WorkOS | Every decision goes to WorkOS Audit Logs: who decided (you or code) about which singer number. It backs the claim that only code marks someone "answered". **Written, never run** |
 | Pinecone | The private choir remembers what each night sounded like: eight numbers a night, made from how many sing, how long they have waited and how far off the note they are. Then it asks Pinecone which earlier night sounded most like tonight. No text is sent at all. **Written, never run** |
