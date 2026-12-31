@@ -37,6 +37,13 @@
       <small>Invented mail. The same rules your browser uses with Gmail. Nothing is sent or saved.</small>
     </div>
   </section>
+  <section id="recent" hidden aria-labelledby="recent-title">
+    <h2 id="recent-title">Recent rehearsals</h2>
+    <p id="results" role="status"></p>
+    <p id="latest"></p>
+    <p id="attempts"></p>
+    <p>The log shows up to 14 recent runs with invented mail. Calls count attempts, including failures. Carol can reuse recordings without a call. <a href="#rehearsal-log">Read the log</a></p>
+  </section>
   <section id="tally" hidden><h2 id="headline"></h2><p id="sums"></p></section>
   <section id="auditions" hidden><h2>Auditions</h2><p>Is this a real person who is waiting for you? "Not waiting now" lets them come back with a new letter. "Not a person" keeps that address out for good.</p><div></div></section>
   <section id="tonight" hidden><h2>Rehearse</h2>
@@ -52,7 +59,7 @@
   <section><h2>The choir</h2><div class="scroll" tabindex="0" role="region" aria-label="The choir"><table id="people">
     <thead><tr><th>Singer</th><th>Status</th><th>Days</th><th>Off key</th><th>Solo notes</th><th>Their words</th><th>Why they are here</th><th>Why they left</th><th>Who decided</th></tr></thead><tbody></tbody>
   </table></div><p id="credit" hidden></p><p><a href="/connect">Run your own Carol</a></p></section>
-  <section><h2>Rehearsal log</h2><div class="scroll" tabindex="0" role="region" aria-label="Rehearsal log"><table id="nights">
+  <section><h2 id="rehearsal-log" tabindex="-1">Rehearsal log</h2><div class="scroll" tabindex="0" role="region" aria-label="Rehearsal log"><table id="nights">
     <thead><tr><th>Started (UTC)</th><th>Result</th><th>Seconds</th><th>Calls made</th></tr></thead><tbody></tbody>
   </table></div></section>
 </main>

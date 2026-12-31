@@ -38,6 +38,11 @@ code { font: 600 1em/1.5 Inter, system-ui, sans-serif; color: #7a0a1c; overflow-
 #letters [aria-pressed=true] { background: #7a0a1c; box-shadow: 0 0 0 4px #7a0a1c; text-decoration: underline; text-underline-offset: 4px; }
 #letters button:focus-visible { outline: 3px solid #1b1410; outline-offset: 5px; }
 #verdict { font-weight: 600; min-height: 3.2em; }
+#recent { border-top: 5px solid #87132a; }
+#recent p { margin: 5px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#results { font-weight: 700; font-size: 18px; color: #7a0a1c; }
+#recent p:last-child { border-top: 1px dashed #1b141066; margin-top: 12px; padding-top: 10px; color: #5c4c3e; }
+#rehearsal-log { scroll-margin-top: 24px; }
 @media (max-width: 760px) {
   #fitting:not([hidden]) { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
   #wool svg { height: 172px; }

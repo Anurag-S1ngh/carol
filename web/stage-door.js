@@ -6,6 +6,22 @@ const clock = text => text ? text.replace('T', ' ').replace(/:\d\dZ$/, '') : '';
 const PITCHES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const pitch = note => PITCHES[note % 12] + (Math.floor(note / 12) - 1);
 const singers = n => `${n} ${n === 1 ? 'singer' : 'singers'}`;
+const result = n => n.running ? 'Rehearsing' : n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`;
+const callList = calls => Object.entries(calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ');
+
+function recent(nights) {
+  const latest = nights[0], calls = {};
+  const finished = nights.filter(n => n.ok).length, running = nights.filter(n => n.running).length;
+  for (const night of nights) {
+    for (const [name, count] of Object.entries(night.calls)) calls[name] = (calls[name] || 0) + count;
+  }
+  $('results').textContent = latest
+    ? `${finished} finished · ${nights.length - finished - running} failed · ${running} in progress`
+    : 'No rehearsals logged yet.';
+  $('latest').textContent = latest ? `Last started ${clock(latest.started_at)} UTC · ${result(latest)}` : '';
+  $('attempts').textContent = latest ? `Recorded calls · ${callList(calls) || 'none recorded'}` : '';
+  $('recent').hidden = false;
+}
 
 function row(table, ...cells) {
   const line = document.createElement('tr'), heads = $(table).tHead.rows[0].cells;
@@ -69,6 +85,7 @@ async function load() {
   let door;
   try { door = await look(); } catch { $('status').textContent = 'The log could not be read.'; return; }
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
+  if (door.mode === 'stage') recent(door.nights);
   if (door.mode === 'stage' && $('fitting').hidden) {
     import('./fitting.js').then(module => module.fit()).catch(() => {
       $('status').textContent += ' The sweater preview could not load. Refresh to try again.';
@@ -97,8 +114,7 @@ async function load() {
     `Waiting since ${p.since.slice(0, 10)}. ${p.signals.charAt(0).toUpperCase()}${p.signals.slice(1)}`,
     p.closed_at ? `${clock(p.closed_at)}: ${p.status_reason}` : p.status === 'quiet' ? p.status_reason : 'Still waiting', p.decided)));
   $('nights').tBodies[0].replaceChildren(...door.nights.map(n => row('nights',
-    clock(n.started_at), n.running ? 'Rehearsing' : n.ok ? 'Finished' : `Failed ${n.error || 'before it ended'}`, n.seconds?.toFixed(1) ?? '',
-    Object.entries(n.calls).filter(([, count]) => count).map(([name, count]) => `${name}: ${count}`).join(', ') || 'none')));
+    clock(n.started_at), result(n), n.seconds?.toFixed(1) ?? '', callList(n.calls) || (n.seconds == null ? 'unknown' : 'none'))));
 }
 async function thank() {  // whose voice it is, if last night's show has a credit
   try {

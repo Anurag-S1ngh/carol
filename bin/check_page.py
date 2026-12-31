@@ -294,6 +294,10 @@ async def fitting(chrome, url, size):
         await page.goto(url + "stage-door")
         days = page.get_by_role("slider", name="Days waiting")
         await days.wait_for(timeout=5000)
+        summary = page.get_by_role("region", name="Recent rehearsals")
+        assert "1 finished" in await summary.inner_text(timeout=2000)
+        assert "UTC" in await summary.inner_text()
+        assert await summary.get_by_role("link").get_attribute("href") == "#rehearsal-log"
         await days.focus()
         player = page.locator("#sample")
         await player.wait_for(timeout=5000)
