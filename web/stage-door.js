@@ -70,7 +70,9 @@ async function load() {
   try { door = await look(); } catch { $('status').textContent = 'The log could not be read.'; return; }
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
   if (door.mode === 'stage' && $('fitting').hidden) {
-    import('./fitting.js').then(module => module.fit());
+    import('./fitting.js').then(module => module.fit()).catch(() => {
+      $('status').textContent += ' The sweater preview could not load. Refresh to try again.';
+    });
   }
   $('tonight').hidden = door.mode !== 'home';
   if (door.nights[0]?.running) follow();

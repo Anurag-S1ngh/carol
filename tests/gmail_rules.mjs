@@ -154,3 +154,19 @@ test('a reply buried under newer sent mail still counts in the original conversa
     assert.equal(await check(singer), expected);
   }
 });
+
+test('a slow conversation cannot cover up a failed search with a progress message', async () => {
+  const updates = [];
+  globalThis.fetch = async url => {
+    const path = url.pathname.split('/me/')[1];
+    if (path === 'threads/broken') throw new TypeError('offline');
+    if (path === 'threads/slow') await new Promise(done => setTimeout(done, 20));
+    const body = {profile: {emailAddress: TO_ME}, messages: {}, threads: {threads: [{id: 'broken'}, {id: 'slow'}]},
+      'threads/slow': thread(mail(MEERA, TO_ME, 41))};
+    return {ok: true, json: async () => body[path]};
+  };
+  await assert.rejects(look(() => updates.push('progress'), NOW), /couldn't finish/i);
+  updates.push('retry');
+  await new Promise(done => setTimeout(done, 40));
+  assert.equal(updates.at(-1), 'retry');
+});

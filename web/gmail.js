@@ -67,14 +67,16 @@ const letter = (path, fields) => ask(path, {format: 'metadata', metadataHeaders:
 
 const conversation = id => letter(`threads/${id}`, `id,messages(${MESSAGE})`);
 
-async function each(items, work) {
+async function each(items, work, progress) {
   const found = [], line = items.entries();
-  let stopped = false;
+  let done = 0, stopped = false;
   await Promise.all(Array.from({length: 8}, async () => {
     for (const [i, item] of line) {
       if (stopped) break;
-      try { found[i] = await work(item); }
-      catch (error) {
+      try {
+        found[i] = await work(item);
+        if (!stopped) progress?.(++done, items.length);
+      } catch (error) {
         stopped = true;
         if (error instanceof SignedOut || tired(error)) throw error;
         throw new Error("Carol couldn't finish checking your mail. Please try again.");
@@ -173,12 +175,7 @@ export async function look(progress, now = Date.now(), further = false) {
   // In a busy inbox 100 conversations can be one day, so the ones you wrote in lately are opened too
   const talks = further ? [] : [...new Set(sent.map(m => m.threadId).filter(Boolean))].slice(0, TALKS);
   const found = [...new Set([...talks, ...(page.threads || []).map(t => t.id)])].filter(id => !threads.some(t => t.id === id));
-  let done = 0;
-  const opened = await each(found, async id => {
-    const thread = await conversation(id);
-    progress(++done, found.length);
-    return thread;
-  });
+  const opened = await each(found, conversation, progress);
   threads.push(...opened.filter(t => t.messages?.some(m => has(m, 'INBOX'))));  // archived means you are done with it
   next = page.nextPageToken;
   return {people: people(threads, me, sent, now), looked: threads.length, more: !!next};
