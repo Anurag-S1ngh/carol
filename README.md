@@ -61,11 +61,15 @@ On the [local stage](#try-it-with-no-account), ring the bell and answer all four
 
 After your own show, a separate scarf counts replies Carol found in Sent for the singers you chose. Days reflect the wait when you started. Dismissing someone adds no patch. The private home show has no scarf.
 
+**Knit this scarf** opens a printable pattern. Cast on 23 stitches, work the patches in order, then trace the gold and cream marks over the middle 17 stitches. Each chart has 12 rows. A repeated motif uses one chart. The PNG and pattern use the same stitch grid. Print a copy on A4 or Letter. We checked the page layout with the invented cast. We have yet to knit a physical sample.
+
 **Save PNG** downloads just the stitches. Anyone with the picture can infer the waiting bands. Exact days, names, dates and messages stay out of the file. The browser draws it locally with [scarf.js](web/scarf.js). There is no new Google permission, mail request or upload. Press Escape to return. The list below the picture gives the same information in text.
 
 Run `node --test tests/gmail_rules.mjs` to check the [matching rules](web/gmail.js) on invented mail. The browser check in [bin/check_page.py](bin/check_page.py) uses simulated Gmail and the invented choir. These checks do not establish a live Gmail run on a Sprite.
 
 ### Check the private rule yourself
+
+On your own private Sprite, [replay past Gmail replies](docs/private-replay.md) with `python3 bin/replay_mail.py ORG`. The command checks up to 20 Sent threads, keeps the rehearsal in memory and prints only counts. It creates no draft. The tests used invented mail. The live connector is still unverified.
 
 From the repository root, run this offline with Python 3.10 or later. It uses the standard library and an in-memory database.
 

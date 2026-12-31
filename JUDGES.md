@@ -6,6 +6,10 @@ On a fresh local stage, open **Stage door**. Move the slider and try the four le
 
 For the [reply scarf](README.md#knit-a-reply-scarf), answer all four invented singers on the local stage. Open **See the reply scarf** and save the PNG. Compare the 118-day snowflake with the five-day heart. The picture carries the waiting bands without names or exact days. The optional Gmail history uses only conversations already checked in your browser.
 
+Choose **Knit this scarf** and **Print pattern**. Each patch becomes a 12-row chart. Compare the cream stitches to the snowflake in the picture. The printed pattern leaves out exact waits.
+
+The [private Gmail rehearsal](docs/private-replay.md) checks historical replies in memory. We tested the controls offline. We have no live Sprite Gmail result to report.
+
 Run `python3 bin/check_departures.py` to verify the private reply rule offline. The [saved report](docs/departures.json) covers 114 cases that must keep the singer and six that must let her leave. The Stage door also summarises rehearsal attempts and links to the full log.
 
 One minute: ring the bell, answer Meera, and listen for the missing voice.
