@@ -21,7 +21,7 @@ class Rules(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_who_is_waiting_and_what_counts_as_a_reply(self):
         """tests/gmail_rules.mjs, against the very file the browser runs."""
-        done = subprocess.run(["node", "--test", "tests/gmail_rules.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        done = subprocess.run(["node", "--test", "tests/gmail_rules.mjs", "tests/scarf_rules.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 

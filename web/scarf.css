@@ -3,3 +3,28 @@
 #scarf li { padding: 5px 10px; background: #efe1bf; border-radius: 6px; }
 #scarf small { display: block; line-height: 1.45; }
 #scarf form { margin-top: 16px; }
+#scarf-knit { border-block: 1px dashed #9c7953; margin-block: 12px; }
+#scarf-knit summary { color: var(--pine); padding: 12px 0; font-weight: 700; }
+#scarf-knit summary:focus-visible { outline: 3px solid var(--pine); }
+#scarf-knit h3 { margin: 12px 0 0; }
+#scarf-knit p { margin: 8px 0; }
+#stitch-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; margin: 16px 0; }
+#stitch-charts table { border-collapse: collapse; text-align: center; font: 16px/1.35 monospace; break-inside: avoid; }
+#stitch-charts caption { text-transform: capitalize; font: bold 16px/2 var(--font); }
+#stitch-charts td { white-space: pre; font-weight: bold; }
+#stitch-charts tr:nth-child(odd) { background: #efe1bf; }
+#stitch-charts th { border-right: 1px solid currentColor; font-weight: normal; }
+@media print {
+  body:has(#scarf[open]), #scarf[open] {
+    position: static; margin: 0; padding: 0; width: auto; max-width: none; min-height: 0; max-height: none;
+    overflow: visible; background: white; color: black; box-shadow: none; font: 11pt/1.25 sans-serif;
+  }
+  body:has(#scarf[open]) > :not(#scarf), #scarf[open] > :not(#scarf-knit),
+  #scarf::backdrop, #scarf-knit summary, #print-scarf { display: none !important; }
+  #scarf-knit { border: 0; margin: 0; }
+  #scarf-knit::details-content { content-visibility: visible; }
+  #stitch-charts { grid-template-columns: 1fr 1fr; gap: 10pt; }
+  #stitch-charts table { font: 10pt/1.2 monospace; }
+  #stitch-charts caption { font: bold 11pt/1.6 sans-serif; }
+  #stitch-charts td { letter-spacing: 0.22em; }
+}

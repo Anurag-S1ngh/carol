@@ -8,21 +8,49 @@ const bands = {
   90: ['#095679', 'snowflake', [0x99, 0x5a, 0x3c, 0xff, 0x3c, 0x5a, 0x99]]
 };
 
+// A row runs across the scarf, from the top of the picture to the bottom.
+export function knitChart(days) {
+  const [, name, pattern] = bands[detuning(days)];
+  const colour = {heart: 'green', tree: 'red', letter: 'purple', snowflake: 'blue'}[name];
+  const rows = Array.from({length: 12}, (_, x) => Array.from({length: 17}, (_, y) => {
+    const edge = Math.min(y, 16 - y);
+    if (edge === 1 || (edge === 3 && x % 2 === 0)) return 'G';
+    return edge >= 5 && x >= 2 && x < 10 && (pattern[y - 5] & (1 << (x - 2))) ? 'C' : '.';
+  }).join(''));
+  return {name, colour, rows};
+}
+
+function chartTable({name, colour, rows}) {
+  const table = document.createElement('table');
+  table.createCaption().textContent = `${name} · ${colour}`;
+  rows.forEach((stitches, i) => {
+    const row = table.insertRow(), number = document.createElement('th');
+    number.scope = 'row';
+    number.textContent = i + 1;
+    row.append(number);
+    const cell = row.insertCell();
+    cell.textContent = stitches;
+    const positions = symbol => [...stitches].flatMap((s, j) => s === symbol ? [j + 1] : []).join(', ');
+    cell.setAttribute('aria-label', `Gold at ${positions('G')}. Cream at ${positions('C') || 'no stitches'}.`);
+  });
+  return table;
+}
+
 function knit(canvas, days) {
+  const charts = days.map(knitChart);
   const cols = 12 * days.length, wool = '#ffefca', gold = '#ffb829';
   canvas.width = (cols + 8) * 12;
   canvas.height = 17 * 12;
   const ctx = canvas.getContext('2d');
   ctx.lineCap = 'round';
   for (let x = -4; x < cols + 4; x++) {
-    const [base, , pattern] = bands[detuning(days[Math.max(0, Math.min(days.length - 1, Math.floor(x / 12)))])];
+    const [base] = bands[detuning(days[Math.max(0, Math.min(days.length - 1, Math.floor(x / 12)))])];
     for (let y = 0; y < 17; y++) {
-      const edge = Math.min(y, 16 - y), col = x % 12;
+      const edge = Math.min(y, 16 - y);
       const fringe = x < 0 || x >= cols;
       if (fringe && (y % 2 || edge === 0 || ((x === -4 || x === cols + 3) && y % 4))) continue;
-      const motif = edge >= 5 && col >= 2 && col < 10 && (pattern[y - 5] & (1 << (col - 2)));
-      const stripe = edge === 1 || (edge === 3 && x % 2 === 0);
-      const colour = fringe ? (y % 4 ? base : gold) : motif ? wool : stripe ? gold : base;
+      const colour = fringe ? (y % 4 ? base : gold)
+        : {C: wool, G: gold, '.': base}[charts[Math.floor(x / 12)].rows[x % 12][y]];
       ctx.save();
       ctx.translate((x + 4) * 12, y * 12);
       ctx.fillStyle = colour;
@@ -41,12 +69,18 @@ function knit(canvas, days) {
       ctx.restore();
     }
   }
+  return charts;
 }
 
 export function openScarf(waits, kind) {
   const dialog = document.getElementById('scarf'), canvas = dialog.querySelector('canvas');
   const days = waits.map(w => w.days).sort((a, b) => b - a).slice(0, 8);
-  knit(canvas, days);
+  const charts = knit(canvas, days);
+  dialog.querySelector('#patch-order').textContent = charts.map(c => c.name).join(' → ');
+  const unique = new Map(charts.map(c => [c.name, c]));
+  dialog.querySelector('#stitch-charts').replaceChildren(...Array.from(unique.values(), chartTable));
+  dialog.querySelector('#print-scarf').onclick = () => window.print();
+  dialog.querySelector('details').open = false;
   dialog.querySelector('strong').textContent = kind === 'past'
     ? `${waits.length} past ${waits.length === 1 ? 'wait' : 'waits'} ended`
     : `${waits.length} ${kind} ${waits.length === 1 ? 'reply' : 'replies'}`;
