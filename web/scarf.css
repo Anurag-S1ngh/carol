@@ -1,0 +1,5 @@
+#scarf canvas { display: block; width: 100%; max-height: 180px; object-fit: contain; margin: 18px auto; }
+#scarf ol { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+#scarf li { padding: 5px 10px; background: #efe1bf; border-radius: 6px; }
+#scarf small { display: block; line-height: 1.45; }
+#scarf form { margin-top: 16px; }

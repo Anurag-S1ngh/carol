@@ -1,7 +1,7 @@
 // The rules a visitor's browser uses to decide who is waiting. Run by tests/test_yours.py. All mail here is invented.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {addresses, answered, check, choir, firstName, look, people, signIn, waiting} from '../web/gmail.js';
+import {addresses, answered, answeredWaits, check, choir, firstName, look, people, signIn, waiting} from '../web/gmail.js';
 
 const NOW = Date.parse('2026-12-30T12:00:00Z'), DAY = 864e5, ME = new Set(['me@home.example']);
 let made = 0;
@@ -61,6 +61,37 @@ test('one person sings once, and people you have written to come first', () => {
   assert.deepEqual(found.map(p => [p.name, p.days, p.known]), [['Meera', 41, true], ['Gus', 90, false]]);
 });
 
+test('answered waits count one direct reply per person and episode, not every reminder or follow-up', () => {
+  const first = mail(MEERA, TO_ME, 41), reply = mine(MEERA.toUpperCase(), 30);
+  const talk = thread(reply, first, mail(MEERA, TO_ME, 40), mine(MEERA, 29), mail(MEERA, TO_ME, 17), mine(MEERA, 10));
+  const before = structuredClone(talk);
+  assert.deepEqual(answeredWaits([talk, structuredClone(talk)], ME), [{days: 11}, {days: 7}]);
+  assert.deepEqual(talk, before);
+});
+test('a short reply resets the clock, a copy does not, and waits stay in their original thread', () => {
+  const gus = 'gus@friend.example';
+  const talk = thread(mail(MEERA, TO_ME, 20), mine(MEERA, 19), mail(MEERA, TO_ME, 12), mail(gus, TO_ME, 10),
+    mine(gus, 5, {Cc: MEERA}), mine(MEERA, 3));
+  assert.deepEqual(answeredWaits([talk, thread(mail(MEERA, TO_ME, 40)), thread(mine(MEERA, 0))], ME),
+    [{days: 5}, {days: 9}]);
+});
+test('one group reply ends two waits when both people are direct recipients', () => {
+  const gus = 'gus@friend.example';
+  const talk = thread(mail(MEERA, TO_ME, 20), mail(gus, TO_ME, 10), mine(`${MEERA}, ${gus}`, 5));
+  assert.deepEqual(answeredWaits([talk], ME), [{days: 15}, {days: 5}]);
+});
+test('only qualifying personal messages followed by Sent mail count, for three to 365 days', () => {
+  const waits = (days, more = {}, sent = {}, to = TO_ME) =>
+    answeredWaits([thread(mail(MEERA, to, days, more), mine(MEERA, 0, sent))], ME);
+  for (const days of [3, 365]) assert.deepEqual(waits(days), [{days}]);
+  for (const days of [2.9, 366, -3]) assert.deepEqual(waits(days), []);
+  for (const more of [{'List-Id': 'list'}, {'Auto-Submitted': 'auto-generated'}, {labels: ['TRASH']}])
+    assert.deepEqual(waits(9, more), []);
+  for (const labels of [['SENT', 'DRAFT'], ['SENT', 'TRASH'], ['INBOX']]) assert.deepEqual(waits(9, {}, {labels}), []);
+  assert.deepEqual(waits(9, {}, {}, 'other@home.example'), []);
+  assert.deepEqual(answeredWaits([thread(mail('billing@x.example', TO_ME, 4), mine('billing@x.example', 0))], ME), []);
+});
+
 const level = cents => ({cents_off: cents, solo: 's', alone: 'a', refrain_parts: {}});
 const songs = {people: Object.fromEntries(['juno', 'cora', 'orpheus', 'zeus'].map((n, i) => [n, {verse: n, verse_times: [], notes: [],
   levels: {0: level(0), 25: level(i % 2 ? -25 : 25), 50: level(i % 2 ? -50 : 50), 90: level(i % 2 ? -90 : 90)}}])),
@@ -114,7 +145,10 @@ test('a busy inbox does not bury someone you write to', async () => {
   const first = await look(() => {}, NOW);
   assert.deepEqual(first.people.map(p => [p.name, p.days]), [['Gus', 48]]);
   assert.equal(first.looked, 2);  // what you archived is done with, so it isn't counted
-  assert.equal((await look(() => {}, NOW, true)).looked, 3);
+  assert.deepEqual(first.answeredWaits, [{days: 10}]);
+  const further = await look(() => {}, NOW, true);
+  assert.equal(further.looked, 3);
+  assert.deepEqual(further.answeredWaits, [{days: 10}]);
   assert.equal(opened.filter(id => id === 'talk').length, 1);  // never opened twice
 });
 

@@ -3,6 +3,7 @@ import {paintHall, paintNight} from './scenery.js';
 import * as sound from './sound.js';
 import * as depth from './depth.js';
 import * as conduct from './conduct.js';
+import {openScarf, saveScarf} from './scarf.js';
 import * as gmail from './gmail.js';
 
 const $ = id => document.getElementById(id);
@@ -274,6 +275,7 @@ async function silence(justNow) {
   if (more) pointTo(show.auditions ? `${people(show.auditions)} to audition` : `${show.quiet} waiting quietly`);
   $('bell').hidden = true;
   $('after-show').hidden = false;
+  $('keepsake').hidden = !completed.size;
   $('again').hidden = $('share').hidden = !show.invented && !show.yours;
   $('write').hidden = !show.invented;
   if (show.yours) {
@@ -434,7 +436,7 @@ async function save() {
         line.textContent = `To ${to}: ${mail.body}`;
         return line;
       }));
-      if (found.left) leave(asked);
+      if (found.left) verified(asked);
     } else {
       status('Saving…');
       const {url} = await api(`/api/waiting/${asked.id.slice(1)}/draft`, {body: words});
@@ -446,11 +448,18 @@ async function save() {
   } catch (error) { status(error.message); } finally { $('save').disabled = false; }
 }
 
+const completed = new Map();
+function verified(singer) {
+  if (!singers.includes(singer)) return;
+  if (show.invented || show.yours) completed.set(singer.id, {days: singer.days});
+  leave(singer);
+}
+
 async function check(asked, loud) {
   if (!singers.includes(asked)) return clearInterval(watching);
   if (loud) status('Checking your sent mail.');
   try {
-    if (show.yours ? await gmail.check(asked) : (await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) leave(asked);
+    if (show.yours ? await gmail.check(asked) : (await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) verified(asked);
     else if (loud) status(`No reply found in the mail checked. ${asked.name} stays.`);
   } catch (error) {
     if (!(error instanceof gmail.SignedOut)) { if (loud) status(error.message); return; }
@@ -557,7 +566,11 @@ async function openYours() {
   try { await gmail.prepare(show.google); $('sign-in').disabled = false; } catch (error) { yours(error.message); }
 }
 
-function offer({people, looked, more}) {
+function offer({people, looked, more, answeredWaits}) {
+  const history = $('history');
+  history.hidden = !answeredWaits.length;
+  history.textContent = `See the scarf · ${answeredWaits.length} past ${answeredWaits.length === 1 ? 'wait' : 'waits'} ended`;
+  history.onclick = () => openScarf(answeredWaits, 'past');
   const ticked = new Set([...$('waiting').querySelectorAll(':checked')].map(box => box.value)), first = !found.length;
   found = people.slice(0, 12);
   $('waiting').replaceChildren(...found.map(p => {
@@ -630,6 +643,8 @@ const settled = new ResizeObserver(paint);  // the house has to stand where the 
 document.fonts.ready.then(paint);
 $('bell').addEventListener('click', openDoor);
 $('doorway').addEventListener('click', () => $('bell').hidden || $('bell').click());  // people click the door too
+$('keepsake').addEventListener('click', () => openScarf([...completed.values()], show.invented ? 'pretend' : 'verified'));
+$('save-scarf').addEventListener('click', saveScarf);
 $('again').addEventListener('click', () => location.reload());
 $('share').addEventListener('click', async () => {
   const link = {title: 'Carol', text: "Every voice in this choir is someone you haven't answered.", url: location.origin + '/'};

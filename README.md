@@ -44,6 +44,27 @@ Open **Stage door** on a [local public stage](#try-it-with-no-account). This ver
 
 **Recent rehearsals** on that page shows up to 14 runs, their outcomes, the latest UTC start and call counts. Open the log to check individual runs. Counts include attempts that failed. Reusing a recording takes no new call.
 
+### Knit a reply scarf
+
+On the [local stage](#try-it-with-no-account), ring the bell and answer all four invented singers. When the house goes quiet, choose **See the reply scarf**. Read the patches from left to right, longest wait first. The same clock that put a singer off key picks the stitch.
+
+<img src="docs/media/reply-scarf.png" width="520" alt="A knitted scarf for four pretend replies. A snowflake marks 118 days, a letter 41, a tree 23 and a heart five.">
+
+| Days waiting | Pitch difference | Patch |
+|---|---|---|
+| 3–6 | In tune | Green heart |
+| 7–29 | 25 cents | Red tree |
+| 30–89 | 50 cents | Purple letter |
+| 90 or more | 90 cents | Blue snowflake |
+
+**With your own Gmail**, you may see a scarf before anyone sings. Carol looks for waits you already ended in the inbox conversations it opened. It starts with the first personal message and stops when a later message in Sent puts that person in To. Reminders keep the original start. A group reply can end several waits. The scarf shows up to eight of the longest waits from 3 to 365 days. It misses archived conversations and replies sent in another thread. It is a sample of the mail checked.
+
+After your own show, a separate scarf counts replies Carol found in Sent for the singers you chose. Days reflect the wait when you started. Dismissing someone adds no patch. The private home show has no scarf.
+
+**Save PNG** downloads just the stitches. Anyone with the picture can infer the waiting bands. Exact days, names, dates and messages stay out of the file. The browser draws it locally with [scarf.js](web/scarf.js). There is no new Google permission, mail request or upload. Press Escape to return. The list below the picture gives the same information in text.
+
+Run `node --test tests/gmail_rules.mjs` to check the [matching rules](web/gmail.js) on invented mail. The browser check in [bin/check_page.py](bin/check_page.py) uses simulated Gmail and the invented choir. These checks do not establish a live Gmail run on a Sprite.
+
 ### Check the private rule yourself
 
 From the repository root, run this offline with Python 3.10 or later. It uses the standard library and an in-memory database.

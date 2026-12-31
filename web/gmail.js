@@ -126,16 +126,53 @@ export function firstName(name, address) {
 // You sent it, and to them, after they wrote. A copy (Cc) is not an answer
 export const answered = (message, address, since) => isMine(message) && when(message) > since && listed(message, 'To').includes(address);
 
+function chronological(thread) {
+  return (thread.messages || []).filter(m => !has(m, 'DRAFT') && !has(m, 'TRASH') && m.internalDate && Number.isFinite(when(m)))
+    .sort((a, b) => when(a) - when(b));
+}
+
+function personalSender(message, me) {
+  const from = addresses(header(message, 'From'))[0], to = listed(message, 'To', 'Cc');
+  if (!from || me.has(from.address) || AUTOMATIC.test(from.address.split('@')[0])) return null;
+  if (header(message, 'List-Id') || header(message, 'List-Unsubscribe') || /bulk|list|junk/i.test(header(message, 'Precedence'))) return null;
+  if (!/^(no)?$/i.test(header(message, 'Auto-Submitted').trim())) return null;
+  if (to.length > 10 || !to.some(address => me.has(address))) return null;
+  return from;
+}
+
+// Replay only the conversations already open in this tab. A direct reply closes the
+// whole wait, even when it was too short or too long to count. Keep only its length.
+export function answeredWaits(threads, me) {
+  const waits = [], counted = new Set();
+  for (const thread of threads) {
+    const pending = new Map();
+    for (const message of chronological(thread)) {
+      if (!isMine(message)) {
+        const from = personalSender(message, me);
+        if (from && !pending.has(from.address)) pending.set(from.address, when(message));
+        continue;
+      }
+      for (const address of listed(message, 'To')) {
+        const since = pending.get(address);
+        if (since === undefined || !answered(message, address, since)) continue;
+        pending.delete(address);
+        const days = Math.floor((when(message) - since) / DAY);
+        const episode = JSON.stringify([thread.id, address, since]);
+        if (days < 3 || days > 365 || counted.has(episode)) continue;
+        counted.add(episode);
+        waits.push({days});
+      }
+    }
+  }
+  return waits;
+}
+
 // The person waiting in this conversation, or null. The same rules as candidate() in app/waiting.py, without the words
 export function waiting(thread, me, sent, now) {
-  const messages = (thread.messages || []).filter(m => !has(m, 'DRAFT') && !has(m, 'TRASH') && m.internalDate).sort((a, b) => when(a) - when(b));
-  const newest = messages.at(-1);
+  const messages = chronological(thread), newest = messages.at(-1);
   if (!newest || isMine(newest)) return null;
-  const from = addresses(header(newest, 'From'))[0], to = listed(newest, 'To', 'Cc');
-  if (!from || me.has(from.address) || AUTOMATIC.test(from.address.split('@')[0])) return null;
-  if (header(newest, 'List-Id') || header(newest, 'List-Unsubscribe') || /bulk|list|junk/i.test(header(newest, 'Precedence'))) return null;
-  if (!/^(no)?$/i.test(header(newest, 'Auto-Submitted').trim())) return null;
-  if (to.length > 10 || !to.some(address => me.has(address))) return null;
+  const from = personalSender(newest, me);
+  if (!from) return null;
   const last = Math.max(0, ...[...messages, ...sent].filter(m => answered(m, from.address, 0)).map(when));
   const theirs = messages.filter(m => !isMine(m) && when(m) > last && addresses(header(m, 'From'))[0]?.address === from.address);
   if (!theirs.length) return null;
@@ -182,7 +219,7 @@ export async function look(progress, now = Date.now(), further = false) {
   const opened = await each(found, conversation, progress);
   threads.push(...opened.filter(t => t.messages?.some(m => has(m, 'INBOX'))));  // archived means you are done with it
   next = page.nextPageToken;
-  return {people: people(threads, me, sent, now), looked: threads.length, more: !!next};
+  return {people: people(threads, me, sent, now), answeredWaits: answeredWaits(threads, me), looked: threads.length, more: !!next};
 }
 
 export async function check(singer) {  // have you written back?
