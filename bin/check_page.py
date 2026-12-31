@@ -295,9 +295,15 @@ async def fitting(chrome, url, size):
         days = page.get_by_role("slider", name="Days waiting")
         await days.wait_for(timeout=5000)
         await days.focus()
+        player = page.locator("#sample")
+        await player.wait_for(timeout=5000)
+        clips = set()
         for key, wanted in [("Home", "in tune"), ("End", "90 cents")]:
             await page.keyboard.press(key)
             assert wanted in await page.locator("#stitches").inner_text()
+            clips.add(await player.get_attribute("src"))
+        assert len(clips) == 2
+        await player.evaluate("audio => audio.play()")
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for choice in ("Draft", "Cc", "Too early", "Reply"):
             await page.keyboard.press("Tab")
@@ -306,6 +312,7 @@ async def fitting(chrome, url, size):
             gone = choice == "Reply"
             assert ("went home" if gone else "stays") in await page.locator("#verdict").inner_text()
             assert (await page.locator("#wool .figure").count() == 0) == gone
+        assert await player.is_hidden() and await player.evaluate("audio => audio.paused")
         assert not outside, outside
         print(size, "Meera left only for the direct reply")
         return True

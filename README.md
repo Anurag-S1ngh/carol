@@ -30,7 +30,7 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 | **Built during Hack-mas** | First commit on Dec 26 | ✅ [Commit history](https://github.com/Anurag-S1ngh/carol/commits/main) |
 | **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), MIT [licence](LICENSE) |
 
-**Can you get Meera home?** Run [the public stage locally](#try-it-with-no-account) and open **Stage door**. Slide from 3 days to 120 and watch the bulbs appear. Try a draft, a copy and a letter sent too early. Only a later reply addressed to Meera leaves footprints. This uses the [same check](web/gmail.js) as your browser, with invented mail. The live Sprite needs a new deploy to show it.
+**Can you get Meera home?** Run [the public stage locally](#try-it-with-no-account) and open **Stage door**. Listen at 3 days, then at 120. Watch her sweater light up and hear her go off key. Try a draft, a copy and a letter sent too early. Only a later reply addressed to Meera leaves footprints. This uses the [same check](web/gmail.js) as your browser, with invented mail. The live Sprite needs a new deploy to show it.
 
 **What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
 

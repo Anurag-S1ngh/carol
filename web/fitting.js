@@ -11,20 +11,31 @@ const letters = {
   reply: ['SENT', MEERA, now, 'Found in Sent, addressed to Meera after she wrote.']
 };
 
+let voice, gone = false;
+function listen() {
+  if (!voice) return;
+  const sample = $('sample');
+  const clip = voice.levels[detuning($('days').valueAsNumber)].solo;
+  if (gone) { sample.pause(); sample.currentTime = 0; }
+  if (clip !== sample.getAttribute('src')) sample.src = clip;
+  $('listen').hidden = gone;
+}
+
 function tryLetter(choice) {
   const days = $('days').valueAsNumber;
   const [label, to, date, why] = letters[choice];
   const message = {labelIds: [label], internalDate: String(date), payload: {headers: [
     {name: 'To', value: to}, {name: 'Cc', value: choice === 'cc' ? MEERA : ''}
   ]}};
-  const left = answered(message, MEERA, now - days * DAY);
-  if (left) $('wool').replaceChildren(drawFootprints());
+  gone = answered(message, MEERA, now - days * DAY);
+  if (gone) $('wool').replaceChildren(drawFootprints());
   else if (!$('wool').querySelector('.figure')) $('wool').replaceChildren(drawSinger({id: 'w1', sweater: sweater(days, 1, 0)}));
-  $('verdict').textContent = why + (left ? ' Meera went home.' : ' Meera stays.');
+  listen();
+  $('verdict').textContent = why + (gone ? ' Meera went home.' : ' Meera stays.');
   for (const button of $('letters').children) button.setAttribute('aria-pressed', button.value === choice);
 }
 
-export function fit() {
+export async function fit() {
   let previous;
   function wait() {
     const days = $('days').valueAsNumber, cents = detuning(days);
@@ -40,4 +51,12 @@ export function fit() {
   for (const button of $('letters').children) button.addEventListener('click', () => tryLetter(button.value));
   wait();
   $('fitting').hidden = false;
+  try {
+    const response = await fetch('/api/yours');
+    if (!response.ok) return;
+    const songs = await response.json();
+    voice = songs.people[songs.seats[1][0]];
+    $('lyric').textContent = `“${voice.verse}” · CHiAKi (DiffSinger)`;
+    listen();
+  } catch { /* The letter check works without the recordings. */ }
 }
