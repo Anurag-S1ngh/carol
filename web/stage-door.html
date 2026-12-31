@@ -15,6 +15,24 @@
   <h1>Stage door</h1>
   <p id="note">Why each singer is here, how badly they sing, and why they left. Code and you decide. The model only gives an opinion: is this a person, are they waiting, is it sensitive, what is it about, which words to quote, and a verse to sing.</p>
   <p id="status" role="status"></p>
+  <section id="fitting" hidden aria-labelledby="fitting-title">
+    <div id="wool" aria-hidden="true"></div>
+    <div>
+      <h2 id="fitting-title">Can you get Meera home?</h2>
+      <p>She asked for the wedding photos. Every week you wait adds a bulb. Move the slider to start with a draft. Which letter lets her leave?</p>
+      <label for="days">Days waiting</label> <strong id="age"></strong>
+      <input id="days" type="range" min="3" max="120" value="41">
+      <div id="stitches"></div>
+      <div id="letters" role="group" aria-label="Try a letter">
+        <button value="draft">Draft</button>
+        <button value="cc">Cc</button>
+        <button value="old">Too early</button>
+        <button value="reply">Reply</button>
+      </div>
+      <p id="verdict" role="status"></p>
+      <small>Invented mail. The same rules your browser uses with Gmail. Nothing is sent or saved.</small>
+    </div>
+  </section>
   <section id="tally" hidden><h2 id="headline"></h2><p id="sums"></p></section>
   <section id="auditions" hidden><h2>Auditions</h2><p>Is this a real person who is waiting for you? "Not waiting now" lets them come back with a new letter. "Not a person" keeps that address out for good.</p><div></div></section>
   <section id="tonight" hidden><h2>Rehearse</h2>

@@ -30,6 +30,8 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 | **Built during Hack-mas** | First commit on Dec 26 | ✅ [Commit history](https://github.com/Anurag-S1ngh/carol/commits/main) |
 | **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), MIT [licence](LICENSE) |
 
+**Can you get Meera home?** Run [the public stage locally](#try-it-with-no-account) and open **Stage door**. Slide from 3 days to 120 and watch the bulbs appear. Try a draft, a copy and a letter sent too early. Only a later reply addressed to Meera leaves footprints. This uses the [same check](web/gmail.js) as your browser, with invented mail. The live Sprite needs a new deploy to show it.
+
 **What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
 
 ## Why it needs a Sprite and its connectors
@@ -188,6 +190,7 @@ You can swap the invented choir for people you haven't answered. [web/gmail.js](
 - **Real mail on a Sprite.** On Dec 29 Fly.io's list of connectors had no Google Workspace for our account. The mail setup steps have only met a pretend `fly`.
 - **A reply sent while the choir was singing.** Both real replies were already in sent mail.
 - **A draft saved in a real Gmail.** Only the pretend one has received drafts.
+- **Busy inboxes.** Your browser starts with up to 80 sent messages. When you check a reply it reads the newest 10 and, if needed, reopens the original conversation. A reply in another conversation outside those samples can still be missed. An interrupted search now asks you to try again.
 - **Many inboxes.** Two real Gmails have connected, and only one was checked closely. Without the words, the browser version can't tell a thank-you from a question, so you untick who doesn't belong.
 - **OpenRouter, Box, WorkOS and Pinecone** have not been called for real.
 - **Real phones, Safari and Firefox.** The hall and the game were checked in Chrome at computer and phone sizes. The game is hidden on phones shorter than 820 pixels.

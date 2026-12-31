@@ -266,7 +266,7 @@ async def connect(chrome, url):
             assert link.startswith("https://mail.google.com/mail/"), link
             await visitor.tab_to("#wrote-back")
             await page.keyboard.press("Enter")
-            await visitor.until(f"{who} stays until there is a reply", "document.getElementById('reply-status').textContent.includes('Not in your sent mail yet')")
+            await visitor.until(f"{who} stays until there is a reply", "document.getElementById('reply-status').textContent.includes('No reply found in the mail checked')")
             replies.append(f"{who.lower()}@friend.example")
             await page.keyboard.press("Enter")
             if left:
@@ -284,6 +284,35 @@ async def connect(chrome, url):
         return False
 
 
+async def fitting(chrome, url, size):
+    """Try to send Meera home without a mailbox."""
+    context = await chrome.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce")
+    page = await context.new_page()
+    outside = []
+    page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(url) or r.method != "GET" else None)
+    try:
+        await page.goto(url + "stage-door")
+        days = page.get_by_role("slider", name="Days waiting")
+        await days.wait_for(timeout=5000)
+        await days.focus()
+        for key, wanted in [("Home", "in tune"), ("End", "90 cents")]:
+            await page.keyboard.press(key)
+            assert wanted in await page.locator("#stitches").inner_text()
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for choice in ("Draft", "Cc", "Too early", "Reply"):
+            await page.keyboard.press("Tab")
+            assert choice in await page.evaluate("document.activeElement.innerText")
+            await page.keyboard.press("Enter")
+            gone = choice == "Reply"
+            assert ("went home" if gone else "stays") in await page.locator("#verdict").inner_text()
+            assert (await page.locator("#wool .figure").count() == 0) == gone
+        assert not outside, outside
+        print(size, "Meera left only for the direct reply")
+        return True
+    finally:
+        await context.close()
+
+
 async def main():
     found = next(filter(None, map(shutil.which, ("google-chrome", "chromium", "chromium-browser"))), None)
     if not found:
@@ -291,7 +320,8 @@ async def main():
     with stage() as url:
         async with async_playwright() as tools:
             chrome = await tools.chromium.launch(executable_path=found)
-            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url), connect(chrome, url))
+            good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url), connect(chrome, url),
+                                        *(fitting(chrome, url, size) for size in SIZES))
             await chrome.close()
     print("ok" if all(good) else "FAILED")
     return all(good)

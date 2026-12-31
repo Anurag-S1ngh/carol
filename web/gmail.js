@@ -65,10 +65,21 @@ async function ask(path, query = {}) {
 
 const letter = (path, fields) => ask(path, {format: 'metadata', metadataHeaders: HEADERS, fields});
 
-async function each(items, work) {  // a few at a time, and one strange message never ends the search
+const conversation = id => letter(`threads/${id}`, `id,messages(${MESSAGE})`);
+
+async function each(items, work) {
   const found = [], line = items.entries();
+  let stopped = false;
   await Promise.all(Array.from({length: 8}, async () => {
-    for (const [i, item] of line) try { found[i] = await work(item); } catch (error) { if (error instanceof SignedOut || tired(error)) throw error; }
+    for (const [i, item] of line) {
+      if (stopped) break;
+      try { found[i] = await work(item); }
+      catch (error) {
+        stopped = true;
+        if (error instanceof SignedOut || tired(error)) throw error;
+        throw new Error("Carol couldn't finish checking your mail. Please try again.");
+      }
+    }
   }));
   return found.filter(Boolean);
 }
@@ -164,7 +175,7 @@ export async function look(progress, now = Date.now(), further = false) {
   const found = [...new Set([...talks, ...(page.threads || []).map(t => t.id)])].filter(id => !threads.some(t => t.id === id));
   let done = 0;
   const opened = await each(found, async id => {
-    const thread = await letter(`threads/${id}`, `id,messages(${MESSAGE})`);
+    const thread = await conversation(id);
     progress(++done, found.length);
     return thread;
   });
@@ -175,22 +186,31 @@ export async function look(progress, now = Date.now(), further = false) {
 
 export async function check(singer) {  // have you written back?
   await readSent(10);
-  return sent.some(m => answered(m, singer.address, singer.since));
+  const counts = m => answered(m, singer.address, singer.since);
+  if (sent.some(counts)) return true;
+  const thread = await conversation(singer.thread);
+  return thread.messages.some(counts);
 }
 
 export const link = singer => `https://mail.google.com/mail/?authuser=${encodeURIComponent(mail)}#all/${encodeURIComponent(singer.thread)}`;
 
 // Dressing them
 
+export const detuning = days => days < 7 ? 0 : days < 30 ? 25 : days < 90 ? 50 : 90;
+
+export function sweater(days, letters, seat) {
+  return {motif: 'envelope', bulbs: Math.floor(days / 7), threads: letters - 1, pattern: seat, colours: (seat * 2 + 1) % 6,
+    fit: days < 30 ? 'too big' : days < 90 ? 'worn' : 'unravelling'};
+}
+
 export function choir(chosen, songs) {
   const used = {};
   return songs.seats[chosen.length].map((voice, i) => {
-    const p = chosen[i], song = songs.people[voice], level = p.days < 7 ? 0 : p.days < 30 ? 25 : p.days < 90 ? 50 : 90;  // as in music/pitch.py
+    const p = chosen[i], song = songs.people[voice], level = detuning(p.days);
     const again = used[level] = (used[level] ?? -1) + 1;
     return {...p, id: `y${i + 5}`,  // draw.js reads the number: faces 5 to 8, so nobody looks like the invented cast
       verse: song.verse, verse_times: song.verse_times, notes: song.notes, ...song.levels[level],
-      sweater: {motif: 'envelope', bulbs: Math.floor(p.days / 7), threads: p.letters - 1, pattern: i, colours: (i * 2 + 1) % 6,
-        fit: p.days < 30 ? 'too big' : p.days < 90 ? 'worn' : 'unravelling'},
+      sweater: sweater(p.days, p.letters, i),
       intro: songs.intros[level][again % 2], farewell: songs.farewells[level]};
   });
 }

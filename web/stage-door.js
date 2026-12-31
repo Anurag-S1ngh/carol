@@ -69,6 +69,9 @@ async function load() {
   let door;
   try { door = await look(); } catch { $('status').textContent = 'The log could not be read.'; return; }
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
+  if (door.mode === 'stage' && $('fitting').hidden) {
+    import('./fitting.js').then(module => module.fit());
+  }
   $('tonight').hidden = door.mode !== 'home';
   if (door.nights[0]?.running) follow();
   const sums = door.tally;

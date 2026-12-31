@@ -451,7 +451,7 @@ async function check(asked, loud) {
   if (loud) status('Checking your sent mail.');
   try {
     if (show.yours ? await gmail.check(asked) : (await api(`/api/waiting/${asked.id.slice(1)}/check`, {})).left) leave(asked);
-    else if (loud) status(`Not in your sent mail yet. ${asked.name} stays.`);
+    else if (loud) status(`No reply found in the mail checked. ${asked.name} stays.`);
   } catch (error) {
     if (!(error instanceof gmail.SignedOut)) { if (loud) status(error.message); return; }
     clearInterval(watching);  // Google's pass lasts an hour
@@ -575,7 +575,7 @@ function offer({people, looked, more}) {
   $('yours-pick').hidden = false;
   $('yours-pick').querySelector('fieldset').hidden = $('let-in').hidden = !found.length;
   $('further').hidden = !more;
-  yours(`Carol looked at ${looked} conversations${found.length ? '.' : more ? ' and found nobody waiting in them. Older mail may hold someone.' : ' and found nobody waiting. Well done.'}`);
+  yours(`Carol looked at ${looked} conversations${found.length ? '.' : more ? ' and found nobody waiting in them. Older mail may hold someone.' : ' and found nobody waiting in them.'}`);
   pickable();
 }
 

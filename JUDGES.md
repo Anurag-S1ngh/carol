@@ -2,6 +2,8 @@
 
 **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Carol has met one real inbox, in the browser and on a laptop with a real model: [what happened](docs/local-results.md#one-real-inbox-dec-30). It has not yet read real mail on a Sprite. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
+On a fresh local stage, open **Stage door**. Move the slider and try the four letters. The sweater changes with the wait. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in. The hosted demo predates this change.
+
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
 | Claim | Where | Check it |
