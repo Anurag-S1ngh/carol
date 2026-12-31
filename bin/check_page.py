@@ -140,6 +140,7 @@ class Visitor:
         end = await page.evaluate("""() => [document.activeElement.id, document.getElementById('count').textContent,
             document.querySelectorAll('#sent li').length]""")
         assert end == ["count", "Nobody is waiting for you.", 4], end
+        await scarf(self, "4 pretend replies", "118 days")
         for s in show["singers"]:
             assert s["farewell"]["caption"] in await page.evaluate("heard"), "a farewell had no caption"
         twice = await page.evaluate("heard.filter((line, i) => line && line === heard[i - 1])")
@@ -218,6 +219,9 @@ def pretend_gmail(replies):
         elif kind == "threads":
             body = ({"id": name, "messages": [letter(name, letters[name][0], "me@home.example", letters[name][1], "INBOX")]}
                     if name else {"threads": [{"id": n} for n in letters]})
+            if name == "a":
+                body["messages"][:0] = [letter("early", letters[name][0], "me@home.example", 206, "INBOX"),
+                                        letter("reply", "me@home.example", "meera@friend.example", 200, "SENT")]
         else:
             sent = ["old@friend.example", "meera@friend.example"]
             days = [300, 200] + [0] * len(replies)
@@ -245,6 +249,7 @@ async def connect(chrome, url):
             await visitor.look_around()
             await visitor.until(f"{stop} worked", "!document.getElementById('sign-in').disabled")
         await visitor.until("three people are offered, and no shop", "document.querySelectorAll('#waiting li').length === 3")
+        await scarf(visitor, "1 past wait ended", "6 days", "#history")
         shown = await page.evaluate("[...document.querySelectorAll('#waiting label')].map(l => l.innerText.replace(/\\s+/g, ' ').trim() + l.querySelector('input').checked)")
         assert shown[0].startswith("Meera 41 days") and shown[0].endswith("true") and shown[1].endswith("false"), shown
         for box in await page.locator("#waiting input").all():
@@ -274,6 +279,7 @@ async def connect(chrome, url):
         await visitor.until("silence", "document.body.dataset.scene === 'silence'")
         await visitor.until("the key went back to Google", "document.getElementById('invented').textContent.includes('given Google back its key')")
         await visitor.look_around()
+        await scarf(visitor, "3 verified replies", "118 days")
         leaked = [t for t in told for secret in ("eera", "omas", "gus", "friend.example", "home.example", "pretend") if secret in t]
         assert not leaked, f"our server was told: {leaked}"
         assert not visitor.troubles, visitor.troubles
@@ -282,6 +288,26 @@ async def connect(chrome, url):
         visitor.say(f"FAILED: {error} {visitor.troubles}")
         await page.screenshot(path=ROOT / "out" / "page-connect-failed.png")
         return False
+
+
+async def scarf(visitor, count, longest, selector="#keepsake"):
+    page = visitor.page
+    button = page.locator(selector)
+    await visitor.tab_to(selector)
+    await page.keyboard.press("Enter")
+    dialog = page.locator("#scarf")
+    words = await dialog.inner_text(timeout=2000)
+    assert count in words and longest in words and "Meera" not in words, words
+    assert await dialog.locator("canvas").evaluate("c => c.toDataURL().length > 5000")
+    assert await page.evaluate("document.querySelector('#scarf').scrollWidth <= document.querySelector('#scarf').clientWidth")
+    await visitor.tab_to("#save-scarf")
+    async with page.expect_download(timeout=5000) as download:
+        await page.keyboard.press("Enter")
+    saved = await download.value
+    assert saved.suggested_filename == "carol-scarf.png"
+    assert (await saved.path()).read_bytes().startswith(b"\x89PNG")
+    await page.keyboard.press("Escape")
+    assert await button.evaluate("b => document.activeElement === b")
 
 
 async def fitting(chrome, url, size):
