@@ -4,6 +4,8 @@
 
 On a fresh local stage, open **Stage door**. Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in. The hosted demo predates this change.
 
+Run `python3 bin/check_departures.py` to verify the private reply rule offline. The [saved report](docs/departures.json) covers 114 cases that must keep the singer and six that must let her leave. The Stage door also summarises rehearsal attempts and links to each run.
+
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
 | Claim | Where | Check it |
