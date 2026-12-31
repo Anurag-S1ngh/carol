@@ -69,7 +69,7 @@ Run `node --test tests/gmail_rules.mjs` to check the [matching rules](web/gmail.
 
 ### Check the private rule yourself
 
-On your own private Sprite, [replay past Gmail replies](docs/private-replay.md) with `python3 bin/replay_mail.py ORG`. The command checks up to 20 Sent threads, keeps the rehearsal in memory and prints only counts. It creates no draft. The tests used invented mail. The live connector is still unverified.
+On your own private Sprite, [replay past Gmail replies](docs/private-replay.md) after checking access with `python3 bin/replay_mail.py ORG --check-only --also-stage carol-stage`. This checks both public stages without reading mail. Remove `--check-only` to start the replay. The command checks up to 20 Sent threads, keeps the rehearsal in memory and prints only counts. It creates no draft. The tests used invented mail. The live connector is still unverified.
 
 From the repository root, run this offline with Python 3.10 or later. It uses the standard library and an in-memory database.
 
