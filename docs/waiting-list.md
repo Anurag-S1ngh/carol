@@ -16,6 +16,14 @@ Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate
 - A thread that can't be read is skipped, and logged without its text. It doesn't end the night.
 - Signal points only rank people. They never reject anyone.
 
+## When Sent spans several pages
+
+For someone already singing, Carol checks the original conversation first. If you wrote back in a new thread, one verified reply there is enough. Carol stops searching as soon as it finds one. The event records the time of that reply. You may have sent an earlier one too.
+
+When choosing new singers, Carol still reads all the results. It needs your latest reply to tell which messages are still waiting. If Gmail repeats a page token, the search stops with an error instead of looping. An interrupted search cannot by itself send someone home. You can retry.
+
+Run `python3 -m unittest tests.test_waiting.Leaving` for the [invented mailbox checks](../tests/test_waiting.py). One test makes a second page unavailable. The check reads the original thread, searches Sent and opens the matching thread. It never needs the failing page. Another test repeats a token, checks that the singer stays, then retries with a real match in the invented mailbox.
+
 ## Known limits
 
 - If your last message in a thread was a forward to someone else, the original sender is missed.

@@ -141,6 +141,52 @@ class Leaving(unittest.TestCase):
         self.reply(thread="new")
         self.assertEqual(self.status(), "answered")
 
+    def test_verified_reply_survives_a_later_page_outage(self):
+        self.reply(thread="new")
+        calls = []
+
+        def mailbox(tool, **args):
+            calls.append(args.get("threadId", "search"))
+            if tool == "search_threads":
+                if "pageToken" in args:
+                    raise RuntimeError("second page unavailable")
+                return {"threads": [{"id": "new"}], "nextPageToken": "next"}
+            return self.gmail(tool, **args)
+
+        self.assertEqual(waiting.close_answered(self.db, mailbox, NOW), [self.id])
+        self.assertEqual(waiting.close_answered(self.db, mailbox, NOW), [])
+        self.assertEqual(calls, ["t0", "search", "new"])
+
+    def test_a_malformed_cursor_does_not_count_as_a_complete_search(self):
+        for cursor in (False, 0, [], {}, 12):
+            with self.subTest(cursor=cursor), self.assertRaisesRegex(RuntimeError, "invalid"):
+                list(waiting.search(lambda *args, **kwargs: {"nextPageToken": cursor}, "in:sent"))
+
+    def test_cyclic_search_stops_and_can_be_retried(self):
+        tokens = iter(["first", "next", "first"])
+
+        def stalled(tool, **args):
+            if tool == "search_threads":
+                return {"threads": [], "nextPageToken": next(tokens)}
+            return self.gmail(tool, **args)
+
+        with self.assertRaisesRegex(RuntimeError, "repeated"):
+            waiting.close_answered(self.db, stalled, NOW)
+        self.assertEqual(rows(self.db)["t0"]["status"], "singing")
+        self.reply(thread="new")
+        self.assertEqual(self.status(), "answered")
+
+    def test_look_past_a_page_of_copies_and_preserve_the_latest_reply_for_auditions(self):
+        address = friend("meera")
+        for index in range(7):
+            self.reply(thread=f"cc{index}", to=friend("other"), cc=[address])
+        self.reply(thread="earlier", days=10)
+        self.reply(thread="later", days=2)
+        self.assertEqual(self.status(), "answered")
+        self.gmail.put("fresh", [msg(address, 15, "Have you seen the photos?"),
+                                 msg(address, 5, "Can you send them?")])
+        self.assertIsNone(waiting.candidate(self.db, self.gmail, {ME}, set(), "fresh", NOW))
+
     def test_older_mail_to_them_stays(self):
         self.reply(days=41, thread="old")
         self.assertEqual(self.status(), "singing")
