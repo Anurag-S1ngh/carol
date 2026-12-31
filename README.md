@@ -190,7 +190,7 @@ You can swap the invented choir for people you haven't answered. [web/gmail.js](
 - **Real mail on a Sprite.** On Dec 29 Fly.io's list of connectors had no Google Workspace for our account. The mail setup steps have only met a pretend `fly`.
 - **A reply sent while the choir was singing.** Both real replies were already in sent mail.
 - **A draft saved in a real Gmail.** Only the pretend one has received drafts.
-- **Busy inboxes.** Your browser starts with up to 80 sent messages. When you check a reply it reads the newest 10 and, if needed, reopens the original conversation. A reply in another conversation outside those samples can still be missed. An interrupted search now asks you to try again.
+- **Busy inboxes.** Your browser starts with up to 80 sent messages. When you check a reply it reads the newest 10 and, if needed, reopens the original conversation. A reply in another conversation outside those samples can still be missed. An interrupted search now asks you to try again. If Google signs you out mid-show, you must choose the same mailbox to continue.
 - **Many inboxes.** Two real Gmails have connected, and only one was checked closely. Without the words, the browser version can't tell a thank-you from a question, so you untick who doesn't belong.
 - **OpenRouter, Box, WorkOS and Pinecone** have not been called for real.
 - **Real phones, Safari and Firefox.** The hall and the game were checked in Chrome at computer and phone sizes. The game is hidden on phones shorter than 820 pixels.

@@ -455,7 +455,7 @@ async function check(asked, loud) {
   } catch (error) {
     if (!(error instanceof gmail.SignedOut)) { if (loud) status(error.message); return; }
     clearInterval(watching);  // Google's pass lasts an hour
-    if (loud) gmail.signIn().then(() => check(asked, true), problem => status(problem.message));
+    if (loud) gmail.signIn(true).then(() => check(asked, true), problem => status(problem.message));
     else status('Google signed you out. Press "I wrote back" to sign in again.');
   }
 }

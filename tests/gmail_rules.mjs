@@ -1,7 +1,7 @@
 // The rules a visitor's browser uses to decide who is waiting. Run by tests/test_yours.py. All mail here is invented.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {addresses, answered, check, choir, firstName, look, people, waiting} from '../web/gmail.js';
+import {addresses, answered, check, choir, firstName, look, people, signIn, waiting} from '../web/gmail.js';
 
 const NOW = Date.parse('2026-12-30T12:00:00Z'), DAY = 864e5, ME = new Set(['me@home.example']);
 let made = 0;
@@ -169,4 +169,23 @@ test('a slow conversation cannot cover up a failed search with a progress messag
   updates.push('retry');
   await new Promise(done => setTimeout(done, 40));
   assert.equal(updates.at(-1), 'retry');
+});
+
+test('signing back in with a different mailbox cannot answer for the first one', async () => {
+  globalThis.fetch = async url => ({ok: true, json: async () => url.pathname.endsWith('/profile') ? {emailAddress: TO_ME} : {}});
+  await look(() => {}, NOW);
+  const calls = [];
+  let account = 'other@home.example';
+  globalThis.window = {google: {accounts: {oauth2: {
+    hasGrantedAllScopes: () => true,
+    initTokenClient: options => ({requestAccessToken: () => options.callback({access_token: 'pretend'})})
+  }}}};
+  globalThis.fetch = async url => {
+    calls.push(url.pathname.split('/me/')[1]);
+    return {ok: true, json: async () => ({emailAddress: account})};
+  };
+  await assert.rejects(signIn(true), /same.*account/i);
+  account = TO_ME.toUpperCase();
+  await signIn(true);
+  assert.deepEqual(calls, ['profile', 'profile']);
 });

@@ -23,18 +23,19 @@ export function prepare(id) {  // loads Google's own script, and only once the v
   return prepare.ready;
 }
 
-export function signIn() {
-  return new Promise((done, fail) => {
+export async function signIn(resume = false) {
+  const fresh = await new Promise((done, fail) => {
     const oauth = window.google.accounts.oauth2;
     oauth.initTokenClient({client_id: client, scope: SCOPE, include_granted_scopes: false,
       callback: answer => {
         if (answer.error || !oauth.hasGrantedAllScopes(answer, SCOPE)) return fail(new Error("Google didn't get your permission, so Carol can't look."));
-        token = answer.access_token;
-        done();
+        done(answer.access_token);
       },
       error_callback: problem => fail(new Error(problem.type === 'popup_failed_to_open' ? 'Your browser blocked the Google window. Allow it, then try again.'
         : 'The Google window was closed. Nothing was connected.'))}).requestAccessToken();
   });
+  if (resume && await mailbox(fresh) !== mail) throw new Error('Choose the same Google account you used for this choir.');
+  token = fresh;
 }
 
 export function handBack() {  // tell Google that Carol is done with this mailbox
@@ -48,13 +49,16 @@ export const letGo = () => { if (token) navigator.sendBeacon('https://oauth2.goo
 
 export class SignedOut extends Error {}
 
-async function ask(path, query = {}) {
+async function ask(path, query = {}, access = token) {
   const url = new URL(API + path);
   for (const [key, value] of Object.entries(query)) for (const one of [value].flat()) url.searchParams.append(key, one);
   for (let tries = 0; ; tries++) {
-    const reply = await fetch(url, {headers: {Authorization: `Bearer ${token}`}, referrerPolicy: 'no-referrer'});
+    const reply = await fetch(url, {headers: {Authorization: `Bearer ${access}`}, referrerPolicy: 'no-referrer'});
     if (reply.ok) return reply.json();
-    if (reply.status === 401) { token = null; throw new SignedOut('Google signed you out.'); }
+    if (reply.status === 401) {
+      if (access === token) token = null;
+      throw new SignedOut('Google signed you out.');
+    }
     const problem = await reply.json().catch(() => ({})), why = problem.error?.errors?.[0]?.reason || '';
     if (reply.status === 403 && !/rateLimit|quota/i.test(why)) throw new Error('Google said no. This account may not allow outside apps. A personal Gmail should work.');
     if (![403, 429, 500, 502, 503].includes(reply.status) || tries > 5)  // waits just over a minute in all, which is how long Google's limit lasts
@@ -63,8 +67,8 @@ async function ask(path, query = {}) {
   }
 }
 
+const mailbox = async access => (await ask('profile', {fields: 'emailAddress'}, access)).emailAddress.toLowerCase();
 const letter = (path, fields) => ask(path, {format: 'metadata', metadataHeaders: HEADERS, fields});
-
 const conversation = id => letter(`threads/${id}`, `id,messages(${MESSAGE})`);
 
 async function each(items, work, progress) {
@@ -164,7 +168,7 @@ async function readSent(most) {
 export async function look(progress, now = Date.now(), further = false) {
   if (!further) {
     threads = []; next = undefined; seen.clear();
-    mail = (await ask('profile', {fields: 'emailAddress'})).emailAddress.toLowerCase();
+    mail = await mailbox(token);
     await readSent(SENT);
     me = new Set([mail, ...sent.filter(isMine).flatMap(m => listed(m, 'From'))]);  // you may send from more than one address
   }
