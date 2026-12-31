@@ -90,13 +90,18 @@ def display_name(message, address):
 # Asking Gmail
 
 def search(gmail, query):
+    seen = set()
     token = {}
     while True:
         page = gmail("search_threads", query=query, pageSize=50, **token)
         yield from page.get("threads", [])
-        if not page.get("nextPageToken"):
+        cursor = page.get("nextPageToken")
+        if cursor is None or cursor == "":
             return
-        token = {"pageToken": page["nextPageToken"]}
+        if not isinstance(cursor, str) or cursor in seen:
+            raise RuntimeError("Gmail returned an invalid or repeated page token")
+        seen.add(cursor)
+        token = {"pageToken": cursor}
 
 
 def messages_in(gmail, thread_id, **more):
@@ -118,9 +123,10 @@ def replies_to(gmail, address, after):
     """Times of mail you really sent to this address after a moment."""
     # One day early, because Gmail counts from midnight. Code checks the real time.
     day = (after - datetime.timedelta(days=1)).strftime("%Y/%m/%d")
-    return [when(m) for t in search(gmail, f"in:sent to:{address} after:{day}")
-            for m in messages_in(gmail, t["id"], messageFormat="METADATA_ONLY")
-            if answers(m, address) and when(m) > after]
+    for thread in search(gmail, f"in:sent to:{address} after:{day}"):
+        for message in messages_in(gmail, thread["id"], messageFormat="METADATA_ONLY"):
+            if answers(message, address) and (sent := when(message)) > after:
+                yield sent
 
 
 def wrote_before(gmail, address, moment):
@@ -162,8 +168,9 @@ def candidate(db, gmail, me, names, thread_id, now):
     if answered:
         theirs = [m for m in theirs if when(m) > max(answered)]
     if theirs:
-        elsewhere = replies_to(gmail, address, when(theirs[0]))
-        theirs = [m for m in theirs if not elsewhere or when(m) > max(elsewhere)]
+        latest = max(replies_to(gmail, address, when(theirs[0])), default=None)
+        if latest:
+            theirs = [m for m in theirs if when(m) > latest]
     if not theirs or (now - when(theirs[0])).days < MIN_DAYS:
         return None
 
@@ -349,10 +356,11 @@ def check(db, gmail, row, now):
     except RuntimeError:  # deleted, perhaps. If Gmail is down, the search below says so
         thread = []
     replies = [when(m) for m in thread if answers(m, row["email"]) and when(m) > since]
-    replies = replies or replies_to(gmail, row["email"], since)
-    if not replies:
+    # One verified reply closes a wait. Later pages can fail independently.
+    sent = min(replies) if replies else next(replies_to(gmail, row["email"], since), None)
+    if sent is None:
         return False
-    return _leave(db, row["id"], "answered", f"reply sent {text_time(min(replies))}", now)
+    return _leave(db, row["id"], "answered", f"reply sent {text_time(sent)}", now)
 
 
 def close_answered(db, gmail, now):

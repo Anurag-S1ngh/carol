@@ -86,6 +86,8 @@ Each case starts with the same unanswered question. Carol finds Meera, confirms 
 | Recipient | Direct, different capitalisation, group including Meera, Cc only or another person |
 | Time | Before, exactly when or after she wrote |
 
+**If Gmail stops halfway through a search**, a verified direct reply in another thread still counts. Carol stops looking once it has proof for that singer. A search that loops without finding a reply leaves the singer waiting. [See the failure and retry tests](docs/waiting-list.md#when-sent-spans-several-pages).
+
 **[December 31 result](docs/departures.json)** — 120 combinations. Meera stayed in all 114 cases where she should stay and left in all six where she should leave. The [regression tests](tests/test_departures.py) also break the rule in each direction and check that the command fails. These tests use invented mail and scripted model answers. They measure reply verification only. They cannot tell you how often the agent finds everyone waiting in a real inbox.
 
 ### What each version can see
