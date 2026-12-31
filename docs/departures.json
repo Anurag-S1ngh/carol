@@ -1,0 +1,10 @@
+{
+  "source": "synthetic",
+  "cases": 120,
+  "expected_stays": 114,
+  "positive_controls": 6,
+  "verified_departures": 6,
+  "false_departures": 0,
+  "missed_departures": 0,
+  "failures": []
+}
