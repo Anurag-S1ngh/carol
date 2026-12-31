@@ -24,3 +24,28 @@ article { border-bottom: 1px solid #e3d9c6; padding: 10px 0; }
 .letter h2 { font: 700 20px/1.3 Inter, system-ui, sans-serif; margin: 22px 0 4px; } .letter p { margin: 0 0 14px; } .letter li { margin: 7px 0; } .letter hr { border: 0; border-top: 1.5px dashed #1b141066; margin: 26px 0 20px; }
 code { font: 600 1em/1.5 Inter, system-ui, sans-serif; color: #7a0a1c; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .letter section { padding: 26px 22px 20px; } .letter h1 { font-size: 50px; } }
+
+#fitting:not([hidden]) { display: grid; grid-template-columns: 30% 1fr; align-items: center; gap: 28px; padding: 16px 28px 16px 16px; }
+#wool { display: grid; place-items: center; background: linear-gradient(#230e20aa, #230e20aa), #682036 url(knit.svg); padding: 14px; outline: 2px dashed #ffe3a4; outline-offset: -7px; }
+#wool svg { height: 300px; max-width: 100%; }
+#wool .wink { opacity: 0; }
+#wool .mouth { transform: scaleY(.25); transform-box: fill-box; transform-origin: center; }
+#fitting p { margin: 6px 0 12px; }
+#days { display: block; margin: 0; width: 100%; accent-color: #87132a; height: 36px; cursor: pointer; }
+#stitches, #age { color: #7a0a1c; font-weight: 700; font-variant-numeric: tabular-nums; }
+#letters { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#letters button { margin: 5px; flex: 1 0 auto; }
+#letters [aria-pressed=true] { background: #7a0a1c; box-shadow: 0 0 0 4px #7a0a1c; text-decoration: underline; text-underline-offset: 4px; }
+#letters button:focus-visible { outline: 3px solid #1b1410; outline-offset: 5px; }
+#verdict { font-weight: 600; min-height: 3.2em; }
+#recent { border-top: 5px solid #87132a; }
+#recent p { margin: 5px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#results { font-weight: 700; font-size: 18px; color: #7a0a1c; }
+#recent p:last-child { border-top: 1px dashed #1b141066; margin-top: 12px; padding-top: 10px; color: #5c4c3e; }
+#rehearsal-log { scroll-margin-top: 24px; }
+@media (max-width: 760px) {
+  #fitting:not([hidden]) { grid-template-columns: 1fr; gap: 16px; padding: 14px; }
+  #wool svg { height: 172px; }
+  #letters { display: grid; grid-template-columns: 1fr 1fr; }
+  #letters button { padding: 6px; }
+}

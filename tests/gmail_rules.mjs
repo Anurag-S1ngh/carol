@@ -1,7 +1,7 @@
 // The rules a visitor's browser uses to decide who is waiting. Run by tests/test_yours.py. All mail here is invented.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {addresses, answered, choir, firstName, look, people, waiting} from '../web/gmail.js';
+import {addresses, answered, check, choir, firstName, look, people, signIn, waiting} from '../web/gmail.js';
 
 const NOW = Date.parse('2026-12-30T12:00:00Z'), DAY = 864e5, ME = new Set(['me@home.example']);
 let made = 0;
@@ -116,4 +116,76 @@ test('a busy inbox does not bury someone you write to', async () => {
   assert.equal(first.looked, 2);  // what you archived is done with, so it isn't counted
   assert.equal((await look(() => {}, NOW, true)).looked, 3);
   assert.equal(opened.filter(id => id === 'talk').length, 1);  // never opened twice
+});
+
+test('a failed metadata request cannot turn into an empty inbox or a missed reply', async () => {
+  for (const broken of ['messages/s1', 'threads/a']) {
+    globalThis.fetch = async url => {
+      const path = url.pathname.split('/me/')[1];
+      if (path === broken) throw new TypeError('offline');
+      const body = {profile: {emailAddress: TO_ME}, messages: {messages: [{id: 's1'}]},
+        'messages/s1': mine(MEERA, 1), threads: {threads: [{id: 'a'}]}, 'threads/a': thread(mail(MEERA, TO_ME, 41))};
+      return {ok: true, json: async () => body[path]};
+    };
+    await assert.rejects(look(() => {}, NOW), /couldn't finish/i);
+  }
+});
+
+test('a reply buried under newer sent mail still counts in the original conversation', async () => {
+  const first = mail(MEERA, TO_ME, 41);
+  globalThis.fetch = async url => {
+    const path = url.pathname.split('/me/')[1];
+    const body = {profile: {emailAddress: TO_ME}, messages: {}, threads: {threads: [{id: 'photos'}]},
+      'threads/photos': {id: 'photos', messages: [first]}};
+    return {ok: true, json: async () => body[path]};
+  };
+  const [singer] = (await look(() => {}, NOW)).people;
+  for (const [reply, expected] of [[mine(MEERA, 1, {labels: ['DRAFT']}), false], [mine('gus@friend.example', 1, {Cc: MEERA}), false],
+    [mine(MEERA, 42), false], [mine(MEERA, 1), true]]) {
+    globalThis.fetch = async url => {
+      const path = url.pathname.split('/me/')[1];
+      if (path === 'messages') return {ok: true, json: async () => ({messages: Array.from({length: 10}, (_, i) => ({id: 'new' + i}))})};
+      if (path.startsWith('messages/new')) return {ok: true, json: async () => mine('gus@friend.example', 0)};
+      assert.equal(path, 'threads/' + singer.thread);
+      assert.equal(url.searchParams.get('format'), 'metadata');
+      assert.doesNotMatch(String(url), /snippet|Subject/i);
+      return {ok: true, json: async () => thread(first, reply)};
+    };
+    assert.equal(await check(singer), expected);
+  }
+});
+
+test('a slow conversation cannot cover up a failed search with a progress message', async () => {
+  const updates = [];
+  globalThis.fetch = async url => {
+    const path = url.pathname.split('/me/')[1];
+    if (path === 'threads/broken') throw new TypeError('offline');
+    if (path === 'threads/slow') await new Promise(done => setTimeout(done, 20));
+    const body = {profile: {emailAddress: TO_ME}, messages: {}, threads: {threads: [{id: 'broken'}, {id: 'slow'}]},
+      'threads/slow': thread(mail(MEERA, TO_ME, 41))};
+    return {ok: true, json: async () => body[path]};
+  };
+  await assert.rejects(look(() => updates.push('progress'), NOW), /couldn't finish/i);
+  updates.push('retry');
+  await new Promise(done => setTimeout(done, 40));
+  assert.equal(updates.at(-1), 'retry');
+});
+
+test('signing back in with a different mailbox cannot answer for the first one', async () => {
+  globalThis.fetch = async url => ({ok: true, json: async () => url.pathname.endsWith('/profile') ? {emailAddress: TO_ME} : {}});
+  await look(() => {}, NOW);
+  const calls = [];
+  let account = 'other@home.example';
+  globalThis.window = {google: {accounts: {oauth2: {
+    hasGrantedAllScopes: () => true,
+    initTokenClient: options => ({requestAccessToken: () => options.callback({access_token: 'pretend'})})
+  }}}};
+  globalThis.fetch = async url => {
+    calls.push(url.pathname.split('/me/')[1]);
+    return {ok: true, json: async () => ({emailAddress: account})};
+  };
+  await assert.rejects(signIn(true), /same.*account/i);
+  account = TO_ME.toUpperCase();
+  await signIn(true);
+  assert.deepEqual(calls, ['profile', 'profile']);
 });

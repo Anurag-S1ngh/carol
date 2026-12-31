@@ -6,7 +6,7 @@
 
 [![test](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml/badge.svg)](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml)
 
-[Proof](#what-hack-mas-asks-and-the-proof) · [Real mail](#it-has-met-a-real-inbox) · [Prizes](#prize-by-prize) · [Look around](#look-around) · [Try it](#try-it-with-no-account) · [How it decides](#how-it-decides) · [Limits](#what-is-not-proven)
+[Try Meera](#can-you-get-meera-home) · [Proof](#what-hack-mas-asks-and-the-proof) · [Real mail](#it-has-met-a-real-inbox) · [Prizes](#prize-by-prize) · [Look around](#look-around) · [Try it](#try-it-with-no-account) · [How it decides](#how-it-decides) · [Limits](#what-is-not-proven)
 
 </div>
 
@@ -31,6 +31,47 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 | **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), MIT [licence](LICENSE) |
 
 **What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
+
+## Can you get Meera home?
+
+Open **Stage door** on a [local public stage](#try-it-with-no-account). This version includes a sweater you can try without signing in. The hosted demo still needs a new deploy.
+
+<img src="docs/media/meera-check.png" width="100%" alt="At 41 days Meera has five lights on her sweater. She sings 50 cents off key. The draft leaves her waiting.">
+
+1. Move the slider to **3 days** and play the verse. Then try **120 days**. The words stay the same. The sweater gains a bulb per week, the hem frays and the voice goes from in tune to 90 cents off key.
+2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/gmail.js).
+3. Play the verse again and press **Reply**. The voice stops and footprints take her place. Move the slider to start over. The letters are invented. Nothing gets sent.
+
+**Recent rehearsals** on that page shows up to 14 runs, their outcomes, the latest UTC start and call counts. Open the log to check individual runs. Counts include attempts that failed. Reusing a recording takes no new call.
+
+### Check the private rule yourself
+
+From the repository root, run this offline with Python 3.10 or later. It uses the standard library and an in-memory database.
+
+```sh
+python3 bin/check_departures.py
+```
+
+Each case starts with the same unanswered question. Carol finds Meera, confirms her place, then [checks for a reply](app/waiting.py). The simulated mailbox even returns irrelevant search hits so Carol has to check the recipient itself.
+
+| What changes | Cases |
+|---|---|
+| Conversation | Original or new |
+| Mail labels | Sent, Draft, both or Inbox |
+| Recipient | Direct, different capitalisation, group including Meera, Cc only or another person |
+| Time | Before, exactly when or after she wrote |
+
+**[December 31 result](docs/departures.json)** — 120 combinations. Meera stayed in all 114 cases where she should stay and left in all six where she should leave. The [regression tests](tests/test_departures.py) also break the rule in each direction and check that the command fails. These tests use invented mail and scripted model answers. They measure reply verification only. They cannot tell you how often the agent finds everyone waiting in a real inbox.
+
+### What each version can see
+
+| Version | Input | What makes a singer leave |
+|---|---|---|
+| Public show | Invented cast | Your pretend Sent folder, separate from other visitors |
+| Sweater check | Four invented letters | The same recipient, label and time rule used in the browser |
+| Your Gmail in the browser | Metadata from Google, with your permission | A matching later message in Sent or in the original conversation |
+| Private agent | Gmail through the self-mode connector when available | Code verifies a later sent message. A manual dismissal counts separately |
+
 
 ## Why it needs a Sprite and its connectors
 
@@ -133,13 +174,21 @@ While the choir rests, it is an instrument. Tap a singer, or press 1 to 4, and t
 
 ## Try it with no account
 
+Start the public stage with the commands below. Open the printed address in your browser. Stop the server with Ctrl+C before running another command.
+
 On a Mac or Linux you need Python 3.10 to 3.13 and `ffmpeg`. On Linux you also need `espeak-ng` for the stand-in voices, plus a C++ compiler and the Python headers. On Debian and Ubuntu, `bin/setup` installs all of it.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 export CAROL_LOCAL=1
 .venv/bin/python bin/rehearse                              # the invented choir learns its parts
-.venv/bin/python -m uvicorn app.main:app --port 8080       # http://localhost:8080
+.venv/bin/python -m uvicorn app.main:app --port 3897       # http://localhost:3897
+```
+
+Run these separately. The browser check also needs Chrome or Chromium and Playwright.
+
+```bash
+.venv/bin/pip install playwright==1.66.1
 .venv/bin/python -m tests.local_home                       # the private side, pretend inbox, port 8081
 bin/test                                                   # every test
 .venv/bin/python bin/check_page.py                         # the whole show in Chrome, by keyboard. See the top of the file
@@ -188,6 +237,7 @@ You can swap the invented choir for people you haven't answered. [web/gmail.js](
 - **Real mail on a Sprite.** On Dec 29 Fly.io's list of connectors had no Google Workspace for our account. The mail setup steps have only met a pretend `fly`.
 - **A reply sent while the choir was singing.** Both real replies were already in sent mail.
 - **A draft saved in a real Gmail.** Only the pretend one has received drafts.
+- **Busy inboxes.** Your browser starts with up to 80 sent messages. When you check a reply it reads the newest 10 and, if needed, reopens the original conversation. A reply in another conversation outside those samples can still be missed. An interrupted search now asks you to try again. If Google signs you out mid-show, you must choose the same mailbox to continue.
 - **Many inboxes.** Two real Gmails have connected, and only one was checked closely. Without the words, the browser version can't tell a thank-you from a question, so you untick who doesn't belong.
 - **OpenRouter, Box, WorkOS and Pinecone** have not been called for real.
 - **Real phones, Safari and Firefox.** The hall and the game were checked in Chrome at computer and phone sizes. The game is hidden on phones shorter than 820 pixels.

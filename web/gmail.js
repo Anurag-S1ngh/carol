@@ -23,18 +23,19 @@ export function prepare(id) {  // loads Google's own script, and only once the v
   return prepare.ready;
 }
 
-export function signIn() {
-  return new Promise((done, fail) => {
+export async function signIn(resume = false) {
+  const fresh = await new Promise((done, fail) => {
     const oauth = window.google.accounts.oauth2;
     oauth.initTokenClient({client_id: client, scope: SCOPE, include_granted_scopes: false,
       callback: answer => {
         if (answer.error || !oauth.hasGrantedAllScopes(answer, SCOPE)) return fail(new Error("Google didn't get your permission, so Carol can't look."));
-        token = answer.access_token;
-        done();
+        done(answer.access_token);
       },
       error_callback: problem => fail(new Error(problem.type === 'popup_failed_to_open' ? 'Your browser blocked the Google window. Allow it, then try again.'
         : 'The Google window was closed. Nothing was connected.'))}).requestAccessToken();
   });
+  if (resume && await mailbox(fresh) !== mail) throw new Error('Choose the same Google account you used for this choir.');
+  token = fresh;
 }
 
 export function handBack() {  // tell Google that Carol is done with this mailbox
@@ -48,13 +49,16 @@ export const letGo = () => { if (token) navigator.sendBeacon('https://oauth2.goo
 
 export class SignedOut extends Error {}
 
-async function ask(path, query = {}) {
+async function ask(path, query = {}, access = token) {
   const url = new URL(API + path);
   for (const [key, value] of Object.entries(query)) for (const one of [value].flat()) url.searchParams.append(key, one);
   for (let tries = 0; ; tries++) {
-    const reply = await fetch(url, {headers: {Authorization: `Bearer ${token}`}, referrerPolicy: 'no-referrer'});
+    const reply = await fetch(url, {headers: {Authorization: `Bearer ${access}`}, referrerPolicy: 'no-referrer'});
     if (reply.ok) return reply.json();
-    if (reply.status === 401) { token = null; throw new SignedOut('Google signed you out.'); }
+    if (reply.status === 401) {
+      if (access === token) token = null;
+      throw new SignedOut('Google signed you out.');
+    }
     const problem = await reply.json().catch(() => ({})), why = problem.error?.errors?.[0]?.reason || '';
     if (reply.status === 403 && !/rateLimit|quota/i.test(why)) throw new Error('Google said no. This account may not allow outside apps. A personal Gmail should work.');
     if (![403, 429, 500, 502, 503].includes(reply.status) || tries > 5)  // waits just over a minute in all, which is how long Google's limit lasts
@@ -63,12 +67,25 @@ async function ask(path, query = {}) {
   }
 }
 
+const mailbox = async access => (await ask('profile', {fields: 'emailAddress'}, access)).emailAddress.toLowerCase();
 const letter = (path, fields) => ask(path, {format: 'metadata', metadataHeaders: HEADERS, fields});
+const conversation = id => letter(`threads/${id}`, `id,messages(${MESSAGE})`);
 
-async function each(items, work) {  // a few at a time, and one strange message never ends the search
+async function each(items, work, progress) {
   const found = [], line = items.entries();
+  let done = 0, stopped = false;
   await Promise.all(Array.from({length: 8}, async () => {
-    for (const [i, item] of line) try { found[i] = await work(item); } catch (error) { if (error instanceof SignedOut || tired(error)) throw error; }
+    for (const [i, item] of line) {
+      if (stopped) break;
+      try {
+        found[i] = await work(item);
+        if (!stopped) progress?.(++done, items.length);
+      } catch (error) {
+        stopped = true;
+        if (error instanceof SignedOut || tired(error)) throw error;
+        throw new Error("Carol couldn't finish checking your mail. Please try again.");
+      }
+    }
   }));
   return found.filter(Boolean);
 }
@@ -151,7 +168,7 @@ async function readSent(most) {
 export async function look(progress, now = Date.now(), further = false) {
   if (!further) {
     threads = []; next = undefined; seen.clear();
-    mail = (await ask('profile', {fields: 'emailAddress'})).emailAddress.toLowerCase();
+    mail = await mailbox(token);
     await readSent(SENT);
     me = new Set([mail, ...sent.filter(isMine).flatMap(m => listed(m, 'From'))]);  // you may send from more than one address
   }
@@ -162,12 +179,7 @@ export async function look(progress, now = Date.now(), further = false) {
   // In a busy inbox 100 conversations can be one day, so the ones you wrote in lately are opened too
   const talks = further ? [] : [...new Set(sent.map(m => m.threadId).filter(Boolean))].slice(0, TALKS);
   const found = [...new Set([...talks, ...(page.threads || []).map(t => t.id)])].filter(id => !threads.some(t => t.id === id));
-  let done = 0;
-  const opened = await each(found, async id => {
-    const thread = await letter(`threads/${id}`, `id,messages(${MESSAGE})`);
-    progress(++done, found.length);
-    return thread;
-  });
+  const opened = await each(found, conversation, progress);
   threads.push(...opened.filter(t => t.messages?.some(m => has(m, 'INBOX'))));  // archived means you are done with it
   next = page.nextPageToken;
   return {people: people(threads, me, sent, now), looked: threads.length, more: !!next};
@@ -175,22 +187,31 @@ export async function look(progress, now = Date.now(), further = false) {
 
 export async function check(singer) {  // have you written back?
   await readSent(10);
-  return sent.some(m => answered(m, singer.address, singer.since));
+  const counts = m => answered(m, singer.address, singer.since);
+  if (sent.some(counts)) return true;
+  const thread = await conversation(singer.thread);
+  return thread.messages.some(counts);
 }
 
 export const link = singer => `https://mail.google.com/mail/?authuser=${encodeURIComponent(mail)}#all/${encodeURIComponent(singer.thread)}`;
 
 // Dressing them
 
+export const detuning = days => days < 7 ? 0 : days < 30 ? 25 : days < 90 ? 50 : 90;
+
+export function sweater(days, letters, seat) {
+  return {motif: 'envelope', bulbs: Math.floor(days / 7), threads: letters - 1, pattern: seat, colours: (seat * 2 + 1) % 6,
+    fit: days < 30 ? 'too big' : days < 90 ? 'worn' : 'unravelling'};
+}
+
 export function choir(chosen, songs) {
   const used = {};
   return songs.seats[chosen.length].map((voice, i) => {
-    const p = chosen[i], song = songs.people[voice], level = p.days < 7 ? 0 : p.days < 30 ? 25 : p.days < 90 ? 50 : 90;  // as in music/pitch.py
+    const p = chosen[i], song = songs.people[voice], level = detuning(p.days);
     const again = used[level] = (used[level] ?? -1) + 1;
     return {...p, id: `y${i + 5}`,  // draw.js reads the number: faces 5 to 8, so nobody looks like the invented cast
       verse: song.verse, verse_times: song.verse_times, notes: song.notes, ...song.levels[level],
-      sweater: {motif: 'envelope', bulbs: Math.floor(p.days / 7), threads: p.letters - 1, pattern: i, colours: (i * 2 + 1) % 6,
-        fit: p.days < 30 ? 'too big' : p.days < 90 ? 'worn' : 'unravelling'},
+      sweater: sweater(p.days, p.letters, i),
       intro: songs.intros[level][again % 2], farewell: songs.farewells[level]};
   });
 }

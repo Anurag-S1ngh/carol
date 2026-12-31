@@ -2,6 +2,10 @@
 
 **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Carol has met one real inbox, in the browser and on a laptop with a real model: [what happened](docs/local-results.md#one-real-inbox-dec-30). It has not yet read real mail on a Sprite. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
+On a fresh local stage, open **Stage door**. Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in. The hosted demo predates this change.
+
+Run `python3 bin/check_departures.py` to verify the private reply rule offline. The [saved report](docs/departures.json) covers 114 cases that must keep the singer and six that must let her leave. The Stage door also summarises rehearsal attempts and links to the full log.
+
 One minute: ring the bell, answer Meera, and listen for the missing voice.
 
 | Claim | Where | Check it |
