@@ -23,6 +23,11 @@ function recent(nights) {
   $('recent').hidden = false;
 }
 
+function boxed(box) {
+  $('box').hidden = !box.length;
+  $('box').textContent = box.length ? `Box · ${[...box].reverse().map(b => `${b.kind.slice(4)}${b.detail ? `, ${b.detail}` : ''}`).join(' · ')} · ${clock(box[0].at)} UTC` : '';
+}
+
 function row(table, ...cells) {
   const line = document.createElement('tr'), heads = $(table).tHead.rows[0].cells;
   cells.forEach((text, i) => { const cell = document.createElement('td'); cell.textContent = text; cell.dataset.head = heads[i].textContent; line.append(cell); });
@@ -86,6 +91,7 @@ async function load() {
   try { door = await look(); } catch { $('status').textContent = 'The log could not be read.'; return; }
   if (door.mode === 'stage') $('status').textContent = 'This cast is invented. Replies by visitors are kept apart and do not change this table.';
   if (door.mode === 'stage') recent(door.nights);
+  boxed(door.box);
   if (door.mode === 'stage' && $('fitting').hidden) {
     import('./fitting.js').then(module => module.fit()).catch(() => {
       $('status').textContent += ' The sweater preview could not load. Refresh to try again.';

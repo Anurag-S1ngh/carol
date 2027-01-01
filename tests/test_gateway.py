@@ -102,6 +102,18 @@ class Mail(unittest.TestCase):
         self.assertEqual(str(caught.exception), "Gmail refused get_thread")
         self.assertTrue(caught.exception.__suppress_context__)
 
+    def test_box_is_reached_whether_or_not_its_address_has_the_version(self):
+        for address in ("https://gateway.example/box", "https://gateway.example/box/2.0"):
+            asked = []
+
+            def answer(request, timeout):
+                asked.append(request.full_url)
+                return io.BytesIO(b"{}")
+            with mock.patch.object(gateway, "connector_url", lambda provider: address), \
+                    mock.patch("urllib.request.urlopen", answer):
+                gateway.box("GET", "/2.0/folders/0/items")
+            self.assertEqual(asked, ["https://gateway.example/box/2.0/folders/0/items"])
+
     def test_the_standard_address_is_nowhere_in_the_code(self):
         root = pathlib.Path(gateway.__file__).parent.parent
         for folder in ("app", "bin", "music"):
