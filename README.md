@@ -158,7 +158,7 @@ It also found a bug. In a busy inbox the newest 100 conversations were one day o
 | **Grand and second** | One idea you get in a sentence, and a reason to come back until it is quiet | ✅ [Live](https://carol-cangg.sprites.app), [tested on every pull request](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml), and [tried on a real inbox](#it-has-met-a-real-inbox) |
 | **Ugliest Sweater** | Tacky in the interface, the design *and* the concept: knitted sweaters with one bulb for every week of waiting, a talking cake called Aunt Marzipan, and singing that gets worse on purpose | ✅ [Live](https://carol-cangg.sprites.app) |
 | **Deepgram** | Speaks every line the private choir sings, and writes down the reply you say out loud | ✅ Both ran on a Sprite. A spoken reply became a draft in 2.5 seconds with every word right. A computer voice did the speaking |
-| **Box** | A box office: one folder a night, named with the date and two counts | 🧶 Written and [tested](tests/test_partners.py), never called for real |
+| **Box** | Often you don't answer because you still have to find the thing they asked for. Each night Carol looks in your Box, tells you in the letter if it is there, and puts your link in the draft if you press the button. She files the night there too | 🧶 Written and [tested](tests/test_partners.py), never called for real |
 | **WorkOS** | An audit line for each decision, saying whether you or code made it | 🧶 Written and tested, never called for real |
 | **Pinecone** | Eight numbers a night, so Carol can say which earlier night sounded most like this one | 🧶 Written and tested, never called for real |
 
@@ -246,7 +246,7 @@ You can swap the invented choir for people you haven't answered. [web/gmail.js](
 
 - **On the public site:** your mail goes from Google to your browser, and nowhere else.
 - **At home:** text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol.
-- **If you connect them:** Box gets one folder a night named with the date and two counts. WorkOS gets a line for each decision with a singer's number. Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
+- **If you connect them:** Box is asked for the list of what lies at its top level, and the matching happens on the Sprite, so Box never learns who you owe or what they asked for. It gets one folder a night named with the date and two counts. Carol never changes who can open a file: she offers a link only if you made it open yourself. The public stage needs a Box of its own, with nothing private in it. WorkOS gets a line for each decision with a singer's number. Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
 
 ## How the choir sings
 

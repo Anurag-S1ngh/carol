@@ -11,7 +11,7 @@ from app import gateway, partners, store, waiting
 from tests.test_waiting import world
 from tests.threads import ALL, NOW
 
-SHOW = {"night": "2026-12-27", "singers": [{"name": "Meera"}, {"name": "Tomas"}]}
+SHOW = {"night": "2026-12-27", "singers": [{"id": "w1", "name": "Meera"}, {"id": "w2", "name": "Tomas"}]}
 NIGHT = {"night": "2026-12-27", "singers": [
     {"name": "Meera", "days": 3, "cents_off": 0, "verse": "Meera sent the photos"},
     {"name": "Tomas", "days": 40, "cents_off": -50, "verse": "Tomas asked twice"},
@@ -29,7 +29,8 @@ class Keepers(unittest.TestCase):
         waiting.confirm(self.db, 1, NOW)
         self.connected, self.box, self.workos, self.pinecone = set(), [], [], []
         self.pinecone_says = lambda path, body: (200, {"upsertedCount": 1} if "upsert" in path else {"matches": []})
-        self.box_says = lambda method, path, body: (201, {"id": f"f{len(self.box)}"})
+        self.box_says = lambda method, path, body: (
+            (200, {"total_count": 0, "entries": []}) if method == "GET" else (201, {"id": f"f{len(self.box)}"}))
         self.workos_says = lambda method, path, body: (
             (200, {"data": [{"id": "org_1"}]}) if method == "GET" else (201, {"success": True}))
 
@@ -54,6 +55,26 @@ class Keepers(unittest.TestCase):
     def keep(self, show=SHOW):
         partners.keep(self.db, self.data, show, waiting.text_time(NOW))
 
+    def cupboard(self, *items, inside=4):
+        """A pretend Box: what lies at the top of it, and how many files are in any folder."""
+        self.connected = {"box"}
+        self.db.execute("update waiting set topic = 'wedding photos' where id = 1")
+
+        def says(method, path, body):
+            if method == "POST":
+                return 201, {"id": "f1"}
+            if path.startswith("/2.0/folders/0/items"):
+                return 200, {"total_count": len(items), "entries": list(items)}
+            return 200, {"total_count": inside, "entries": []}
+        self.box_says = says
+
+    def found(self, show=None):
+        self.keep(show or {"night": "2026-12-27", "singers": [{"id": "w1", "name": "Meera"}]})
+        return partners.found_in_box(self.data)
+
+    def filed(self):
+        return [call for call in self.box if call[0] == "POST"]
+
     def logged(self):
         return [(r["kind"], r["detail"]) for r in self.db.execute(
             "select kind, detail from event where kind like 'Box%' or kind like 'WorkOS%' or kind like 'Pinecone%'")]
@@ -66,7 +87,7 @@ class Keepers(unittest.TestCase):
         self.assertEqual((self.box, self.workos, self.pinecone), ([], [], []))
         gmail, _, _ = world([ALL[0]])
         self.assertTrue(night.rehearse(self.db, self.data, voice, None, gmail, NOW))
-        self.assertEqual(self.box[-1][2]["name"], f"{NOW.date().isoformat()} - 1 singing - 0 answered")
+        self.assertEqual(self.filed()[-1][2]["name"], f"{NOW.date().isoformat()} - 1 singing - 0 answered")
         self.assertIn("carol.choir.rehearsed", [b["event"]["action"] for m, _, b, _ in self.workos if m == "POST"])
         self.assertEqual(self.pinecone[0][1]["vectors"][0]["id"], NOW.date().isoformat())
         self.assertEqual(self.pinecone[0][1]["vectors"][0]["metadata"]["singing"], 1)
@@ -78,28 +99,76 @@ class Keepers(unittest.TestCase):
     def test_box_gets_one_folder_a_night_with_counts_and_no_names(self):
         self.connected = {"box"}
         self.keep()
-        self.assertEqual(self.box, [
+        self.assertEqual(self.filed(), [
             ("POST", "/2.0/folders", {"name": "Carol box office", "parent": {"id": "0"}}),
             ("POST", "/2.0/folders", {"name": "2026-12-27 - 2 singing - 0 answered", "parent": {"id": "f1"}})])
         self.keep()  # the next night finds the same office
-        self.assertEqual(self.box[2][2]["parent"], {"id": "f1"})
-        self.assertEqual(len(self.box), 3)
+        self.assertEqual(self.filed()[2][2]["parent"], {"id": "f1"})
+        self.assertEqual(len(self.filed()), 3)
         self.assertNotIn("Meera", json.dumps(self.box))
         self.assertEqual(self.logged()[0], ("Box filed", ""))
+
+    def test_what_they_asked_for_is_found_in_your_box(self):
+        self.cupboard({"type": "file", "id": "1", "name": "Tax.pdf"},
+                      {"type": "folder", "id": "2", "name": "Photos, Wedding (June)",
+                       "shared_link": {"url": "https://app.box.com/s/abc", "effective_access": "open"}})
+        self.assertEqual(self.found(), {"w1": {"name": "Photos, Wedding (June)", "files": 4,
+                                               "link": "https://app.box.com/s/abc"}})
+        self.assertIn(("Box looked", "found 1 of 1"), self.logged())
+
+    def test_looking_tells_box_nothing_about_who_or_what(self):
+        self.cupboard({"type": "folder", "id": "2", "name": "Wedding photos"})
+        self.found()
+        looked = [(method, path, body) for method, path, body in self.box if method == "GET"]
+        self.assertEqual(len(looked), 2)
+        for word in ("meera", "wedding", "photos", "@"):
+            self.assertNotIn(word, json.dumps(self.box).lower())
+        self.assertEqual({method for method, _, _ in self.box}, {"GET", "POST"})  # nothing is changed or shared
+        self.assertEqual({path for method, path, _ in self.box if method == "POST"}, {"/2.0/folders"})
+
+    def test_a_link_is_used_only_if_you_opened_it_to_everyone(self):
+        for shared in (None, {"url": "https://app.box.com/s/abc", "effective_access": "company"},
+                       {"url": "https://box.com.evil.example/s/abc", "effective_access": "open"},
+                       {"url": "javascript:alert(1)", "effective_access": "open"}):
+            self.cupboard({"type": "file", "id": "2", "name": "wedding photos.zip", "shared_link": shared})
+            self.assertEqual(self.found(), {"w1": {"name": "wedding photos.zip", "files": 1, "link": ""}}, shared)
+
+    def test_half_a_match_or_an_empty_folder_is_not_a_find(self):
+        self.cupboard({"type": "folder", "id": "2", "name": "Photos"}, {"type": "folder", "id": "3", "name": "Wedding"})
+        self.assertEqual(self.found(), {})
+        self.cupboard({"type": "folder", "id": "2", "name": "Wedding photos"}, inside=0)
+        self.assertEqual(self.found(), {})
+
+    def test_a_find_goes_when_the_file_or_box_itself_is_gone(self):
+        self.cupboard({"type": "file", "id": "2", "name": "Wedding photos.zip"})
+        self.assertTrue(self.found())
+        self.cupboard()
+        self.assertEqual(self.found(), {})
+        self.cupboard({"type": "file", "id": "2", "name": "Wedding photos.zip"})
+        self.assertTrue(self.found())
+        self.connected = set()
+        self.assertEqual(self.found(), {})
+
+    def test_the_public_stage_keeps_box_and_nothing_else(self):
+        self.connected = {"box", "workos", "pinecone"}
+        partners.keep(self.db, self.data, SHOW, waiting.text_time(NOW), only=("box",))
+        self.assertTrue(self.box)
+        self.assertEqual((self.workos, self.pinecone), ([], []))
 
     def test_an_office_that_is_already_there_is_used(self):
         self.connected = {"box"}
         self.box_says = lambda method, path, body: (
+            (200, {"entries": []}) if method == "GET" else
             (409, {"context_info": {"conflicts": [{"id": "old"}]}}) if body["parent"]["id"] == "0" else (409, {}))
         self.keep()
         self.assertEqual(self.box[1][2]["parent"], {"id": "old"})
-        self.assertEqual(self.logged(), [("Box filed", "")])  # tonight's folder was there too. That is fine
+        self.assertEqual(self.logged()[0], ("Box filed", ""))  # tonight's folder was there too. That is fine
 
     def test_a_box_refusal_is_logged_by_its_number_only(self):
         self.connected = {"box"}
         self.box_says = lambda method, path, body: (403, {"message": "something private"})
         self.keep()
-        self.assertEqual(self.logged(), [("Box failed", "RuntimeError")])
+        self.assertEqual(self.logged(), [("Box failed", "RuntimeError")] * 2)  # filing, then looking
 
     def test_workos_hears_who_decided_and_never_who_they_are(self):
         self.connected = {"workos"}

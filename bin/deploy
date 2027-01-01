@@ -18,9 +18,9 @@ connected() {  # one line for each connector this Sprite can use, as provider@ho
     python3 -c 'import json, sys
 for c in json.load(sys.stdin)["connections"]: print(c["provider"] + "@" + (c.get("upstream_host") or ""))'
 }
-no_mail_on_stage() {  # a voice and a model are fine. Anything else might be mail, whatever it is called
+no_mail_on_stage() {  # a voice, a model and the stage's own Box are fine. Anything else might be mail, whatever it is called
   match=$(connected stage)
-  if echo "$match" | grep -vE '^((deepgram|openrouter)@.*)?$'; then
+  if echo "$match" | grep -vE '^((deepgram|openrouter|box)@.*)?$'; then
     echo "The stage can reach the connector above. Stopping."; exit 1
   fi
 }

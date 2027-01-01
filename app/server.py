@@ -10,7 +10,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import night, reply, season, stage, store, waiting, yours
+from app import night, partners, reply, season, stage, store, waiting, yours
 from music import melody
 from music.pitch import cents_off
 
@@ -112,6 +112,9 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     def programme():
         base = db()
         show = night.current(base) or {"night": None, "wings": 0, "singers": []}
+        found = partners.found_in_box(data)
+        for singer in show["singers"]:
+            singer["box"] = found.get(singer["id"])
         count = {status: base.execute("select count(*) from waiting where status = ?", (status,)).fetchone()[0]
                  for status in ("audition", "quiet")}
         return {**show, "invented": mode == "stage", "longest": longest, "auditions": count["audition"],
@@ -182,7 +185,8 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
         dates = {r["id"]: r["night"] for r in base.execute("select id, night from programme")}
         choirs = [{"night": dates.get(run, "Earlier"), "names": [names.get(n, "Someone") for n in who]}
                   for run, who in season.choirs(data)]
-        return {"mode": mode, "people": people, "nights": nights, "tally": waiting.tally(base),
+        box = base.execute("select at, kind, detail from event where kind like 'Box %' order by id desc limit 2").fetchall()
+        return {"mode": mode, "box": [dict(r) for r in box], "people": people, "nights": nights, "tally": waiting.tally(base),
                 "season": choirs, "refrain": [melody.REFRAIN_ALL, melody.REFRAIN_ONE]}
 
     if mode == "stage":

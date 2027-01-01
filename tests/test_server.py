@@ -316,6 +316,15 @@ class Stage(Base):
         self.assertEqual((door["tally"]["then"], door["tally"]["now"]), (4, 4))
         self.assertTrue(all(p["notes"] for p in door["people"]))
 
+    def test_the_letter_knows_what_was_found_in_box(self):
+        found = {"name": "Wedding photos", "files": 4, "link": "https://app.box.com/s/abc"}
+        (self.data / "box.json").write_text(json.dumps({"w1": found}))
+        self.addCleanup((self.data / "box.json").unlink)
+        boxes = {s["id"]: s["box"] for s in call(self.base + "/api/programme")[1]["singers"]}
+        self.assertEqual(boxes.pop("w1"), found)
+        self.assertEqual(set(boxes.values()), {None})
+        self.assertEqual(call(self.base + "/api/stage-door")[1]["box"], [])  # the log says only what really ran
+
     def test_a_shared_link_has_a_picture_of_the_invented_choir(self):
         page = urllib.request.urlopen(self.base + "/").read().decode()
         for tag in ('property="og:title"', 'property="og:description"', '.sprites.app/share.jpg"', "summary_large_image"):

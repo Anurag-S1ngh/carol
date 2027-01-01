@@ -1,11 +1,12 @@
-"""Three optional record keepers for the private choir: Box, WorkOS and Pinecone.
+"""Box, WorkOS and Pinecone, each only if you connected it. Box also works for the public stage, with a Box of its own.
 
-Each runs only if you connected it to carol-home. None is given a name, an address or a word of mail:
-Box gets counts, WorkOS gets who decided what about singer number so-and-so, and Pinecone gets eight numbers a night.
+None is given a name, an address or a word of mail:
+Box gets counts and is asked for a list of what it holds, WorkOS gets who decided what about singer number so-and-so, and Pinecone gets eight numbers a night.
 """
 import json
 import math
 import re
+import urllib.parse
 
 from app import gateway, store, waiting
 
@@ -40,6 +41,47 @@ def file_in_box(db, data, show):
     status, _ = gateway.box("POST", "/2.0/folders", {"name": name, "parent": {"id": notes["box_office"]}})
     if status >= 300 and status != 409:  # 409: tonight is already filed
         raise RuntimeError(f"Box refused tonight's folder: {status}")
+
+
+def words_in(text):
+    return set(re.findall(r"\w+", text.lower()))
+
+
+def look_in_box(db, data, show):
+    """Is a thing they asked for already at the top of your Box? The matching is done here, so Box never learns who or what.
+
+    Carol never shares anything. She uses a link only if you already opened it to anyone who has it.
+    """
+    status, top = gateway.box("GET", "/2.0/folders/0/items?limit=1000&fields=type,id,name,shared_link")
+    if status >= 300:
+        raise RuntimeError(f"Box refused to look: {status}")
+    found = {}
+    for singer in show["singers"]:
+        row = db.execute("select topic from waiting where id = ?", (int(singer["id"][1:]),)).fetchone()
+        asked = words_in(row["topic"] or "") if row else set()
+        for thing in top["entries"] if asked else ():
+            if not asked <= words_in(thing["name"]):
+                continue
+            files = 1
+            if thing["type"] == "folder":
+                status, inside = gateway.box("GET", f"/2.0/folders/{thing['id']}/items?limit=1&fields=id")
+                files = inside.get("total_count", 0) if status < 300 else 0
+            if not files:
+                continue
+            shared = thing.get("shared_link") or {}
+            url = urllib.parse.urlsplit(shared.get("url") or "")
+            opened = shared.get("effective_access") == "open" and url.scheme == "https" and (
+                url.hostname or "").endswith(".box.com")
+            found[singer["id"]] = {"name": thing["name"], "files": files, "link": url.geturl() if opened else ""}
+            break
+    (data / "box.json").write_text(json.dumps(found))
+    return f"found {len(found)} of {len(show['singers'])}"
+
+
+def found_in_box(data):
+    """What the last look found, by singer."""
+    file = data / "box.json"
+    return json.loads(file.read_text()) if file.exists() else {}
 
 
 def tell_workos(db, data):
@@ -119,13 +161,16 @@ def remember_in_pinecone(show):
     return ""
 
 
-def keep(db, data, show, at):
-    """After a good night at home. A record keeper that fails is logged by the kind of error, and the show goes on."""
+def keep(db, data, show, at, only=("box", "workos", "pinecone")):
+    """After a good night. A record keeper that fails is logged by the kind of error, and the show goes on."""
+    if not gateway.has("box"):
+        (data / "box.json").unlink(missing_ok=True)
     for provider, name, done, work in (
             ("box", "Box", "filed", lambda: file_in_box(db, data, show) or ""),
+            ("box", "Box", "looked", lambda: look_in_box(db, data, show)),
             ("workos", "WorkOS", "told", lambda: f"{tell_workos(db, data)} events"),
             ("pinecone", "Pinecone", "remembered", lambda: remember_in_pinecone(show))):
-        if not gateway.has(provider):
+        if provider not in only or not gateway.has(provider):
             continue
         try:
             detail = work()

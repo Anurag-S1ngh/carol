@@ -144,6 +144,10 @@ class Deploy(unittest.TestCase):
     def test_stage_may_have_a_voice_and_a_model(self):
         self.assertEqual(self.deploy("stage", connected=[DEEPGRAM, ("openrouter", "openrouter.ai")])[0], 0)
 
+    def test_stage_may_have_a_box(self):
+        self.assertEqual(self.deploy("stage", connected=[DEEPGRAM, ("box", "api.box.com")])[0], 0)
+        self.assertNotEqual(self.deploy("stage", connected=[("custom_api", "api.box.com")])[0], 0)
+
     def test_uncommitted_work_is_not_sent(self):
         (self.repo / "note").write_text("x")
         code, log = self.deploy("stage")

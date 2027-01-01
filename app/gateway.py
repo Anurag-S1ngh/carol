@@ -141,7 +141,8 @@ def _records(provider, method, path, body, headers=()):
 
 
 def box(method, path, body=None):
-    # [CHECK] on a Sprite: whether the connector's address already ends in /2.0, against its usage_snippet.
+    if connector_url("box").endswith("/2.0"):  # never tried on a Sprite, so either kind of address will do
+        path = path.removeprefix("/2.0")
     return _records("box", method, path, body)
 
 

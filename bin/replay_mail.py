@@ -63,7 +63,7 @@ def preflight(org, also_stage):
     for stage in dict.fromkeys(stages):
         if not stage or stage.startswith("-") or stage == "carol-home":
             raise SystemExit("Invalid public stage name.")
-        if any(c["provider"] not in {"deepgram", "openrouter"} for c in connections(org, stage)):
+        if any(c["provider"] not in {"deepgram", "openrouter", "box"} for c in connections(org, stage)):
             raise SystemExit("Unexpected connector on a public stage. Review its access before using Gmail.")
     route = routes[0].rstrip("/") + "/mcp/v1self"
     return hashlib.sha256(route.encode()).hexdigest()

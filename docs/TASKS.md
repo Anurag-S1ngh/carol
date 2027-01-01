@@ -33,7 +33,7 @@ Also done on December 27, one pull request each. Details and what was measured a
 | 22 | Aunt Marzipan points to the easiest person to answer first |
 | 24, 29 | A hall with depth: GSAP first, then WebGL behind the real buttons |
 | 25, 32 | A trailer, then the full film that replaces it |
-| 27, 28 | Box, WorkOS and Pinecone, for the private choir only. **Written, never run** |
+| 27, 28 | Box, for both choirs. WorkOS and Pinecone, for the private choir only. **Written, never run** |
 | 30 | Conduct the refrain, a small game while the choir rests |
 | 31 | The README with pictures |
 
@@ -58,10 +58,15 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 
 - **Listen to the new sound** (pull requests 17 and 18) on speakers and on a phone. If the tuba or bells are too much, they come out in one line each
 - **Box, WorkOS and Pinecone, to enter their prizes.** The code is written and has never run. To turn each on:
-  - Connect Box to `carol-home` only. After the next night, look in your Box for a folder called "Carol box office"
+  - **Box, for the public stage.** Use a new, empty Box account, never your own: the connector can read everything in it, and the stage is public
+    1. In that Box, make a folder called "Wedding photos" with a few pictures you may share. Make its link open to anyone who has it
+    2. In the Fly.io dashboard, connect Box and allow only the Sprite called `carol`
+    3. `git switch main && git pull && bin/deploy stage`. It rehearses at once, so there is no night to wait for
+    4. The stage door page should say "Box · filed · looked, found 1 of 4". Answer Meera, and her letter should name the folder
+  - Box for your own choir: connect your own Box to `carol-home` only
   - Connect WorkOS to `carol-home` only. In the WorkOS dashboard, first create these six audit log actions: `carol.singer.confirmed`, `carol.singer.answered`, `carol.singer.let_go`, `carol.singer.elsewhere`, `carol.singer.not_a_person` and `carol.choir.rehearsed`, with targets `singer` and `choir`. Carol files under the first organization WorkOS lists
   - Connect Pinecone to `carol-home` only. In Pinecone, first create an index with dimension 8 and the cosine metric, with no embedding model. An index has its own host, so check the connector's `usage_snippet` reaches that index, and fix the `[CHECK]` in `app/gateway.py` if the path differs. After two nights, the event log has a "Pinecone remembered" line with a date and a score
-  - If one fails, the `event` table in `carol.db` gets "Box failed", "WorkOS failed" or "Pinecone failed", and the show still goes on. No page shows that log yet
+  - If one fails, the `event` table in `carol.db` gets "Box failed", "WorkOS failed" or "Pinecone failed", and the show still goes on. The stage door of the public stage shows the Box lines
 - **GSAP and Remotion** are free to use but not open source. That matters for the licence you choose
 - **Private choir's voice.** It still bends speech, which the owner called very bad on the public stage. CHiAKi has a Linux version that hasn't been tried on a Sprite, and one line took up to four minutes on a laptop
 - **The small "Carol" title on phones** is hard to read over the hall. The fix is in `web/style.css`, which is yours
