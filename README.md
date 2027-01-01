@@ -6,13 +6,17 @@
 
 [![test](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml/badge.svg)](https://github.com/Anurag-S1ngh/carol/actions/workflows/test.yml)
 
-[Try Meera](#can-you-get-meera-home) · [Proof](#what-hack-mas-asks-and-the-proof) · [Real mail](#it-has-met-a-real-inbox) · [Prizes](#prize-by-prize) · [Look around](#look-around) · [Try it](#try-it-with-no-account) · [How it decides](#how-it-decides) · [Limits](#what-is-not-proven)
+[Watch the film](https://youtu.be/loxYEEkWFY0) · [Try Meera](#can-you-get-meera-home) · [Proof](#what-hack-mas-asks-and-the-proof) · [Real mail](#it-has-met-a-real-inbox) · [Prizes](#prize-by-prize) · [Look around](#look-around) · [Try it](#try-it-with-no-account) · [How it decides](#how-it-decides) · [Limits](#what-is-not-proven)
 
 </div>
 
 You know who you haven't written back to. A list of them would not help. A choir of them might.
 
 **Carol is a personal agent that finds the people still waiting for your reply and turns them into a choir.** Each one gets a verse and a dreadful sweater. The longer they have waited, the further off the note they sing. You answer, **you** press Send, code finds your reply in sent mail, and that singer goes home. The prize for answering everyone is silence.
+
+<a href="https://youtu.be/loxYEEkWFY0"><img src="docs/media/film.jpg" width="100%" alt="Watch the film: 41 days. No reply. So now she sings. Meera, a knitted singer in a pink sweater, sings with her eyes closed."></a>
+
+**[Watch the film](https://youtu.be/loxYEEkWFY0)**, 3 minutes 29 seconds: the problem, the choir, a spoken reply, and how it works. The narrator is a computer voice, and the choir in it is invented.
 
 <img src="docs/media/enter.gif" width="100%" alt="The door opens on a snowy night and the view moves into a hall, where four singers in ugly sweaters arrive one by one">
 
@@ -28,7 +32,7 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 | **Runs on a Sprite** | The public choir lives on one and is set to rehearse at 04:30 every night | ✅ [Open it](https://carol-cangg.sprites.app). The first scheduled night, Dec 30, started by itself at 04:30:02 in India. See the [rehearsal log](https://carol-cangg.sprites.app/stage-door) |
 | **At least one Sprites connector** | Deepgram speaks and listens through one. No key is on the machine | ✅ Speech and transcription ran on a Sprite, Dec 29: [checks](docs/checks.md#voice-test-on-a-sprite-dec-29) |
 | **Built during Hack-mas** | First commit on Dec 26 | ✅ [Commit history](https://github.com/Anurag-S1ngh/carol/commits/main) |
-| **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), MIT [licence](LICENSE) |
+| **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), [film](https://youtu.be/loxYEEkWFY0), MIT [licence](LICENSE) |
 
 **What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
 
