@@ -6,7 +6,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from app import gateway, night, stage, store, yours  # noqa: E402
+from app import gateway, night, partners, stage, store, waiting, yours  # noqa: E402
 
 mode = os.environ.get("CAROL_MODE", "stage")
 data = pathlib.Path(os.environ.get("CAROL_DATA", f"data/{mode}"))
@@ -20,6 +20,8 @@ else:
 try:
     if mode == "stage":
         ok = night.rehearse(db, data, speak, None, None, now, stage.seed(db, now))
+        if ok:  # a Box of the stage's own, with nothing private in it
+            partners.keep(db, data, night.current(db), waiting.text_time(now), only=("box",))
         try:
             yours.make(data, speak)  # songs for visitors who connect their own Gmail. Made once
         except Exception as error:  # the invented choir sings either way

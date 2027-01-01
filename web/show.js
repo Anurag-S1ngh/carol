@@ -335,6 +335,11 @@ function openReply(singer) {
   $('reply-when').textContent = [`They wrote ${singer.days} days ago.`, ...(singer.why || [])].join(' ');
   $('reply-quote').textContent = singer.quote || '';
   $('reply-quote').hidden = !singer.quote;
+  const thing = singer.box;
+  $('in-box').hidden = !thing;
+  $('in-box').textContent = thing ? `Carol looked, and it was in Box the whole time: ${thing.name}${thing.files > 1 ? `, ${thing.files} files` : ''}.`
+    + (thing.link ? '' : ' It has no open link yet. Make one in Box if you want to send it.') : '';
+  $('add-link').hidden = !thing?.link;
   if (show.yours) $('open-thread').href = gmail.link(singer);
   const face = drawSinger(singer);
   face.setAttribute('viewBox', '38 -12 124 124');
@@ -420,6 +425,14 @@ function press() { if (recorder?.state === 'recording') { stopRecording(); latch
 function release() {  // a quick tap keeps listening until the next tap
   if (latched || !recorder) return;
   if (Date.now() - startedAt > 500) stopRecording();
+}
+
+function addLink() {  // you press it, and you still read the letter before anything is saved
+  const {name, link} = answering.box, draft = $('draft');
+  if (draft.value.includes(link)) return status('The link is already in.');
+  draft.value = `${draft.value.trim()}\n\n${name}: ${link}`.trim();
+  status('The link is in. Read it before you send it.');
+  draft.focus();
 }
 
 async function save() {
@@ -667,6 +680,7 @@ $('hold').addEventListener('keyup', event => { if ([' ', 'Enter'].includes(event
 $('hold').addEventListener('click', event => { if (!event.detail) press(); });  // a screen reader presses without a pointer or a key
 $('use-typed').addEventListener('click', () => submitWords({text: $('typed').value}));
 $('save').addEventListener('click', save);
+$('add-link').addEventListener('click', addLink);
 $('redo').addEventListener('click', () => { step('say'); status(''); $('hold').focus(); });
 $('open').addEventListener('click', watch);
 $('i-sent-it').addEventListener('click', () => check(answering, true));
