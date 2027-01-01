@@ -207,6 +207,8 @@ def pretend_gmail(replies):
     now, letters = time.time(), {"a": ("Meera <meera@friend.example>", 41), "b": ("Tomas <tomas@friend.example>", 118),
                                  "c": ("Gus <gus@friend.example>", 9), "d": ("no-reply@shop.example", 20)}
 
+    older = {f"guest{i}": (f"Guest{i} <guest{i}@friend.example>", 150 + i) for i in range(14)}
+
     def letter(name, sender, to, days, label):
         return {"id": name, "labelIds": [label], "internalDate": str(int((now - days * 86400) * 1000)),
                 "payload": {"headers": [{"name": "From", "value": sender}, {"name": "To", "value": to}]}}
@@ -217,8 +219,13 @@ def pretend_gmail(replies):
         if kind == "profile":
             body = {"emailAddress": "me@home.example"}
         elif kind == "threads":
-            body = ({"id": name, "messages": [letter(name, letters[name][0], "me@home.example", letters[name][1], "INBOX")]}
-                    if name else {"threads": [{"id": n} for n in letters]})
+            if name:
+                sender, age = (letters | older)[name]
+                body = {"id": name, "messages": [letter(name, sender, "me@home.example", age, "INBOX")]}
+            elif "pageToken=older" in route.request.url:
+                body = {"threads": [{"id": n} for n in older]}
+            else:
+                body = {"threads": [{"id": n} for n in letters], "nextPageToken": "older"}
             if name == "a":
                 body["messages"][:0] = [letter("early", letters[name][0], "me@home.example", 206, "INBOX"),
                                         letter("reply", "me@home.example", "meera@friend.example", 200, "SENT")]
@@ -256,6 +263,30 @@ async def connect(chrome, url):
             await box.check()
         (ROOT / "out").mkdir(exist_ok=True)
         await page.screenshot(path=ROOT / "out" / "page-connect.png")
+        await visitor.tab_to("#further")
+        await page.keyboard.press("Enter")
+        await visitor.until("older waits added", "document.getElementById('further').hidden")
+        assert await page.locator("#waiting :checked").count() == 3
+        assert "14 of 17" in await page.locator("#pick-count").inner_text()
+        requests = []
+        page.on("request", lambda r: requests.append(r.url))
+        find = page.get_by_role("searchbox", name="Find by first name or email")
+        await find.fill("GUEST0@friend.example")
+        await find.press("Enter")
+        assert await page.locator("#yours").is_visible()
+        assert await page.locator("#waiting li:visible").count() == 4
+        guest = page.locator('#waiting input[value="guest0@friend.example"]')
+        await guest.press("Space")
+        await find.fill("Guest12")
+        assert await page.locator('#waiting input[value="guest12@friend.example"]').is_disabled()
+        await find.fill("no such person")
+        assert "No match" in await page.locator("#pick-count").inner_text()
+        assert await page.locator("#waiting li:visible").count() == 4
+        await guest.press("Space")
+        await find.fill("")
+        await page.locator("#show-more").press("Enter")
+        assert await page.locator("#waiting li:visible").count() == 17
+        assert not requests, "Filtering made a request"
         await visitor.tab_to("#let-in")
         await page.keyboard.press("Enter")
         await visitor.until("your own choir came out", "document.querySelectorAll('.singer').length === 3")

@@ -159,6 +159,12 @@ One of us let Carol loose on their own Gmail on Dec 30. Names are covered. The d
 
 It also found a bug. In a busy inbox the newest 100 conversations were one day of mail, so the first try found nobody and said "well done". Carol now opens the conversations you wrote in as well.
 
+**Finding someone in a busy inbox**
+
+Under **Who should sing?**, type a first name or email address. Carol searches everyone it has already found in this tab. **Show more people** reveals another 12 matches without contacting Gmail. **Look further back** asks Gmail for older conversations. Up to four checked people stay visible even when a search or a new page moves them down the list.
+
+The [browser test](bin/check_page.py) uses invented mail. It chooses three people, loads 14 older waits, then checks that filtering and expanding the list make no requests and all three still sing. The filter cannot find mail Carol has yet to check.
+
 **The private choir, with a real model**
 
 | We checked | Result |
