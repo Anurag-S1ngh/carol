@@ -38,12 +38,12 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 
 ## Can you get Meera home?
 
-Open **Stage door** on a [local public stage](#try-it-with-no-account). This version includes a sweater you can try without signing in. The hosted demo still needs a new deploy.
+Open the [live Stage door](https://carol-cangg.sprites.app/stage-door) or a [local public stage](#try-it-with-no-account). Try the four letters without signing in. For the four patch puzzles below, use the local stage or download the sampler.
 
 <img src="docs/media/meera-check.png" width="100%" alt="At 41 days Meera has five lights on her sweater. She sings 50 cents off key. The draft leaves her waiting.">
 
 1. Move the slider to **3 days** and play the verse. Then try **120 days**. The words stay the same. The sweater gains a bulb per week, the hem frays and the voice goes from in tune to 90 cents off key.
-2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/gmail.js).
+2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/reply.js).
 3. Play the verse again and press **Reply**. The voice stops and footprints take her place. Move the slider to start over. The letters are invented. Nothing gets sent.
 
 ### Collect all four patches

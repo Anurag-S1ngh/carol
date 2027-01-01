@@ -2,7 +2,7 @@
 
 **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Carol has met one real inbox, in the browser and on a laptop with a real model: [what happened](docs/local-results.md#one-real-inbox-dec-30). It has not yet read real mail on a Sprite. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
-On a fresh local stage, open **Stage door**. Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in. The hosted demo predates this change.
+Open the [live Stage door](https://carol-cangg.sprites.app/stage-door). Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in.
 
 For a quick [practice scarf](README.md#collect-all-four-patches), choose **Tree** below Meera. Try **Cc Meera**, then **To Meera**. The first choice leaves her singing. The second knits the tree. The other patches test drafts, group recipients and the time of a reply. Collect all four to save a PNG. Repeating a range earns no extra patch. Use invented letters on the local public stage or [download the silent HTML](docs/media/Carol.html) with **Download raw file** and open it offline.
 
