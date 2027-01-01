@@ -342,6 +342,35 @@ async def fitting(chrome, url, size):
             gone = choice == "Reply"
             assert ("went home" if gone else "stays") in await page.locator("#verdict").inner_text()
             assert (await page.locator("#wool .figure").count() == 0) == gone
+            assert await page.locator("#patches .earned").count() == int(gone)
+        await page.keyboard.press("Enter")
+        assert await page.locator("#patches .earned").count() == 1
+        for index, value in enumerate([3, 30, 7], start=2):
+            patch = page.locator(f'#patches button[value="{value}"]')
+            await patch.focus()
+            await page.keyboard.press("Enter")
+            assert await days.input_value() == str(value)
+            assert await player.is_visible()
+            assert await page.locator("#sampler-save").is_hidden()
+            await page.locator('#letters button[value="reply"]').press("Enter")
+            assert await page.locator("#patches .earned").count() == index
+        assert "tree" in (await page.locator("#verdict").inner_text()).lower()
+        await page.keyboard.press("Tab")
+        assert await page.evaluate("document.activeElement.id === 'view-scarf'")
+        await page.keyboard.press("Enter")
+        assert await page.evaluate("document.activeElement.id === 'swatch'")
+        assert "snowflake → heart → letter → tree" in await page.locator("#patch-progress").inner_text()
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        async with page.expect_download(timeout=5000) as saving:
+            await page.locator("#sampler-save").press("Enter")
+        saved = await saving.value
+        assert saved.suggested_filename == "carol-sampler.png"
+        assert (await saved.path()).read_bytes().startswith(b"\x89PNG")
+        await page.locator("#sampler-reset").press("Enter")
+        assert await page.locator("#patches .earned").count() == 0
+        assert await page.locator("#sampler-save").is_hidden()
+        assert await page.locator("#view-scarf").is_hidden()
+        await page.locator('#letters button[value="reply"]').press("Enter")
         assert await player.is_hidden() and await player.evaluate("audio => audio.paused")
         assert not outside, outside
         print(size, "Meera left only for the direct reply")

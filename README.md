@@ -42,6 +42,14 @@ Open **Stage door** on a [local public stage](#try-it-with-no-account). This ver
 2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/gmail.js).
 3. Play the verse again and press **Reply**. The voice stops and footprints take her place. Move the slider to start over. The letters are invented. Nothing gets sent.
 
+### Collect all four patches
+
+Pick a patch under **Meera’s patch sampler**. The slider jumps to the start of its range so you can hear the change in pitch. Try a letter. When the browser finds a later direct reply, the patch joins your practice scarf. A draft, a copy or a letter sent too early earns nothing.
+
+<img src="docs/media/patch-sampler.png" width="100%" alt="Meera went home. The four patches in this practice scarf show a snowflake, a heart, a letter and a tree in the order they were earned.">
+
+Try **Snowflake**, **Heart**, **Letter**, then **Tree**, or choose a different order. Each range counts once. **View practice scarf** jumps to your work. After all four patches, choose **Save practice PNG**. **Start over** clears the sampler and brings Meera back at 41 days. Reloading also clears it. Practice uses invented letters and never changes your own choir.
+
 **Recent rehearsals** on that page shows up to 14 runs, their outcomes, the latest UTC start and call counts. Open the log to check individual runs. Counts include attempts that failed. Reusing a recording takes no new call.
 
 ### Knit a reply scarf

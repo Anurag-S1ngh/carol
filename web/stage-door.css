@@ -37,7 +37,7 @@ code { font: 600 1em/1.5 Inter, system-ui, sans-serif; color: #7a0a1c; overflow-
 #letters button { margin: 5px; flex: 1 0 auto; }
 #letters [aria-pressed=true] { background: #7a0a1c; box-shadow: 0 0 0 4px #7a0a1c; text-decoration: underline; text-underline-offset: 4px; }
 #letters button:focus-visible { outline: 3px solid #1b1410; outline-offset: 5px; }
-#verdict { font-weight: 600; min-height: 3.2em; }
+#verdict { text-wrap: pretty; font-weight: 600; min-height: 3.2em; }
 #recent { border-top: 5px solid #87132a; }
 #recent p { margin: 5px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 #results { font-weight: 700; font-size: 18px; color: #7a0a1c; }
@@ -48,4 +48,26 @@ code { font: 600 1em/1.5 Inter, system-ui, sans-serif; color: #7a0a1c; overflow-
   #wool svg { height: 172px; }
   #letters { display: grid; grid-template-columns: 1fr 1fr; }
   #letters button { padding: 6px; }
+}
+
+#sampler { grid-column: 1 / -1; display: grid; grid-template-columns: 3fr 2fr; gap: 22px; border-top: 2px dashed #a38a66; padding: 18px 0 6px; }
+#patches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+#patches button { background: #f5e5c3; color: #341b16; margin: 0; padding: 8px 2px; font-size: 12px; border: 2px dashed #846348; box-shadow: none; }
+#patches b, #patches span { display: block; }
+#patches b { text-transform: capitalize; font-size: 14px; }
+#patches canvas { display: block; width: 74px; max-width: 100%; margin: 0 auto 5px; }
+#patches button.earned { background: #104d39; color: #fff4cd; border-color: #f7ba4f; }
+#patches [aria-pressed=true] { box-shadow: 0 0 0 3px #931232; }
+#patches button:focus-visible { outline: 3px solid #16110e; outline-offset: 4px; }
+#swatch { min-width: 0; align-self: center; text-align: center; padding: 18px; background: linear-gradient(#240f22bf, #240f22bf), #682036 url(knit.svg); color: #fff4cd; outline: 2px dashed #efc170; outline-offset: -6px; }
+#swatch:focus-visible { outline: 3px solid #1b1410; outline-offset: 3px; }
+#view-scarf:not([hidden]) { display: block; width: fit-content; padding: 4px 0 10px; }
+#swatch canvas { width: 100%; max-height: 132px; object-fit: contain; }
+#swatch button { padding: 6px 10px; margin: 8px; }
+#swatch button:focus-visible { outline-offset: 5px; }
+@media (max-width: 990px) {
+  #sampler { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 530px) {
+  #patches { grid-template-columns: repeat(2, 1fr); }
 }

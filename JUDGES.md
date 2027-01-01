@@ -4,6 +4,8 @@
 
 On a fresh local stage, open **Stage door**. Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in. The hosted demo predates this change.
 
+For a quick [practice scarf](README.md#collect-all-four-patches), choose a patch below Meera and press **Reply**. Try a different order each time. Collect all four to save a PNG. Repeating a range earns no extra patch. This works with invented letters on the local public stage.
+
 For the [reply scarf](README.md#knit-a-reply-scarf), answer all four invented singers on the local stage. Open **See the reply scarf** and save the PNG. Compare the 118-day snowflake with the five-day heart. The picture carries the waiting bands without names or exact days. The optional Gmail history uses only conversations already checked in your browser.
 
 Choose **Knit this scarf** and **Print pattern**. Each patch becomes a 12-row chart. Compare the cream stitches to the snowflake in the picture. The printed pattern leaves out exact waits.
