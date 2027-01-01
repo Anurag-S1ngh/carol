@@ -74,7 +74,9 @@ def look_in_box(db, data, show):
                 url.hostname or "").endswith(".box.com")
             found[singer["id"]] = {"name": thing["name"], "files": files, "link": url.geturl() if opened else ""}
             break
-    (data / "box.json").write_text(json.dumps(found))
+    fresh = data / "box.new"
+    fresh.write_text(json.dumps(found))
+    fresh.replace(data / "box.json")  # in one step, because visitors may be reading it
     return f"found {len(found)} of {len(show['singers'])}"
 
 
