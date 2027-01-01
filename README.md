@@ -48,7 +48,9 @@ Open **Stage door** on a [local public stage](#try-it-with-no-account). This ver
 
 ### Collect all four patches
 
-Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
+**[Download the silent sampler](docs/media/Carol.html)**. On GitHub, click **Download raw file** and open the saved HTML in a browser. It works offline, with invented letters and no sign-in. You can save your finished scarf as a PNG. To rebuild the file from the stage artwork and reply rules, run `python3 bin/build_sampler.py > docs/media/Carol.html` from the repository root.
+
+Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch on the local stage. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
 
 | Patch | What to check |
 |---|---|
@@ -59,7 +61,7 @@ Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. Th
 
 <img src="docs/media/patch-sampler.png" width="100%" alt="Meera stays after getting a copy. The Tree question offers another try, with three patches already knitted.">
 
-Each choice supplies invented message headers to the [same reply check as the visitor choir](web/gmail.js). Moving the slider returns you to the four practice letters without clearing any patches. Only the patch questions add stitches.
+Each choice supplies invented message headers to the [same reply check as the visitor choir](web/reply.js). Moving the slider returns you to the four practice letters without clearing any patches. Only the patch questions add stitches.
 
 Try **Snowflake**, **Heart**, **Letter**, then **Tree**, or choose a different order. Each range counts once. **View practice scarf** jumps to your work. After all four patches, choose **Save practice PNG**. **Start over** clears the sampler and brings Meera back at 41 days. Reloading also clears it. Practice uses invented letters and never changes your own choir.
 

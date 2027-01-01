@@ -1,3 +1,6 @@
+import {header, when, has, isMine, addresses, listed, answered, detuning, sweater} from './reply.js';
+export {addresses, answered, detuning, sweater};
+
 // A visitor's own inbox, read by their own browser. Google hands over who wrote and when, never the words.
 // Nothing here talks to Carol's server, and nothing is kept: close the tab and it is gone.
 const SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';
@@ -93,11 +96,6 @@ const tired = error => /^Google (said no|didn't answer)/.test(error.message);
 
 // Reading what came back
 
-const header = (message, name) => message.payload?.headers?.find(h => h.name.toLowerCase() === name.toLowerCase())?.value || '';
-const when = message => Number(message.internalDate);
-const has = (message, label) => (message.labelIds || []).includes(label);
-const isMine = message => has(message, 'SENT') && !has(message, 'DRAFT');  // Gmail sets SENT itself. A sender can be forged
-
 function decode(text) {  // names like =?utf-8?Q?Zo=C3=AB?=
   return text.replace(/(\?=)\s+(=\?)/g, '$1$2').replace(/=\?([\w-]+)(?:\*\w+)?\?([bq])\?([^?]*)\?=/gi, (whole, set, kind, body) => {
     try {
@@ -107,14 +105,6 @@ function decode(text) {  // names like =?utf-8?Q?Zo=C3=AB?=
   });
 }
 
-export function addresses(line) {
-  return (line.match(/(?:"(?:\\.|[^"\\])*"|[^,"])+/g) || []).map(entry => {
-    const [, name, address] = entry.match(/^(.*)<([^<>]*)>\s*$/s) || [null, '', entry];
-    return {name: name.trim().replace(/^"|"$/g, '').replace(/\\(.)/g, '$1'), address: address.trim().toLowerCase()};
-  }).filter(({address}) => /^[\w.+'-]+@[\w.-]+$/.test(address));
-}
-const listed = (message, ...names) => names.flatMap(name => addresses(header(message, name)).map(a => a.address));
-
 export function firstName(name, address) {
   const full = decode(name).replace(/[\p{Cc}\p{Cf}]/gu, c => '\u200c\u200d'.includes(c) ? c : ''), comma = full.indexOf(',');  // some programs write "Kapoor, Meera"
   const word = (comma < 0 ? full : `${full.slice(comma + 1)} ${full.slice(0, comma)}`).trim().split(/\s+/)[0];
@@ -122,9 +112,6 @@ export function firstName(name, address) {
   const start = address.split(/[@._+-]/)[0];
   return [...start[0].toUpperCase() + start.slice(1)].slice(0, 24).join('');
 }
-
-// You sent it, and to them, after they wrote. A copy (Cc) is not an answer
-export const answered = (message, address, since) => isMine(message) && when(message) > since && listed(message, 'To').includes(address);
 
 function chronological(thread) {
   return (thread.messages || []).filter(m => !has(m, 'DRAFT') && !has(m, 'TRASH') && m.internalDate && Number.isFinite(when(m)))
@@ -233,13 +220,6 @@ export async function check(singer) {  // have you written back?
 export const link = singer => `https://mail.google.com/mail/?authuser=${encodeURIComponent(mail)}#all/${encodeURIComponent(singer.thread)}`;
 
 // Dressing them
-
-export const detuning = days => days < 7 ? 0 : days < 30 ? 25 : days < 90 ? 50 : 90;
-
-export function sweater(days, letters, seat) {
-  return {motif: 'envelope', bulbs: Math.floor(days / 7), threads: letters - 1, pattern: seat, colours: (seat * 2 + 1) % 6,
-    fit: days < 30 ? 'too big' : days < 90 ? 'worn' : 'unravelling'};
-}
 
 export function choir(chosen, songs) {
   const used = {};

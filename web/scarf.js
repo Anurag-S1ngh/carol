@@ -1,4 +1,4 @@
-import {detuning} from './gmail.js';
+import {detuning} from './reply.js';
 
 // Each pattern uses the same waiting thresholds as the choir.
 const bands = {

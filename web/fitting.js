@@ -1,4 +1,4 @@
-import {answered, detuning, sweater} from './gmail.js';
+import {answered, detuning, sweater} from './reply.js';
 import {downloadPattern, knit, knitChart} from './scarf.js';
 import {drawFootprints, drawSinger} from './draw.js';
 
@@ -70,23 +70,21 @@ function tryLetter(button, [label, to, date, why, cc = '']) {
   ]}};
   gone = answered(message, MEERA, now - days * DAY);
   if (gone) $('wool').replaceChildren(drawFootprints());
-  else if (!$('wool').querySelector('.figure')) $('wool').replaceChildren(drawSinger({id: 'w1', sweater: sweater(days, 1, 0)}));
+  else if (!$('wool').querySelector('.figure')) $('wool').replaceChildren(drawSinger({id: 'w1', days, sweater: sweater(days, 1, 0)}));
   listen();
   const reward = sampler(days, gone && button.parentElement === $('choices'));
   $('verdict').textContent = why + (gone ? ' Meera went home.' : ' Meera stays.') + reward;
   for (const option of button.parentElement.children) option.setAttribute('aria-pressed', option === button);
 }
 
-export async function fit() {
-  let previous;
+export async function fit(loadSongs) {
   function wait() {
     const days = $('days').valueAsNumber, cents = detuning(days);
     const knit = sweater(days, 1, 0);
     $('age').textContent = days;
     $('stitches').textContent = `${knit.bulbs} ${knit.bulbs === 1 ? 'bulb' : 'bulbs'} · ${knit.fit} · ${cents ? cents + ' cents off key' : 'in tune'}`;
     $('days').setAttribute('aria-valuetext', `${days} days, ${$('stitches').textContent}`);
-    if (previous?.bulbs !== knit.bulbs || previous.fit !== knit.fit) $('wool').replaceChildren();
-    previous = knit;
+    $('wool').replaceChildren();  // Her expression changes with each day.
     $('challenge').hidden = true;
     $('letters').hidden = false;
     tryLetter($('letters').firstElementChild, letters.draft);
@@ -132,8 +130,9 @@ export async function fit() {
   for (const button of $('letters').children) button.addEventListener('click', () => tryLetter(button, letters[button.value]));
   wait();
   $('fitting').hidden = false;
+  if (!loadSongs) return;
   try {
-    const response = await fetch('/api/yours');
+    const response = await loadSongs();
     if (!response.ok) return;
     const songs = await response.json();
     voice = songs.people[songs.seats[1][0]];

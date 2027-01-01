@@ -310,30 +310,39 @@ async def scarf(visitor, count, longest, selector="#keepsake"):
     assert await button.evaluate("b => document.activeElement === b")
 
 
-async def fitting(chrome, url, size):
+async def fitting(chrome, url, size, offline=False):
     """Try to send Meera home without a mailbox."""
-    context = await chrome.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce")
+    context = await chrome.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce", offline=offline)
     page = await context.new_page()
     outside = []
-    page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(url) or r.method != "GET" else None)
+    page.on("pageerror", lambda error: outside.append(str(error)))
+    page.on("request", lambda r: outside.append(r.url) if offline or not r.url.startswith(url) or r.method != "GET" else None)
     try:
-        await page.goto(url + "stage-door")
+        if offline:
+            await page.set_content((ROOT / "docs/media/Carol.html").read_text(encoding="utf-8"))
+        else:
+            await page.goto(url + "stage-door")
         days = page.get_by_role("slider", name="Days waiting")
         await days.wait_for(timeout=5000)
-        summary = page.get_by_role("region", name="Recent rehearsals")
-        assert "1 finished" in await summary.inner_text(timeout=2000)
-        assert "UTC" in await summary.inner_text()
-        assert await summary.get_by_role("link").get_attribute("href") == "#rehearsal-log"
+        if not offline:
+            summary = page.get_by_role("region", name="Recent rehearsals")
+            assert "1 finished" in await summary.inner_text(timeout=2000)
+            assert "UTC" in await summary.inner_text()
+            assert await summary.get_by_role("link").get_attribute("href") == "#rehearsal-log"
         await days.focus()
         player = page.locator("#sample")
-        await player.wait_for(timeout=5000)
+        if not offline:
+            await player.wait_for(timeout=5000)
         clips = set()
         for key, wanted in [("Home", "in tune"), ("End", "90 cents")]:
             await page.keyboard.press(key)
             assert wanted in await page.locator("#stitches").inner_text()
-            clips.add(await player.get_attribute("src"))
-        assert len(clips) == 2
-        await player.evaluate("audio => audio.play()")
+            assert await page.locator('#wool path[d*="NaN"]').count() == 0
+            if not offline:
+                clips.add(await player.get_attribute("src"))
+        if not offline:
+            assert len(clips) == 2
+            await player.evaluate("audio => audio.play()")
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for choice in ("Draft", "Cc", "Too early", "Reply"):
             await page.keyboard.press("Tab")
@@ -349,7 +358,7 @@ async def fitting(chrome, url, size):
             patch = page.locator(f'#patches button[value="{value}"]')
             await patch.press("Enter")
             assert await days.input_value() == str(value)
-            assert await player.is_visible()
+            assert await player.is_visible() == (not offline)
             assert await page.locator("#sampler-save").is_hidden()
             choices = page.locator("#choices")
             assert await choices.locator("button").count() == 2
@@ -382,7 +391,7 @@ async def fitting(chrome, url, size):
         await page.locator('#letters button[value="reply"]').press("Enter")
         assert await player.is_hidden() and await player.evaluate("audio => audio.paused")
         assert not outside, outside
-        print(size, "Meera left only for the direct reply")
+        print(size, "offline" if offline else "stage", "Meera left only for the direct reply")
         return True
     finally:
         await context.close()
@@ -396,7 +405,7 @@ async def main():
         async with async_playwright() as tools:
             chrome = await tools.chromium.launch(executable_path=found)
             good = await asyncio.gather(*(play(chrome, url, size) for size in SIZES), depth(chrome, url), connect(chrome, url),
-                                        *(fitting(chrome, url, size) for size in SIZES))
+                                        *(fitting(chrome, url, size, offline) for size in SIZES for offline in (False, True)))
             await chrome.close()
     print("ok" if all(good) else "FAILED")
     return all(good)
