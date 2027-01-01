@@ -342,19 +342,28 @@ async def fitting(chrome, url, size):
             gone = choice == "Reply"
             assert ("went home" if gone else "stays") in await page.locator("#verdict").inner_text()
             assert (await page.locator("#wool .figure").count() == 0) == gone
-            assert await page.locator("#patches .earned").count() == int(gone)
-        await page.keyboard.press("Enter")
-        assert await page.locator("#patches .earned").count() == 1
-        for index, value in enumerate([3, 30, 7], start=2):
+            assert await page.locator("#patches .earned").count() == 0
+        cases = [(90, "Same timestamp", "Sent today"), (3, "Draft", "Sent"),
+                 (30, "To Gus only", "To Gus and Meera"), (7, "Cc Meera", "To Meera")]
+        for index, (value, wrong, right) in enumerate(cases, start=1):
             patch = page.locator(f'#patches button[value="{value}"]')
-            await patch.focus()
-            await page.keyboard.press("Enter")
+            await patch.press("Enter")
             assert await days.input_value() == str(value)
             assert await player.is_visible()
             assert await page.locator("#sampler-save").is_hidden()
-            await page.locator('#letters button[value="reply"]').press("Enter")
+            choices = page.locator("#choices")
+            assert await choices.locator("button").count() == 2
+            assert await choices.locator("button:first-child").evaluate("b => b === document.activeElement")
+            await choices.get_by_role("button", name=wrong, exact=True).press("Enter")
+            assert "Meera stays" in await page.locator("#verdict").inner_text()
+            assert await page.locator("#patches .earned").count() == index - 1
+            await choices.get_by_role("button", name=right, exact=True).press("Enter")
+            assert "You knitted a" in await page.locator("#verdict").inner_text()
+            await page.keyboard.press("Enter")
+            assert "already knitted" in await page.locator("#verdict").inner_text()
             assert await page.locator("#patches .earned").count() == index
         assert "tree" in (await page.locator("#verdict").inner_text()).lower()
+        await page.keyboard.press("Tab")  # The second choice, then the scarf link.
         await page.keyboard.press("Tab")
         assert await page.evaluate("document.activeElement.id === 'view-scarf'")
         await page.keyboard.press("Enter")

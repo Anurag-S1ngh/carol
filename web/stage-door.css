@@ -71,3 +71,11 @@ code { font: 600 1em/1.5 Inter, system-ui, sans-serif; color: #7a0a1c; overflow-
 @media (max-width: 530px) {
   #patches { grid-template-columns: repeat(2, 1fr); }
 }
+
+#letters[hidden] { display: none; }
+#challenge { border-block: 2px dashed #a38a66; padding: 10px 0; margin: 10px 0; }
+#question { font-weight: 700; color: #7a0a1c; }
+#choices { display: flex; flex-wrap: wrap; gap: 8px; }
+#choices button { margin: 5px; flex: 1 0 auto; }
+#choices button[aria-pressed=true] { background: #7a0a1c; box-shadow: 0 0 0 4px #7a0a1c; text-decoration: underline; }
+#choices button:focus-visible { outline: 3px solid #1b1410; outline-offset: 5px; }

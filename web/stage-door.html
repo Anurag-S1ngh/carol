@@ -29,6 +29,10 @@
         <button value="old">Too early</button>
         <button value="reply">Reply</button>
       </div>
+      <div id="challenge" hidden>
+        <p id="question"></p>
+        <div id="choices" role="group" aria-labelledby="question"></div>
+      </div>
       <p id="verdict" role="status"></p>
       <a href="#swatch" id="view-scarf" hidden>View practice scarf</a>
       <div id="listen" hidden>
@@ -40,7 +44,7 @@
     <div id="sampler">
       <div>
         <h2>Meera’s patch sampler</h2>
-        <p>Pick a wait, then try a letter above. Send Meera home once in each range to knit a scarf in your own order.</p>
+        <p>Pick a patch. Solve its question above to knit it into your scarf. Collect all four in any order.</p>
         <div id="patches" role="group" aria-label="Choose a practice wait"></div>
       </div>
       <div id="swatch" tabindex="-1" role="group" aria-labelledby="patch-progress">

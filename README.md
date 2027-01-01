@@ -44,9 +44,18 @@ Open **Stage door** on a [local public stage](#try-it-with-no-account). This ver
 
 ### Collect all four patches
 
-Pick a patch under **Meera’s patch sampler**. The slider jumps to the start of its range so you can hear the change in pitch. Try a letter. When the browser finds a later direct reply, the patch joins your practice scarf. A draft, a copy or a letter sent too early earns nothing.
+Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
 
-<img src="docs/media/patch-sampler.png" width="100%" alt="Meera went home. The four patches in this practice scarf show a snowflake, a heart, a letter and a tree in the order they were earned.">
+| Patch | What to check |
+|---|---|
+| Heart | Did the message leave your drafts? |
+| Tree | Is Meera in To or Cc? |
+| Letter | Can you answer two people at once? |
+| Snowflake | Does a matching timestamp prove you replied later? |
+
+<img src="docs/media/patch-sampler.png" width="100%" alt="Meera stays after getting a copy. The Tree question offers another try, with three patches already knitted.">
+
+Each choice supplies invented message headers to the [same reply check as the visitor choir](web/gmail.js). Moving the slider returns you to the four practice letters without clearing any patches. Only the patch questions add stitches.
 
 Try **Snowflake**, **Heart**, **Letter**, then **Tree**, or choose a different order. Each range counts once. **View practice scarf** jumps to your work. After all four patches, choose **Save practice PNG**. **Start over** clears the sampler and brings Meera back at 41 days. Reloading also clears it. Practice uses invented letters and never changes your own choir.
 
