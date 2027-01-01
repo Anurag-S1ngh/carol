@@ -316,11 +316,24 @@ class Stage(Base):
         self.assertEqual((door["tally"]["then"], door["tally"]["now"]), (4, 4))
         self.assertTrue(all(p["notes"] for p in door["people"]))
 
-    def test_the_letter_knows_what_was_found_in_box(self):
+    def test_stage_ignores_legacy_box_matches_and_checks_folder_on_every_request(self):
         found = {"name": "Wedding photos", "files": 4, "link": "https://app.box.com/s/abc"}
         (self.data / "box.json").write_text(json.dumps({"w1": found}))
         self.addCleanup((self.data / "box.json").unlink)
-        boxes = {s["id"]: s["box"] for s in call(self.base + "/api/programme")[1]["singers"]}
+        def matches():
+            return {s["id"]: s["box"] for s in call(self.base + "/api/programme")[1]["singers"]}
+
+        self.assertFalse(any(matches().values()))
+        folder = self.data / "box-public-folder"
+        folder.write_text("123")
+        self.addCleanup(folder.unlink)
+        self.assertFalse(any(matches().values()))
+        public = self.data / "box-public.json"
+        public.write_text(json.dumps({"folder": "123", "matches": {"w1": found, "w2": dict(found, link="")}}))
+        self.addCleanup(public.unlink)
+        boxes = matches()
+        folder.write_text("456")
+        self.assertFalse(any(matches().values()))
         self.assertEqual(boxes.pop("w1"), found)
         self.assertEqual(set(boxes.values()), {None})
         self.assertEqual(call(self.base + "/api/stage-door")[1]["box"], [])  # the log says only what really ran

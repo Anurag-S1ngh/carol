@@ -93,7 +93,7 @@ async function load() {
   if (door.mode === 'stage') recent(door.nights);
   boxed(door.box);
   if (door.mode === 'stage' && $('fitting').hidden) {
-    import('./fitting.js').then(module => module.fit()).catch(() => {
+    import('./fitting.js').then(module => module.fit(() => fetch('/api/yours'))).catch(() => {
       $('status').textContent += ' The sweater preview could not load. Refresh to try again.';
     });
   }

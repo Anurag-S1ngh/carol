@@ -1,4 +1,4 @@
-import {detuning} from './gmail.js';
+import {detuning} from './reply.js';
 
 // Each pattern uses the same waiting thresholds as the choir.
 const bands = {
@@ -36,7 +36,7 @@ function chartTable({name, colour, rows}) {
   return table;
 }
 
-function knit(canvas, days) {
+export function knit(canvas, days) {
   const charts = days.map(knitChart);
   const cols = 12 * days.length, wool = '#ffefca', gold = '#ffb829';
   canvas.width = (cols + 8) * 12;
@@ -96,8 +96,12 @@ export function openScarf(waits, kind) {
 }
 
 export function saveScarf() {
+  downloadPattern(document.querySelector('#scarf canvas'), 'carol-scarf.png');
+}
+
+export function downloadPattern(canvas, filename) {
   const link = document.createElement('a');
-  link.download = 'carol-scarf.png';
-  link.href = document.querySelector('#scarf canvas').toDataURL();
+  link.download = filename;
+  link.href = canvas.toDataURL();
   link.click();
 }

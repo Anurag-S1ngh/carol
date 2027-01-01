@@ -38,13 +38,32 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 
 ## Can you get Meera home?
 
-Open **Stage door** on a [local public stage](#try-it-with-no-account). This version includes a sweater you can try without signing in. The hosted demo still needs a new deploy.
+Open the [live Stage door](https://carol-cangg.sprites.app/stage-door) or a [local public stage](#try-it-with-no-account). Try the four letters without signing in. For the four patch puzzles below, use the local stage or download the sampler.
 
 <img src="docs/media/meera-check.png" width="100%" alt="At 41 days Meera has five lights on her sweater. She sings 50 cents off key. The draft leaves her waiting.">
 
 1. Move the slider to **3 days** and play the verse. Then try **120 days**. The words stay the same. The sweater gains a bulb per week, the hem frays and the voice goes from in tune to 90 cents off key.
-2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/gmail.js).
+2. Try **Draft**, **Cc** and **Too early**. Meera stays. An unsent draft, a copy and an older letter all fail the [browser's reply check](web/reply.js).
 3. Play the verse again and press **Reply**. The voice stops and footprints take her place. Move the slider to start over. The letters are invented. Nothing gets sent.
+
+### Collect all four patches
+
+**[Download the silent sampler](docs/media/Carol.html)**. On GitHub, click **Download raw file** and open the saved HTML in a browser. It works offline, with invented letters and no sign-in. You can save your finished scarf as a PNG. To rebuild the file from the stage artwork and reply rules, run `python3 bin/build_sampler.py > docs/media/Carol.html` from the repository root.
+
+Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch on the local stage. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
+
+| Patch | What to check |
+|---|---|
+| Heart | Did the message leave your drafts? |
+| Tree | Is Meera in To or Cc? |
+| Letter | Can you answer two people at once? |
+| Snowflake | Does a matching timestamp prove you replied later? |
+
+<img src="docs/media/patch-sampler.png" width="100%" alt="Meera stays after getting a copy. The Tree question offers another try, with three patches already knitted.">
+
+Each choice supplies invented message headers to the [same reply check as the visitor choir](web/reply.js). Moving the slider returns you to the four practice letters without clearing any patches. Only the patch questions add stitches.
+
+Try **Snowflake**, **Heart**, **Letter**, then **Tree**, or choose a different order. Each range counts once. **View practice scarf** jumps to your work. After all four patches, choose **Save practice PNG**. **Start over** clears the sampler and brings Meera back at 41 days. Reloading also clears it. Practice uses invented letters and never changes your own choir.
 
 **Recent rehearsals** on that page shows up to 14 runs, their outcomes, the latest UTC start and call counts. Open the log to check individual runs. Counts include attempts that failed. Reusing a recording takes no new call.
 
@@ -246,7 +265,7 @@ You can swap the invented choir for people you haven't answered. [web/gmail.js](
 
 - **On the public site:** your mail goes from Google to your browser, and nowhere else.
 - **At home:** text from mail that passes the code filters goes to the model through OpenRouter. Your spoken reply and the verses go to Deepgram. Recordings are never written to disk by Carol.
-- **If you connect them:** Box is asked for the list of what lies at its top level, and the matching happens on the Sprite, so Box never learns who you owe or what they asked for. It gets one folder a night named with the date and two counts. Carol never changes who can open a file: she offers a link only if you made it open yourself. The public stage needs a Box of its own, with nothing private in it. WorkOS gets a line for each decision with a singer's number. Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
+- **If you connect them:** Box is asked for the list of what lies at its top level, and the matching happens on the Sprite, so Box never learns who you owe or what they asked for. It gets one folder a night named with the date and two counts. Carol never changes who can open a file: she offers a link only if you made it open yourself. The public stage needs a separate demo account. It skips Box entirely until you [choose a demo folder](docs/TASKS.md). It lists and files counts inside that folder and shows only matches with open Box links. Removing the folder setting hides matches from the next programme request. Box permissions are checked at rehearsal time, so revoke the link in Box itself to stop access. WorkOS gets a line for each decision with a singer's number. Pinecone gets eight numbers a night under the date. None gets a name, an address or a word of mail.
 
 ## How the choir sings
 
