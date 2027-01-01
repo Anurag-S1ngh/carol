@@ -59,10 +59,11 @@ A cloud coding session can't do these. **They decide whether Carol can be submit
 - **Listen to the new sound** (pull requests 17 and 18) on speakers and on a phone. If the tuba or bells are too much, they come out in one line each
 - **Box, WorkOS and Pinecone, to enter their prizes.** The code is written and has never run. To turn each on:
   - **Box, for the public stage.** Use a new, empty Box account, never your own: the connector can read everything in it, and the stage is public
-    1. In that Box, make a folder called "Wedding photos" with a few pictures you may share. Make its link open to anyone who has it
+    1. In that Box, make a demo folder. Inside it, make a folder called "Wedding photos" with a few pictures you may share. Make the link to "Wedding photos" open to anyone who has it. Only put material intended for visitors in the demo folder.
     2. In the Fly.io dashboard, connect Box and allow only the Sprite called `carol`
-    3. `git switch main && git pull && bin/deploy stage`. It rehearses at once, so there is no night to wait for
-    4. The stage door page should say "Box · filed · looked, found 1 of 4". Answer Meera, and her letter should name the folder
+    3. On the stage Sprite, put the numeric ID of the **parent demo folder** in `/home/sprite/carol/data/stage/box-public-folder`. Create the directory if needed. Copy the number after `/folder/` in Box. A missing, invalid or root ID disables all stage Box calls, including filing. Nightly count folders on stage go directly inside the demo folder.
+    4. `git switch main && git pull && bin/deploy stage`. It rehearses at once, so there is no night to wait for
+    5. The stage door page should say "Box · filed · looked, found 1 of 4". Answer Meera, and her letter should name the folder. A failed Box lookup clears old matches. To hide them before the next rehearsal, remove the setting. To revoke a link already seen, close it in Box.
   - Box for your own choir: connect your own Box to `carol-home` only
   - Connect WorkOS to `carol-home` only. In the WorkOS dashboard, first create these six audit log actions: `carol.singer.confirmed`, `carol.singer.answered`, `carol.singer.let_go`, `carol.singer.elsewhere`, `carol.singer.not_a_person` and `carol.choir.rehearsed`, with targets `singer` and `choir`. Carol files under the first organization WorkOS lists
   - Connect Pinecone to `carol-home` only. In Pinecone, first create an index with dimension 8 and the cosine metric, with no embedding model. An index has its own host, so check the connector's `usage_snippet` reaches that index, and fix the `[CHECK]` in `app/gateway.py` if the path differs. After two nights, the event log has a "Pinecone remembered" line with a date and a score

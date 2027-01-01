@@ -21,7 +21,7 @@ try:
     if mode == "stage":
         ok = night.rehearse(db, data, speak, None, None, now, stage.seed(db, now))
         if ok:  # a Box of the stage's own, with nothing private in it
-            partners.keep(db, data, night.current(db), waiting.text_time(now), only=("box",))
+            partners.keep(db, data, night.current(db), waiting.text_time(now), stage=True)
         try:
             yours.make(data, speak)  # songs for visitors who connect their own Gmail. Made once
         except Exception as error:  # the invented choir sings either way

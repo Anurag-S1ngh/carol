@@ -25,8 +25,7 @@ def _save(data, notes):
     (data / "partners.json").write_text(json.dumps(notes))
 
 
-def file_in_box(db, data, show):
-    """One folder a night in your Box: the date, how many sang, how many replies code has found."""
+def box_office(data):
     notes = _notes(data)
     if "box_office" not in notes:
         status, made = gateway.box("POST", "/2.0/folders", {"name": OFFICE, "parent": {"id": "0"}})
@@ -36,9 +35,15 @@ def file_in_box(db, data, show):
             raise RuntimeError(f"Box refused the office: {status}")
         notes["box_office"] = made["id"]
         _save(data, notes)
+    return notes["box_office"]
+
+
+def file_in_box(db, data, show, folder):
+    """At home use the box office. On stage file the counts inside the demo folder."""
+    parent = box_office(data) if folder == "0" else folder
     answered = (waiting.tally(db) or {}).get("answered", 0)
     name = f"{show['night']} - {len(show['singers'])} singing - {answered} answered"
-    status, _ = gateway.box("POST", "/2.0/folders", {"name": name, "parent": {"id": notes["box_office"]}})
+    status, _ = gateway.box("POST", "/2.0/folders", {"name": name, "parent": {"id": parent}})
     if status >= 300 and status != 409:  # 409: tonight is already filed
         raise RuntimeError(f"Box refused tonight's folder: {status}")
 
@@ -47,12 +52,32 @@ def words_in(text):
     return set(re.findall(r"\w+", text.lower()))
 
 
-def look_in_box(db, data, show):
-    """Is a thing they asked for already at the top of your Box? The matching is done here, so Box never learns who or what.
+def public_folder(data):
+    """The stage operator must choose a demo folder. The root is never public."""
+    try:
+        folder = (data / "box-public-folder").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        return None
+    return folder if re.fullmatch(r"[1-9][0-9]{0,19}", folder) else None
+
+
+def box_link(link):
+    if not isinstance(link, str) or "\\" in link:
+        return False
+    try:
+        url = urllib.parse.urlsplit(link)
+        return url.scheme == "https" and (url.hostname or "").endswith(".box.com") and not url.username
+    except ValueError:
+        return False
+
+
+def look_in_box(db, data, show, folder="0"):
+    """Is a thing they asked for already in this folder? The matching is done here, so Box never learns who or what.
 
     Carol never shares anything. She uses a link only if you already opened it to anyone who has it.
     """
-    status, top = gateway.box("GET", "/2.0/folders/0/items?limit=1000&fields=type,id,name,shared_link")
+    public = folder != "0"
+    status, top = gateway.box("GET", f"/2.0/folders/{folder}/items?limit=1000&fields=type,id,name,shared_link")
     if status >= 300:
         raise RuntimeError(f"Box refused to look: {status}")
     found = {}
@@ -62,26 +87,42 @@ def look_in_box(db, data, show):
         for thing in top["entries"] if asked else ():
             if not asked <= words_in(thing["name"]):
                 continue
+            shared = thing.get("shared_link") or {}
+            link = shared.get("url") or ""
+            opened = shared.get("effective_access") == "open" and box_link(link)
+            if public and not opened:
+                continue
             files = 1
             if thing["type"] == "folder":
                 status, inside = gateway.box("GET", f"/2.0/folders/{thing['id']}/items?limit=1&fields=id")
                 files = inside.get("total_count", 0) if status < 300 else 0
             if not files:
                 continue
-            shared = thing.get("shared_link") or {}
-            url = urllib.parse.urlsplit(shared.get("url") or "")
-            opened = shared.get("effective_access") == "open" and url.scheme == "https" and (
-                url.hostname or "").endswith(".box.com")
-            found[singer["id"]] = {"name": thing["name"], "files": files, "link": url.geturl() if opened else ""}
+            found[singer["id"]] = {"name": thing["name"], "files": files, "link": link if opened else ""}
             break
-    fresh = data / "box.new"
-    fresh.write_text(json.dumps(found))
-    fresh.replace(data / "box.json")  # in one step, because visitors may be reading it
+    target = data / ("box-public.json" if public else "box.json")
+    fresh = target.with_suffix(".new")
+    fresh.write_text(json.dumps({"folder": folder, "matches": found} if public else found))
+    fresh.replace(target)
     return f"found {len(found)} of {len(show['singers'])}"
 
 
-def found_in_box(data):
+def found_in_box(data, *, stage=False):
     """What the last look found, by singer."""
+    if stage:
+        folder = public_folder(data)
+        if not folder:
+            return {}
+        try:
+            saved = json.loads((data / "box-public.json").read_text())
+        except (OSError, ValueError):
+            return {}
+        if not isinstance(saved, dict) or saved.get("folder") != folder or not isinstance(saved.get("matches"), dict):
+            return {}
+        return {key: {"name": item["name"], "files": item["files"], "link": item["link"]}
+                for key, item in saved["matches"].items()
+                if isinstance(item, dict) and isinstance(item.get("name"), str)
+                and type(item.get("files")) is int and item["files"] > 0 and box_link(item.get("link"))}
     file = data / "box.json"
     return json.loads(file.read_text()) if file.exists() else {}
 
@@ -163,16 +204,23 @@ def remember_in_pinecone(show):
     return ""
 
 
-def keep(db, data, show, at, only=("box", "workos", "pinecone")):
+def keep(db, data, show, at, *, stage=False):
     """After a good night. A record keeper that fails is logged by the kind of error, and the show goes on."""
-    if not gateway.has("box"):
+    folder = "0"
+    if stage:
+        # A disconnected connector or a failed refresh must leave no old links on the stage.
+        (data / "box-public.json").unlink(missing_ok=True)
+        folder = public_folder(data)
+        if not folder:
+            return
+    elif not gateway.has("box"):
         (data / "box.json").unlink(missing_ok=True)
     for provider, name, done, work in (
-            ("box", "Box", "filed", lambda: file_in_box(db, data, show) or ""),
-            ("box", "Box", "looked", lambda: look_in_box(db, data, show)),
+            ("box", "Box", "filed", lambda: file_in_box(db, data, show, folder) or ""),
+            ("box", "Box", "looked", lambda: look_in_box(db, data, show, folder)),
             ("workos", "WorkOS", "told", lambda: f"{tell_workos(db, data)} events"),
             ("pinecone", "Pinecone", "remembered", lambda: remember_in_pinecone(show))):
-        if provider not in only or not gateway.has(provider):
+        if (stage and provider != "box") or not gateway.has(provider):
             continue
         try:
             detail = work()

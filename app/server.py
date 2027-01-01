@@ -112,7 +112,7 @@ def create_app(mode, data, gmail=None, ask=None, listen=None, speak=None, daily_
     def programme():
         base = db()
         show = night.current(base) or {"night": None, "wings": 0, "singers": []}
-        found = partners.found_in_box(data)
+        found = partners.found_in_box(data, stage=mode == "stage")
         for singer in show["singers"]:
             singer["box"] = found.get(singer["id"])
         count = {status: base.execute("select count(*) from waiting where status = ?", (status,)).fetchone()[0]

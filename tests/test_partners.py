@@ -149,10 +149,47 @@ class Keepers(unittest.TestCase):
         self.connected = set()
         self.assertEqual(self.found(), {})
 
+    def stage(self):
+        partners.keep(self.db, self.data, SHOW, waiting.text_time(NOW), stage=True)
+        return partners.found_in_box(self.data, stage=True)
+
+    def test_stage_needs_an_explicit_non_root_folder_before_any_box_call(self):
+        self.connected = {"box"}
+        for folder in (None, "", "0", "00", "../123", "123/4", "123\n456"):
+            if folder is not None:
+                (self.data / "box-public-folder").write_text(folder)
+            self.assertEqual(self.stage(), {})
+        self.assertEqual(self.box, [])
+
+    def test_stage_ignores_malformed_cache_and_extra_fields(self):
+        (self.data / "box-public-folder").write_text("123")
+        cache = self.data / "box-public.json"
+        for bad in ([], {"folder": "123"}, {"folder": "123", "matches": {"w1": None}}):
+            cache.write_text(json.dumps(bad))
+            self.assertEqual(partners.found_in_box(self.data, stage=True), {})
+        item = {"name": "Photos", "files": 1, "link": "https://app.box.com/s/abc"}
+        cache.write_text(json.dumps({"folder": "123", "matches": {"w1": dict(item, extra="ignored")}}))
+        self.assertEqual(partners.found_in_box(self.data, stage=True), {"w1": item})
+
+    def test_stage_looks_only_in_the_demo_folder_and_skips_closed_matches(self):
+        (self.data / "box-public-folder").write_text("123\n")
+        self.cupboard()
+        link = "https://app.box.com/s/abc"
+        entries = [{"type": "file", "name": "Private wedding photos"},
+                   {"type": "file", "name": "Wedding photos", "shared_link": {"url": link, "effective_access": "open"}}]
+        self.box_says = lambda method, path, body: (201, {"id": "9"}) if method == "POST" else (200, {"entries": entries})
+        self.assertEqual(self.stage(), {"w1": {"name": "Wedding photos", "files": 1, "link": link}})
+        self.assertEqual([path for method, path, _ in self.box if method == "GET"],
+                         ["/2.0/folders/123/items?limit=1000&fields=type,id,name,shared_link"])
+        self.assertEqual(partners.found_in_box(self.data), {})
+        self.box_says = lambda *args: (403, {})
+        self.assertEqual(self.stage(), {})
+
     def test_the_public_stage_keeps_box_and_nothing_else(self):
+        (self.data / "box-public-folder").write_text("123")
         self.connected = {"box", "workos", "pinecone"}
-        partners.keep(self.db, self.data, SHOW, waiting.text_time(NOW), only=("box",))
-        self.assertTrue(self.box)
+        self.stage()
+        self.assertEqual([body["parent"] for _, _, body in self.filed()], [{"id": "123"}])
         self.assertEqual((self.workos, self.pinecone), ([], []))
 
     def test_an_office_that_is_already_there_is_used(self):
