@@ -165,6 +165,12 @@ Under **Who should sing?**, type a first name or email address. Carol searches e
 
 The [browser test](bin/check_page.py) uses invented mail. It chooses three people, loads 14 older waits, then checks that filtering and expanding the list make no requests and all three still sing. The filter cannot find mail Carol has yet to check.
 
+**When two Box items fit the same request**
+
+If Meera asks for wedding photos and both “Wedding photos” and “June wedding photos.zip” match, Carol leaves the suggestion out. Check Box yourself before adding a link. The stage door log counts ambiguous requests without listing the filenames. Other singers can still get their own single matches.
+
+Carol compares the topic words with file and folder names in one complete listing of up to 1,000 items. On the public stage only open links in the designated demo folder qualify. Two matching names are enough to stop the suggestion, even if one folder turns out to be empty. An incomplete listing or a failed refresh clears previous suggestions for the next programme request. A single name match still needs your review. [Tests use simulated Box responses](tests/test_partners.py).
+
 **The private choir, with a real model**
 
 | We checked | Result |

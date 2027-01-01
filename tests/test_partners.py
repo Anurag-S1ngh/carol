@@ -133,6 +133,41 @@ class Keepers(unittest.TestCase):
             self.cupboard({"type": "file", "id": "2", "name": "wedding photos.zip", "shared_link": shared})
             self.assertEqual(self.found(), {"w1": {"name": "wedding photos.zip", "files": 1, "link": ""}}, shared)
 
+    def test_a_second_match_clears_the_suggestion_in_either_order(self):
+        first = {"type": "folder", "id": "10", "name": "Wedding photos",
+                 "shared_link": {"url": "https://app.box.com/s/demo1", "effective_access": "open"}}
+        second = {"type": "file", "id": "11", "name": "June wedding photos.zip",
+                  "shared_link": {"url": "https://app.box.com/s/demo2", "effective_access": "open"}}
+        self.cupboard(first)
+        self.assertTrue(self.found())
+        for pair in ((first, second), (second, first)):
+            self.box.clear()
+            self.cupboard(*pair)
+            self.assertEqual(self.found(), {})
+            self.assertEqual(len([x for x in self.box if x[0] == "GET"]), 1)
+        self.assertIn(("Box looked", "found 0 of 1, 1 ambiguous"), self.logged())
+        self.assertNotIn("wedding", str(self.logged()).lower())
+
+    def test_an_ambiguous_request_leaves_other_singers_alone(self):
+        gmail, ask, _ = world([ALL[1]])
+        waiting.find(self.db, gmail, ask, NOW)
+        self.db.execute("update waiting set topic = 'train tickets' where id = 2")
+        self.cupboard({"type": "file", "name": "Wedding photos.zip"},
+                      {"type": "file", "name": "Other wedding photos.zip"},
+                      {"type": "file", "name": "Train tickets.pdf"})
+        self.assertEqual(self.found(SHOW), {"w2": {"name": "Train tickets.pdf", "files": 1, "link": ""}})
+        self.assertIn(("Box looked", "found 1 of 2, 1 ambiguous"), self.logged())
+
+    def test_partial_listing_or_failed_refresh_cannot_reuse_an_old_suggestion(self):
+        item = {"type": "file", "name": "Wedding photos"}
+        for response in ((200, {"entries": [item], "total_count": 1001}),
+                         (200, {"entries": [item], "total_count": 1, "next_marker": "more"}),
+                         (200, {"entries": [item]}), (503, {})):
+            self.cupboard(item)
+            self.assertTrue(self.found())
+            self.box_says = lambda method, path, body: response if method == "GET" else (201, {"id": "1"})
+            self.assertEqual(self.found(), {})
+
     def test_half_a_match_or_an_empty_folder_is_not_a_find(self):
         self.cupboard({"type": "folder", "id": "2", "name": "Photos"}, {"type": "folder", "id": "3", "name": "Wedding"})
         self.assertEqual(self.found(), {})
@@ -177,11 +212,15 @@ class Keepers(unittest.TestCase):
         link = "https://app.box.com/s/abc"
         entries = [{"type": "file", "name": "Private wedding photos"},
                    {"type": "file", "name": "Wedding photos", "shared_link": {"url": link, "effective_access": "open"}}]
-        self.box_says = lambda method, path, body: (201, {"id": "9"}) if method == "POST" else (200, {"entries": entries})
+        self.box_says = lambda method, path, body: (201, {"id": "9"}) if method == "POST" else (200, {"entries": entries, "total_count": len(entries)})
         self.assertEqual(self.stage(), {"w1": {"name": "Wedding photos", "files": 1, "link": link}})
         self.assertEqual([path for method, path, _ in self.box if method == "GET"],
                          ["/2.0/folders/123/items?limit=1000&fields=type,id,name,shared_link"])
         self.assertEqual(partners.found_in_box(self.data), {})
+        entries.append(dict(entries[1], name="Other wedding photos"))
+        self.assertEqual(self.stage(), {})
+        entries.pop()
+        self.assertTrue(self.stage())
         self.box_says = lambda *args: (403, {})
         self.assertEqual(self.stage(), {})
 

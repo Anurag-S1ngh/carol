@@ -284,10 +284,11 @@ One of us tried Carol on their own Gmail. It holds no names, addresses or words 
 
 ## Found in Box, Jan 1
 
-Each night Carol lists the top of your Box and compares the names with what each singer asked for. Every word of the topic must be in the name. If a thing is there, the letter says so, and a button puts your link in the draft.
+Each night Carol lists the top of your Box and compares the names with what each singer asked for. Every word of the topic must be in the name. Only a unique match can appear in the letter. A button lets you add its open link to the draft.
 
 - One whole night ran on a laptop against a pretend Box server: two folders made, two lists read, 2 of 4 things found. In Chrome, Meera's letter named the folder and its 4 files, and the button added the link once, not twice. A file without an open link was named, with no button. Gus, whose keys are not in any Box, had no line at all. It fits at 1280 and 390 pixels wide.
 - Box is never sent a name, a topic or a search. It gets two kinds of call: list this folder, and make a folder.
 - Carol never shares anything. She uses a link only if Box says that anyone who has it may open it, and only on a `box.com` address.
 - **Nothing was sent to the real Box.** How its connector behaves on a Sprite is not known yet.
-- Only the first 1,000 things at the top level are looked at, and only their names.
+- Carol requests one listing of up to 1,000 items. If Box reports more items, omits the total or signals another page, Carol withholds all suggestions. A failed refresh clears the previous results.
+- In simulated tests, reversing two matches changed nothing. Neither appeared in the letter. A single match for another singer still appeared. The public stage counts only eligible open links in its demo folder.
