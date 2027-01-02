@@ -1,0 +1,179 @@
+{
+  "calls": {
+    "deepgram": 9,
+    "gmail": 0,
+    "model": 0
+  },
+  "longest_consecutive_days": 4,
+  "mode": "stage",
+  "nights": [
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 13,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.323566418000155,
+      "started_at": "2027-01-01T23:00:02Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 12,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.8053539429997727,
+      "started_at": "2027-01-01T21:41:25Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 11,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.2102988869996807,
+      "started_at": "2027-01-01T08:46:46Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 10,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.2105343770003856,
+      "started_at": "2026-12-31T23:00:02Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 9,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.406838106000123,
+      "started_at": "2026-12-30T23:00:02Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 8,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.1225733609999793,
+      "started_at": "2026-12-29T23:00:02Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 7,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.7173988990000026,
+      "started_at": "2026-12-29T22:10:48Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 6,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.2652438949999123,
+      "started_at": "2026-12-29T21:25:47Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 5,
+      "ok": 1,
+      "running": false,
+      "seconds": 2.053639996000129,
+      "started_at": "2026-12-29T19:13:07Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 4,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.4080330880001384,
+      "started_at": "2026-12-29T18:36:13Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 3,
+      "ok": 1,
+      "running": false,
+      "seconds": 2.022764622000068,
+      "started_at": "2026-12-29T17:51:02Z"
+    },
+    {
+      "calls": {
+        "deepgram": 0,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 2,
+      "ok": 1,
+      "running": false,
+      "seconds": 1.5301647310000135,
+      "started_at": "2026-12-29T17:18:00Z"
+    },
+    {
+      "calls": {
+        "deepgram": 9,
+        "gmail": 0,
+        "model": 0
+      },
+      "id": 1,
+      "ok": 1,
+      "running": false,
+      "seconds": 5.960572334000002,
+      "started_at": "2026-12-29T17:04:03Z"
+    }
+  ],
+  "outcomes": {
+    "failed": 0,
+    "finished": 13,
+    "running": 0
+  },
+  "runs_without_counters": 0,
+  "successful_starts_at_0430_ist": [
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02"
+  ]
+}

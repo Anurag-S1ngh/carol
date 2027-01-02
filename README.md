@@ -29,16 +29,29 @@ The [contest page](https://fly.io/hackmas/) publishes rules and prizes, but no s
 | The page asks for | What Carol does | Proof |
 |---|---|---|
 | **A personal agent** | Finds who you haven't answered, asks you who may sing, drafts your reply, notices when you sent it | ✅ Ran on [one real inbox](#it-has-met-a-real-inbox), Dec 30, on a laptop |
-| **Runs on a Sprite** | The public choir lives on one and is set to rehearse at 04:30 every night | ✅ [Open it](https://carol-cangg.sprites.app). The first scheduled night, Dec 30, started by itself at 04:30:02 in India. See the [rehearsal log](https://carol-cangg.sprites.app/stage-door) |
+| **Runs on a Sprite** | The public choir lives on one and is set to rehearse at 04:30 every night | ✅ [Open it](https://carol-cangg.sprites.app). [Successful starts](#check-the-public-rehearsals) at 04:30:02 on four consecutive mornings in India, Dec 30 through Jan 2. See the [live log](https://carol-cangg.sprites.app/stage-door#rehearsal-log) |
 | **At least one Sprites connector** | Deepgram speaks and listens through one. No key is on the machine | ✅ Speech and transcription ran on a Sprite, Dec 29: [checks](docs/checks.md#voice-test-on-a-sprite-dec-29) |
 | **Built during Hack-mas** | First commit on Dec 26 | ✅ [Commit history](https://github.com/Anurag-S1ngh/carol/commits/main) |
 | **Code, a demo, a sentence or two** | You are reading the code. The demo is live | ✅ [Live demo](https://carol-cangg.sprites.app), [film](https://youtu.be/loxYEEkWFY0), MIT [licence](LICENSE) |
 
 **What is still missing:** the private choir has not yet read real mail *on a Sprite*, because Google Workspace was not among the connectors our Fly.io account was offered. [The full list is below](#what-is-not-proven).
 
+### Check the public rehearsals
+
+The [Jan 2 snapshot](docs/stage-log.json) contains 13 public runs through Jan 1 at 23:00:02 UTC. All 13 finished successfully. Four started in the 04:30 minute in India on consecutive mornings. The first run recorded nine Deepgram attempts. The next 12 recorded none. The stage can reuse audio. All 13 reported zero Gmail and model calls. The choir here is invented.
+
+Recompute the totals from the saved rows or check the current [public log](https://carol-cangg.sprites.app/api/stage-door) from the repository root.
+
+```sh
+python3 bin/check_stage_log.py < docs/stage-log.json
+curl -fsSL https://carol-cangg.sprites.app/api/stage-door | python3 bin/check_stage_log.py
+```
+
+The [checker](bin/check_stage_log.py) reads up to 14 recent runs. It converts UTC starts to India time, counts each qualifying date once and lists runs without counters separately. It drops names, error text and unrelated fields. Later results can change as old rows leave the window. These are application logs. They cannot establish what started a run, whether each call succeeded or whether Gmail works on a private Sprite.
+
 ## Can you get Meera home?
 
-Open the [live Stage door](https://carol-cangg.sprites.app/stage-door) or a [local public stage](#try-it-with-no-account). Try the four letters without signing in. For the four patch puzzles below, use the local stage or download the sampler.
+Open the [live Stage door](https://carol-cangg.sprites.app/stage-door) or a [local public stage](#try-it-with-no-account). Try the four letters without signing in. Try the [four patch puzzles on the live stage](https://carol-cangg.sprites.app/stage-door#sampler) or download the sampler.
 
 <img src="docs/media/meera-check.png" width="100%" alt="At 41 days Meera has five lights on her sweater. She sings 50 cents off key. The draft leaves her waiting.">
 
@@ -50,7 +63,7 @@ Open the [live Stage door](https://carol-cangg.sprites.app/stage-door) or a [loc
 
 **[Download the silent sampler](docs/media/Carol.html)**. On GitHub, click **Download raw file** and open the saved HTML in a browser. It works offline, with invented letters and no sign-in. You can save your finished scarf as a PNG. To rebuild the file from the stage artwork and reply rules, run `python3 bin/build_sampler.py > docs/media/Carol.html` from the repository root.
 
-Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch on the local stage. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
+Choose a patch under **Meera’s patch sampler** to open a two-letter puzzle. The slider jumps to that patch’s waiting period so you can hear its pitch on the live or local stage. Decide which message answers Meera. If she stays, the page explains why and lets you try again.
 
 | Patch | What to check |
 |---|---|

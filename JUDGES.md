@@ -2,9 +2,11 @@
 
 **Status, Dec 30: the public choir is live on a Sprite: https://carol-cangg.sprites.app** Carol has met one real inbox, in the browser and on a laptop with a real model: [what happened](docs/local-results.md#one-real-inbox-dec-30). It has not yet read real mail on a Sprite. To run it yourself, follow "Try it on a Mac or Linux" in the [README](README.md).
 
+Check the [13 public rehearsals](README.md#check-the-public-rehearsals) and starts at 04:30 on four consecutive mornings in India. The counters cover invented mail on the public Sprite.
+
 Open the [live Stage door](https://carol-cangg.sprites.app/stage-door). Move the slider and try the four letters. Play the same verse at 3 days and at 120. Her sweater lights up as she goes off key. A draft, a Cc and a letter sent too early all leave Meera on stage. This runs the visitor's reply rule on invented headers. It needs no sign-in.
 
-For a quick [practice scarf](README.md#collect-all-four-patches), choose **Tree** below Meera. Try **Cc Meera**, then **To Meera**. The first choice leaves her singing. The second knits the tree. The other patches test drafts, group recipients and the time of a reply. Collect all four to save a PNG. Repeating a range earns no extra patch. Use invented letters on the local public stage or [download the silent HTML](docs/media/Carol.html) with **Download raw file** and open it offline.
+For a quick [practice scarf](README.md#collect-all-four-patches), choose **Tree** below Meera. Try **Cc Meera**, then **To Meera**. The first choice leaves her singing. The second knits the tree. The other patches test drafts, group recipients and the time of a reply. Collect all four to save a PNG. Repeating a range earns no extra patch. Try the [live puzzles](https://carol-cangg.sprites.app/stage-door#sampler) or [download the silent HTML](docs/media/Carol.html) with **Download raw file** and open it offline.
 
 For the [reply scarf](README.md#knit-a-reply-scarf), answer all four invented singers on the local stage. Open **See the reply scarf** and save the PNG. Compare the 118-day snowflake with the five-day heart. The picture carries the waiting bands without names or exact days. The optional Gmail history uses only conversations already checked in your browser.
 
