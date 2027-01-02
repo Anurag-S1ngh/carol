@@ -156,12 +156,14 @@ export function answeredWaits(threads, me) {
 
 // The person waiting in this conversation, or null. The same rules as candidate() in app/waiting.py, without the words
 export function waiting(thread, me, sent, now) {
-  const messages = chronological(thread), newest = messages.at(-1);
-  if (!newest || isMine(newest)) return null;
+  const messages = chronological(thread);
+  // A later forward to somebody else does not answer the person who wrote.
+  const newest = messages.findLast(message => !isMine(message));
+  if (!newest) return null;
   const from = personalSender(newest, me);
   if (!from) return null;
   const last = Math.max(0, ...[...messages, ...sent].filter(m => answered(m, from.address, 0)).map(when));
-  const theirs = messages.filter(m => !isMine(m) && when(m) > last && addresses(header(m, 'From'))[0]?.address === from.address);
+  const theirs = messages.filter(m => !isMine(m) && when(m) >= last && addresses(header(m, 'From'))[0]?.address === from.address);
   if (!theirs.length) return null;
   const since = when(theirs[0]), days = Math.floor((now - since) / DAY);
   if (days < 3 || days > 365) return null;

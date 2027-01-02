@@ -226,6 +226,8 @@ def pretend_gmail(replies):
                 body = {"threads": [{"id": n} for n in older]}
             else:
                 body = {"threads": [{"id": n} for n in letters], "nextPageToken": "older"}
+            if name == "c":  # Forwarding Gus's question to somebody else leaves Gus waiting.
+                body["messages"].append(letter("forward", "me@home.example", "other@friend.example", 2, "SENT"))
             if name == "a":
                 body["messages"][:0] = [letter("early", letters[name][0], "me@home.example", 206, "INBOX"),
                                         letter("reply", "me@home.example", "meera@friend.example", 200, "SENT")]

@@ -223,3 +223,14 @@ test('signing back in with a different mailbox cannot answer for the first one',
   await signIn(true);
   assert.deepEqual(calls, ['profile', 'profile']);
 });
+
+test('trailing forwards and copies leave the original wait visible until a direct reply', () => {
+  const first = mail(MEERA, TO_ME, 41), forward = mine('gus@friend.example', 8);
+  const copy = mine('gus@friend.example', 4, {Cc: MEERA});
+  assert.equal(who([first, forward]).days, 41);
+  assert.equal(who([first, mine(MEERA, 41), forward]).days, 41);
+  assert.equal(who([first, forward, copy]).days, 41);
+  assert.equal(who([first, mine(MEERA, 12), forward]), null);
+  assert.equal(who([first, forward], [mine(MEERA, 2)]), null);
+  assert.equal(who([forward, copy]), null);
+});

@@ -16,6 +16,12 @@ Built on Dec 26, before Gates 0 and 1 passed, with the owner's agreement. **Gate
 - A thread that can't be read is skipped, and logged without its text. It doesn't end the night.
 - Signal points only rank people. They never reject anyone.
 
+## When the last message is a forward
+
+Meera asks for photos. You forward her question to Gus. Carol looks back to Meera’s message to find the sender, then checks the full thread and the Sent mail it can see. If you only copied Meera, the original wait continues. If you answered her directly before forwarding to Gus, the wait stays closed. A direct message with the same timestamp as her request cannot prove a later reply.
+
+For the private choir, the model gets up to five messages ending with the latest incoming one. Trailing forwards stay out of that prompt. If another incoming message follows a forward, the forward can still be part of the five messages. The browser uses headers alone. The [private tests](../tests/test_waiting.py) and [browser tests](../tests/gmail_rules.mjs) use invented messages.
+
 ## When Sent spans several pages
 
 For someone already singing, Carol checks the original conversation first. If you wrote back in a new thread, one verified reply there is enough. Carol stops searching as soon as it finds one. The event records the time of that reply. You may have sent an earlier one too.
@@ -26,7 +32,7 @@ Run `python3 -m unittest tests.test_waiting.Leaving` for the [invented mailbox c
 
 ## Known limits
 
-- If your last message in a thread was a forward to someone else, the original sender is missed.
+- Carol checks one incoming sender per thread. An earlier request from another person in a group conversation can still be missed.
 - Someone who writes from one address and is answered at another stays until you choose "Answered elsewhere".
 - The model call goes through OpenRouter and has never been run for real.
 - Precision and recall on real mail: not measured.
