@@ -140,9 +140,13 @@ def wrote_before(gmail, address, moment):
 def candidate(db, gmail, me, names, thread_id, now):
     """One waiting person, or None. No model is involved."""
     messages = [m for m in messages_in(gmail, thread_id) if "DRAFT" not in m.get("labelIds", [])]
-    if not messages or is_mine(messages[-1]):
+    # Keep the full thread for reply checks, but leave trailing forwards out of the model prompt.
+    end = len(messages)
+    while end and is_mine(messages[end - 1]):
+        end -= 1
+    if not end:
         return None
-    newest = messages[-1]
+    newest = messages[end - 1]
     address = sender(newest)
     if not ADDRESS.fullmatch(address) or address in me:
         return None
@@ -164,13 +168,15 @@ def candidate(db, gmail, me, names, thread_id, now):
 
     theirs = [m for m in messages if sender(m) == address and not is_mine(m)]
     answered = [when(m) for m in messages if answers(m, address)]
-    answered += [when({"date": r["closed_at"]}) for r in history if r["status"] == "elsewhere"]
-    if answered:
-        theirs = [m for m in theirs if when(m) > max(answered)]
+    elsewhere = [when({"date": r["closed_at"]}) for r in history if r["status"] == "elsewhere"]
+    if elsewhere:
+        theirs = [m for m in theirs if when(m) > max(elsewhere)]
+    if answered:  # Equal timestamps cannot prove a later reply.
+        theirs = [m for m in theirs if when(m) >= max(answered)]
     if theirs:
         latest = max(replies_to(gmail, address, when(theirs[0])), default=None)
         if latest:
-            theirs = [m for m in theirs if when(m) > latest]
+            theirs = [m for m in theirs if when(m) >= latest]
     if not theirs or (now - when(theirs[0])).days < MIN_DAYS:
         return None
 
@@ -186,7 +192,7 @@ def candidate(db, gmail, me, names, thread_id, now):
     return {"address": address, "name": name, "thread_id": thread_id,
             "first": theirs[0], "since": when(theirs[0]), "words": words, "letters": len(theirs),
             "points": sum(p for p, _ in signals), "signals": ", ".join(r for _, r in signals),
-            "newest": newest["id"], "recent": messages[-5:]}
+            "newest": newest["id"], "recent": messages[max(0, end - 5):end]}
 
 
 def read_opinion(answer, words):

@@ -128,6 +128,36 @@ class Leaving(unittest.TestCase):
         self.reply()
         self.assertEqual(self.status(), "answered")
 
+    def test_a_trailing_forward_does_not_hide_a_wait_or_go_to_the_model(self):
+        question = "Could you send the photos?"
+        first = msg(friend("meera"), 20, question)
+        for cc in ([], [friend("meera")]):
+            forwards = [msg(ME, day, "Private forwarded note", [friend("gus")], cc=cc) for day in range(9, 2, -1)]
+            gmail, _, _ = world([{"messages": [first, *forwards], "answers": []}])
+            db, prompts = store.connect(":memory:"), []
+            waiting.find(db, gmail, lambda prompt, _: prompts.append(prompt) or json.dumps(says(question)), NOW)
+            self.assertEqual(len(prompts), 1)
+            self.assertIn(question, prompts[0])
+            self.assertNotIn("Private forwarded note", prompts[0])
+            self.assertEqual(waiting.days(rows(db)["t0"], NOW), 20)
+
+    def test_a_forward_after_a_simultaneous_message_keeps_the_wait(self):
+        question = "Could you send the photos?"
+        messages = [msg(friend("meera"), 20, question), msg(ME, 20, "Hello", [friend("meera")]),
+                    msg(ME, 6, "For you", [friend("gus")])]
+        gmail, ask, _ = world([{"messages": messages, "answers": [says(question)]}])
+        db = store.connect(":memory:")
+        waiting.find(db, gmail, ask, NOW)
+        self.assertEqual(waiting.days(rows(db)["t0"], NOW), 20)
+
+    def test_a_forward_after_a_direct_reply_does_not_reopen_the_wait(self):
+        messages = [msg(friend("meera"), 20, "Photos?"), msg(ME, 10, "Here", [friend("meera")]),
+                    msg(ME, 6, "For you", [friend("gus")])]
+        gmail, ask, asked = world([{"messages": messages, "answers": []}])
+        db = store.connect(":memory:")
+        waiting.find(db, gmail, ask, NOW)
+        self.assertEqual((rows(db), asked), ({}, []))
+
     def test_a_copy_does_not_restart_the_wait(self):
         first, again = (msg(friend("meera"), days, "Could you send the photos?") for days in (20, 6))
         copy = msg(ME, 10, "fyi", [friend("other")], cc=[friend("meera")])

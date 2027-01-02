@@ -80,31 +80,43 @@ def look_in_box(db, data, show, folder="0"):
     status, top = gateway.box("GET", f"/2.0/folders/{folder}/items?limit=1000&fields=type,id,name,shared_link")
     if status >= 300:
         raise RuntimeError(f"Box refused to look: {status}")
-    found = {}
+    entries = top["entries"]
+    if top.get("total_count") != len(entries) or top.get("next_marker"):
+        return "incomplete listing, no suggestions"
+    found, ambiguous = {}, 0
     for singer in show["singers"]:
         row = db.execute("select topic from waiting where id = ?", (int(singer["id"][1:]),)).fetchone()
         asked = words_in(row["topic"] or "") if row else set()
-        for thing in top["entries"] if asked else ():
-            if not asked <= words_in(thing["name"]):
+        if not asked:
+            continue
+        matches = []
+        for thing in entries:
+            if thing["type"] not in ("file", "folder") or not asked <= words_in(thing["name"]):
                 continue
             shared = thing.get("shared_link") or {}
             link = shared.get("url") or ""
             opened = shared.get("effective_access") == "open" and box_link(link)
             if public and not opened:
                 continue
-            files = 1
-            if thing["type"] == "folder":
-                status, inside = gateway.box("GET", f"/2.0/folders/{thing['id']}/items?limit=1&fields=id")
-                files = inside.get("total_count", 0) if status < 300 else 0
-            if not files:
-                continue
-            found[singer["id"]] = {"name": thing["name"], "files": files, "link": link if opened else ""}
-            break
+            matches.append((thing, link if opened else ""))
+            if len(matches) == 2:
+                break  # Neither the listing order nor a shorter name tells us which one they want.
+        if len(matches) != 1:
+            ambiguous += int(len(matches) > 1)
+            continue
+        thing, link = matches[0]
+        files = 1
+        if thing["type"] == "folder":
+            status, inside = gateway.box("GET", f"/2.0/folders/{thing['id']}/items?limit=1&fields=id")
+            files = inside.get("total_count", 0) if status < 300 else 0
+        if files:
+            found[singer["id"]] = {"name": thing["name"], "files": files, "link": link}
     target = data / ("box-public.json" if public else "box.json")
     fresh = target.with_suffix(".new")
     fresh.write_text(json.dumps({"folder": folder, "matches": found} if public else found))
     fresh.replace(target)
-    return f"found {len(found)} of {len(show['singers'])}"
+    detail = f"found {len(found)} of {len(show['singers'])}"
+    return f"{detail}, {ambiguous} ambiguous" if ambiguous else detail
 
 
 def found_in_box(data, *, stage=False):
@@ -124,7 +136,10 @@ def found_in_box(data, *, stage=False):
                 if isinstance(item, dict) and isinstance(item.get("name"), str)
                 and type(item.get("files")) is int and item["files"] > 0 and box_link(item.get("link"))}
     file = data / "box.json"
-    return json.loads(file.read_text()) if file.exists() else {}
+    try:
+        return json.loads(file.read_text())
+    except FileNotFoundError:
+        return {}
 
 
 def tell_workos(db, data):
@@ -213,7 +228,7 @@ def keep(db, data, show, at, *, stage=False):
         folder = public_folder(data)
         if not folder:
             return
-    elif not gateway.has("box"):
+    else:  # A failed or incomplete lookup cannot confirm yesterday’s match.
         (data / "box.json").unlink(missing_ok=True)
     for provider, name, done, work in (
             ("box", "Box", "filed", lambda: file_in_box(db, data, show, folder) or ""),

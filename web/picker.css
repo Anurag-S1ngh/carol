@@ -1,0 +1,14 @@
+#find-person {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--pine);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--coal);
+  background: #fffaf0;
+}
+#pick-count { font-size: 16px; color: var(--pine); }

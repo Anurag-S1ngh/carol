@@ -16,6 +16,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="scarf.css">
+<link rel="stylesheet" href="picker.css">
 <link rel="preload" href="fonts/StyleScript.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="draw.js">
@@ -167,7 +168,11 @@
     <fieldset>
       <legend>Who should sing?</legend>
       <p>Pick up to four. Leave out anyone you wouldn't joke about.</p>
+      <label for="find-person">Find by first name or email</label>
+      <input type="search" id="find-person" autocomplete="off" spellcheck="false" autocapitalize="none" aria-controls="waiting">
+      <p id="pick-count" role="status"></p>
       <ul id="waiting"></ul>
+      <button type="button" id="show-more" class="plain" hidden>Show more people</button>
     </fieldset>
     <div class="row"><button id="let-in" class="big">Ring the bell</button> <button type="button" id="further" class="plain">Look further back</button></div>
   </form>

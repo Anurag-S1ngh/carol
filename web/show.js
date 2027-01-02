@@ -570,7 +570,8 @@ async function sentSince() {
 // Your own Gmail. This browser reads it, and picks from songs that fit anybody
 
 const yours = words => { $('yours-status').textContent = words; };
-let found = [];
+const PAGE = 12;
+let found = [], pickLimit = PAGE;
 
 async function openYours() {
   $('yours').showModal();
@@ -585,12 +586,14 @@ function offer({people, looked, more, answeredWaits}) {
   history.textContent = `See the scarf · ${answeredWaits.length} past ${answeredWaits.length === 1 ? 'wait' : 'waits'} ended`;
   history.onclick = () => openScarf(answeredWaits, 'past');
   const ticked = new Set([...$('waiting').querySelectorAll(':checked')].map(box => box.value)), first = !found.length;
-  found = people.slice(0, 12);
+  found = people;
+  pickLimit = PAGE;
+  const suggested = first ? found.filter(p => p.known).slice(0, gmail.MOST) : [];
   $('waiting').replaceChildren(...found.map(p => {
     const line = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), more = document.createElement('small');
     box.type = 'checkbox';
     box.value = p.address;
-    box.checked = ticked.has(p.address) || (first && p.known && found.filter(o => o.known).indexOf(p) < gmail.MOST);
+    box.checked = ticked.has(p.address) || suggested.includes(p);
     more.textContent = [`${p.days} days`, p.letters > 1 && `wrote ${p.letters} times`, p.before && 'you have written to them before'].filter(Boolean).join(', ');
     label.append(box, Object.assign(document.createElement('span'), {textContent: p.name}), more);
     label.title = p.address;
@@ -607,18 +610,36 @@ function offer({people, looked, more, answeredWaits}) {
 
 function pickable() {
   const boxes = [...$('waiting').querySelectorAll('input')], n = boxes.filter(b => b.checked).length;
-  boxes.forEach(b => { b.disabled = !b.checked && n >= gmail.MOST; });
+  const query = $('find-person').value.trim().toLowerCase();
+  let matches = 0, visible = 0;
+  boxes.forEach((box, i) => {
+    const person = found[i];
+    const match = person.name.toLowerCase().includes(query) || person.address.includes(query);
+    if (match) matches++;
+    const shown = box.checked || (match && matches <= pickLimit);
+    if (match && shown) visible++;
+    box.closest('li').hidden = !shown;
+    box.disabled = !box.checked && n >= gmail.MOST;
+  });
+  $('show-more').hidden = visible === matches;
+  const count = matches ? `${visible} of ${matches} matches` : 'No matches';
+  $('pick-count').textContent = `${count} · ${n} of ${gmail.MOST} picked. Picks stay visible.`;
   $('let-in').disabled = !n;
 }
 
 async function search(further) {
   $('sign-in').disabled = $('further').disabled = true;
   try {
-    if (!further) { yours('Waiting for you in the Google window…'); await gmail.signIn(); }
+    if (!further) {
+      found = [];
+      $('waiting').replaceChildren();
+      $('find-person').value = '';
+      yours('Waiting for you in the Google window…'); await gmail.signIn();
+    }
     yours('Looking through your sent mail…');
     let told = 0;  // a screen reader hears every change, so only say it now and then
     offer(await gmail.look((done, all) => { if (done >= told) { yours(`Looking at conversation ${done} of ${all}…`); told = done + 25; } }, Date.now(), further));
-    ($('waiting').querySelector('input') || $('yours-status')).focus();
+    (found.length ? $('find-person') : $('yours-status')).focus();
   } catch (error) {
     if (error instanceof gmail.SignedOut) { $('yours-pick').hidden = true; $('yours-ask').hidden = false; }
     yours(error.message);
@@ -626,7 +647,7 @@ async function search(further) {
 }
 
 async function letIn() {
-  const chosen = found.filter(p => [...$('waiting').querySelectorAll(':checked')].some(box => box.value === p.address));
+  const chosen = found.filter((_, i) => $('waiting').children[i].querySelector('input').checked);
   sound.unlock();
   $('let-in').disabled = true;
   try {
@@ -689,7 +710,18 @@ $('wrote-back').addEventListener('click', () => check(answering, true));
 $('connect').addEventListener('click', openYours);
 $('sign-in').addEventListener('click', () => search(false));
 $('further').addEventListener('click', () => search(true));
-$('waiting').addEventListener('change', pickable);
+$('find-person').addEventListener('input', () => { pickLimit = PAGE; pickable(); });
+$('find-person').addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+$('show-more').addEventListener('click', () => {
+  const hidden = [...$('waiting').querySelectorAll('li[hidden]')];
+  pickLimit += PAGE;
+  pickable();
+  (hidden.find(row => !row.hidden)?.querySelector('input:enabled') || $('find-person')).focus();
+});
+$('waiting').addEventListener('change', event => {
+  pickable();
+  if (event.target.closest('li').hidden) $('find-person').focus();
+});
 $('yours-pick').addEventListener('submit', event => { event.preventDefault(); letIn(); });
 $('close-yours').addEventListener('click', async () => { await depth.fold($('yours')); $('yours').close(); });
 addEventListener('pagehide', gmail.letGo);
